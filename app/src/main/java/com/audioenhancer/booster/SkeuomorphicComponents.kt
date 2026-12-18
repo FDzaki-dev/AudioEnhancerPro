@@ -2246,13 +2246,17 @@ internal fun SkeuTintedCard(
         }
         return
     }
+    // Batch 357: gradien di-remember (sebelumnya `Brush` + `listOf` baru tiap rekomposisi).
+    val tintBrush = remember(blended, tokens.elevatedSurface) {
+        Brush.linearGradient(listOf(blended, tokens.elevatedSurface))
+    }
     Box {
         SkeuDualDirectionalShadow(tokens, shape, tokens.cardElevation + 1.dp)
         Column(
             modifier = modifier
                 .shadow(elevation = tokens.cardElevation + 1.dp, shape = shape, clip = false)
                 .clip(shape)
-                .background(Brush.linearGradient(listOf(blended, tokens.elevatedSurface)))
+                .background(tintBrush)
                 .background(tokens.specularBrush)
                 .border(1.dp, tint.copy(alpha = 0.4f), shape),
             content = content

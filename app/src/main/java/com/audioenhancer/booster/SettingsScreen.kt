@@ -382,9 +382,9 @@ fun SettingsScreen(
                         sleepEndAt = PrefsHelper.getSleepTimerEndAt(context)
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     }
-                    SleepTimerDurationRow(listOf(15, 30, 45), sleepServiceRunning, onPickSleep)
+                    SleepTimerDurationRow(SLEEP_MINUTES_SHORT, sleepServiceRunning, onPickSleep)
                     Spacer(modifier = Modifier.height(8.dp))
-                    SleepTimerDurationRow(listOf(60, 90, 120), sleepServiceRunning, onPickSleep)
+                    SleepTimerDurationRow(SLEEP_MINUTES_LONG, sleepServiceRunning, onPickSleep)
                     if (!sleepServiceRunning) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -1118,10 +1118,18 @@ private fun ScheduleTimeRow(label: String, minutesOfDay: Int, onPick: (Int) -> U
                 android.text.format.DateFormat.is24HourFormat(context)
             ).show()
         }) {
-            Text(String.format(java.util.Locale.ROOT, "%02d:%02d", minutesOfDay / 60, minutesOfDay % 60))
+            // Batch 357: format sekali per nilai (bukan tiap rekomposisi).
+            val timeLabel = remember(minutesOfDay) {
+                String.format(java.util.Locale.ROOT, "%02d:%02d", minutesOfDay / 60, minutesOfDay % 60)
+            }
+            Text(timeLabel)
         }
     }
 }
+
+/** Batch 357: pilihan durasi Timer Tidur sebagai konstanta (instance sama tiap rekomposisi -> `SleepTimerDurationRow` bisa di-skip). */
+private val SLEEP_MINUTES_SHORT: List<Int> = listOf(15, 30, 45)
+private val SLEEP_MINUTES_LONG: List<Int> = listOf(60, 90, 120)
 
 /** Batch 119: sisa waktu -> "mm:ss" (< 1 jam) atau "h:mm:ss". */
 private fun formatSleepRemaining(ms: Long): String {

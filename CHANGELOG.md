@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 357: anti-jank tahap 2 (alokasi di body composable, tanpa perubahan tampilan)
+
+Lanjutan audit anti-jank (B355) sesuai backlog tahap 2, 2 berkas. Laporan CI run 153 (B356) dikonfirmasi: 390 dari 390 tes lulus, jadi prefetch + mode offline Robolectric berhasil.
+
+- **`SettingsScreen.kt`**: pilihan durasi Timer Tidur kini konstanta top-level (`SLEEP_MINUTES_SHORT/LONG`), bukan `listOf(...)` baru tiap rekomposisi; label jam di `ScheduleTimeRow` di-`remember(minutesOfDay)` (sebelumnya `String.format` tiap rekomposisi).
+- **`SkeuomorphicComponents.kt`**: `SkeuTintedCard` (jalur non-depth) memakai gradien `remember(blended, elevatedSurface)`, bukan `Brush` + `listOf` baru tiap rekomposisi; jalur tema berkedalaman tak tersentuh.
+- **Sengaja tidak dikerjakan**: `.shadow(elevation = State)` tombol daya/thumb switch -> `graphicsLayer { shadowElevation }` (bentuk bayangan bisa berubah; butuh pembanding visual).
+- **Validasi**: keseimbangan kurung PASS (selisih sama dengan B355); kompilasi/lint/detekt/tes/fps NOT VERIFIED (tanpa Gradle di sandbox).
+
 ## Batch 356: refactor CI — waktu kompilasi tidak lagi terbuang karena gangguan jaringan
 
 Diminta user: workflow build APK jangan membuang waktu kompilasi hanya untuk "reconnect tanpa ujung". Dua akar masalah nyata dari berkas yang diunggah: (1) run 390, `Checkout` gagal konek ke github.com 3x dalam ~30 dtk lalu seluruh job mati; (2) laporan run 152, 36 dari 390 tes Robolectric merah palsu karena JAR `android-all-instrumented` diunduh dari Maven SAAT tes berjalan. Kode aplikasi tidak berubah.
