@@ -1851,12 +1851,13 @@ private fun DepthTabLabelRow(
                         }
                     )
                     .heightIn(min = DepthTabMinHeight)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    // Batch 354: >3 tab (tab Izin) = padding sempit + huruf labelMedium agar 4 label muat tanpa terpotong; 3 tab = persis seperti sebelumnya.
+                    .padding(horizontal = if (labels.size > 3) 4.dp else 12.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = if (labels.size > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = color,
                     maxLines = 1

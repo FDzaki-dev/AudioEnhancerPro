@@ -334,4 +334,33 @@
     <string name="settings_idle_bypass_section_title">Battery Saving</string>
     <string name="settings_idle_bypass_title">Save battery when neutral</string>
     <string name="settings_idle_bypass_desc">Turn off all five audio effects when the app is closed and every setting is neutral (Bass, Virtualizer, Loudness, Compressor, Clarity, Output Gain and EQ = 0). While the app is open the effects are left as they are, and are switched back on as soon as a setting moves away from neutral. Experimental: a single brief click may be heard when the effects switch on.</string>
+
+    <!-- Batch 354: permissions dashboard tab (PermissionDashboard.kt) -->
+    <string name="tab_permissions_label">Access</string>
+    <string name="perm_dash_title">Boomly Permission Monitor</string>
+    <string name="perm_dash_summary_count">%1$d of %2$d permissions ready</string>
+    <string name="perm_dash_overall_ready">All Boomly permissions are ready. The Enhancer can stay on without interruption.</string>
+    <string name="perm_dash_overall_optional">Core functions are ready. Some optional permissions are off (extra features only).</string>
+    <string name="perm_dash_overall_core">A core permission is missing: the Enhancer may stop or its notification may not show.</string>
+    <string name="perm_dash_group_core">Core permissions</string>
+    <string name="perm_dash_group_optional">Optional permissions</string>
+    <string name="perm_dash_group_auto">Automatic permissions</string>
+    <string name="perm_status_granted">Ready</string>
+    <string name="perm_status_missing">Not enabled</string>
+    <string name="perm_action_open_settings">Open settings</string>
+    <string name="perm_action_app_info">Open Boomly app info</string>
+    <string name="perm_notif_title">Notifications</string>
+    <string name="perm_notif_body">Needed so the Boomly service shows in the notification bar and keeps running in the background.</string>
+    <string name="perm_battery_title">Battery optimization exemption</string>
+    <string name="perm_battery_body">Stops the system from killing the Enhancer when the screen is off or another app is opened.</string>
+    <string name="perm_dump_title">DUMP access (Shizuku / ADB)</string>
+    <string name="perm_dump_body">Binds effects to the active music player session. Without it Boomly uses the regular global mode.</string>
+    <string name="perm_record_title">Record audio (spectrum)</string>
+    <string name="perm_record_body">Only for the spectrum visualizer. Boomly does not record or store sound.</string>
+    <string name="perm_install_title">Install apps from Boomly</string>
+    <string name="perm_install_body">Used to install updates through the system installer. Not needed when using silent install via Shizuku.</string>
+    <string name="perm_auto_title">Normal permissions (granted at install)</string>
+    <string name="perm_auto_body">Audio settings, vibration, media foreground service, auto-start after reboot, and internet for update checks.</string>
+    <string name="perm_exact_alarm_note">Exact alarms are not used: the heartbeat is permanently off to save battery; recovery runs through the 15-minute watchdog.</string>
+
 </resources>

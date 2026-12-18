@@ -27,6 +27,7 @@ app/src/main/java/com/audioenhancer/booster/OemAutostartHelper.kt
 app/src/main/java/com/audioenhancer/booster/OnboardingScreen.kt
 app/src/main/java/com/audioenhancer/booster/OrphanEffects.kt
 app/src/main/java/com/audioenhancer/booster/OutputRouteLabel.kt
+app/src/main/java/com/audioenhancer/booster/PermissionDashboard.kt
 app/src/main/java/com/audioenhancer/booster/PrefsHelper.kt
 app/src/main/java/com/audioenhancer/booster/QuickToggleTileService.kt
 app/src/main/java/com/audioenhancer/booster/ScheduleWorker.kt

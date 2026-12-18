@@ -335,4 +335,33 @@
     <string name="settings_idle_bypass_section_title">Hemat Baterai</string>
     <string name="settings_idle_bypass_title">Hemat baterai saat netral</string>
     <string name="settings_idle_bypass_desc">Matikan kelima efek audio saat aplikasi ditutup dan semua pengaturan netral (Bass, Virtualizer, Loudness, Compressor, Clarity, Gain Keluaran, dan EQ = 0). Selagi aplikasi terbuka efek dibiarkan menyala, dan baru dinyalakan lagi begitu ada pengaturan yang diubah dari netral. Eksperimental: bisa terdengar satu klik sesaat saat efek dinyalakan.</string>
+
+    <!-- Batch 354 (request user): tab dashboard pemantau perizinan (PermissionDashboard.kt) -->
+    <string name="tab_permissions_label">Izin</string>
+    <string name="perm_dash_title">Pemantau Perizinan Boomly</string>
+    <string name="perm_dash_summary_count">%1$d dari %2$d izin siap</string>
+    <string name="perm_dash_overall_ready">Semua izin Boomly siap. Enhancer bisa aktif terus tanpa hambatan.</string>
+    <string name="perm_dash_overall_optional">Fungsi inti siap. Beberapa izin opsional belum aktif (fitur tambahan saja).</string>
+    <string name="perm_dash_overall_core">Ada izin inti yang belum siap: Enhancer bisa terhenti atau notifikasinya tak tampil.</string>
+    <string name="perm_dash_group_core">Izin inti</string>
+    <string name="perm_dash_group_optional">Izin opsional</string>
+    <string name="perm_dash_group_auto">Izin otomatis</string>
+    <string name="perm_status_granted">Siap</string>
+    <string name="perm_status_missing">Belum aktif</string>
+    <string name="perm_action_open_settings">Buka pengaturan</string>
+    <string name="perm_action_app_info">Buka info aplikasi Boomly</string>
+    <string name="perm_notif_title">Notifikasi</string>
+    <string name="perm_notif_body">Dibutuhkan agar layanan Boomly tampil di bilah notifikasi dan tetap berjalan di latar belakang.</string>
+    <string name="perm_battery_title">Pengecualian optimasi baterai</string>
+    <string name="perm_battery_body">Mencegah sistem menghentikan Enhancer saat layar mati atau aplikasi lain dibuka.</string>
+    <string name="perm_dump_title">Akses DUMP (Shizuku / ADB)</string>
+    <string name="perm_dump_body">Mengikat efek ke sesi pemutar musik yang aktif. Tanpa ini Boomly memakai mode global biasa.</string>
+    <string name="perm_record_title">Rekam audio (spektrum)</string>
+    <string name="perm_record_body">Hanya untuk visualisasi spektrum. Boomly tidak merekam atau menyimpan suara.</string>
+    <string name="perm_install_title">Pasang aplikasi dari Boomly</string>
+    <string name="perm_install_body">Dipakai untuk memasang pembaruan lewat pemasang sistem. Tidak perlu bila memakai pasang diam via Shizuku.</string>
+    <string name="perm_auto_title">Izin normal (diberikan saat pasang)</string>
+    <string name="perm_auto_body">Pengaturan audio, getar, layanan latar depan media, mulai otomatis setelah reboot, dan internet untuk cek pembaruan.</string>
+    <string name="perm_exact_alarm_note">Alarm presisi tidak dipakai: heartbeat dimatikan permanen demi baterai, pemulihan lewat watchdog 15 menit.</string>
+
 </resources>

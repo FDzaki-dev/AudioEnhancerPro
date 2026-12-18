@@ -606,9 +606,9 @@ private fun SpectrumBars(
 
 // Batch 141: swipe lintas tab Mode Tab Horizontal TANPA pager. Jarak geser horizontal minimum
 // (dp) supaya dihitung sebagai niat pindah tab — di bawah ini diabaikan (cegah pindah tab
-// tak sengaja). Indeks tab terakhir = 2 (3 tab: Kontrol/Tampilan/Bantuan, sama dgn `tabLabels`).
+// tak sengaja). Indeks tab terakhir = 3 (4 tab: Kontrol/Tampilan/Bantuan/Izin, sama dgn `tabLabels`).
 private const val TAB_SWIPE_THRESHOLD_DP = 56
-private const val HORIZONTAL_TAB_LAST_INDEX = 2
+private const val HORIZONTAL_TAB_LAST_INDEX = 3
 
 // Batch 158: default `spectrumLevels` BoosterScreen — 1 instance dipakai ulang, bukan array baru per frame.
 private val NO_SPECTRUM_LEVELS = FloatArray(AudioEnhancerService.SPECTRUM_BAND_COUNT)
@@ -1926,6 +1926,18 @@ fun BoosterScreen(
             )
         }
         }
+        // Batch 354 (request user): tab dashboard pemantau perizinan (hanya baca + pintasan; lihat PermissionDashboard.kt).
+        3 -> {
+        PermissionDashboardTab(
+            notificationGranted = notificationPermissionGranted,
+            batteryUnrestricted = batteryUnrestricted,
+            backgroundRestricted = backgroundRestricted,
+            onOpenNotificationSettings = onOpenNotificationSettings,
+            onRequestBatteryExemption = onRequestBatteryExemption,
+            onOpenAppInfo = onOpenAppInfo,
+            onRecordAudioResult = onRecordAudioPermissionResult
+        )
+        }
         }
     }
 
@@ -2277,7 +2289,8 @@ fun BoosterScreen(
         val tabLabels = listOf(
             stringResource(R.string.controls_title),
             stringResource(R.string.tab_display_label),
-            stringResource(R.string.tab_help_label)
+            stringResource(R.string.tab_help_label),
+            stringResource(R.string.tab_permissions_label)
         )
         // Batch 103: `selectedTabIndex` gantikan `pagerState.currentPage` sebagai sumber
         // kebenaran tab aktif — `rememberSaveable` (BUKAN `remember` polos, wajib
@@ -2345,6 +2358,7 @@ fun BoosterScreen(
         TabPageContent(0)
         TabPageContent(1)
         TabPageContent(2)
+        TabPageContent(3)
         }
         }
         }

@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 354: tab dashboard pemantau perizinan
+
+Tab baru "Izin" di layar utama memantau semua izin Boomly dalam satu tempat: ringkasan "X dari Y izin siap", kelompok izin inti (notifikasi, pengecualian baterai), opsional (DUMP via Shizuku/ADB, rekam audio untuk spektrum, pasang aplikasi) dan otomatis. Hanya membaca status dan memberi pintasan ke layar sistem; tidak memberi atau mencabut izin sendiri.
+
+- **`PermissionDashboard.kt` (baru)**: `PermissionMonitorPolicy` (JVM murni: ringkasan, status keseluruhan, daftar izin normal; `FOREGROUND_SERVICE_MEDIA_PLAYBACK` hanya dicek di API 34+ agar tak salah lapor) + `PermissionDashboardTab`. Status notifikasi/baterai memakai state yang sudah dibaca `MainActivity.onResume`; rekam audio, pasang aplikasi, dan DUMP dibaca ulang tiap ON_RESUME. Pendengar Shizuku berpasangan `start`/`stop` (berhitung referensi, aman berdampingan dengan `DumpAccessCard`). Alarm presisi ditampilkan hanya sebagai catatan "tidak dipakai" (heartbeat tetap mati, keputusan B132).
+- **`BoosterScreen.kt`**: tab ke-4 (`HORIZONTAL_TAB_LAST_INDEX` 2 -> 3, label, halaman 3; mode vertikal menambahkan dashboard di akhir). Kartu lama (baterai, DUMP, notifikasi, spektrum) tidak diubah.
+- **`SkeuomorphicComponents.kt`**: `DepthTabLabelRow` memakai padding 4 dp + `labelMedium` hanya bila label > 3 supaya 4 label muat tanpa terpotong; 3 tab = persis seperti sebelumnya.
+- **`strings.xml` (id + en)**: 25 string baru.
+- **Validasi**: sintaks/keseimbangan kurung PASS; kompilasi penuh, lint, detekt, dan tes NOT VERIFIED (tanpa Gradle di sandbox). Alasan 5 berkas: tab baru = perubahan kontrak antarmuka navigasi + i18n dua bahasa.
+
 ## Batch 353: dokumentasi dirapikan total (tanpa perubahan perilaku aplikasi)
 
 Permintaan user: "restrukturisasi total project state & ciutkan readme.md agar sesuai dengan pilar substansi terkini". Hanya dokumen yang berubah; kode aplikasi sama persis dengan Batch 352.
