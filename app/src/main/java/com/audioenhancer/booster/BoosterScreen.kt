@@ -320,15 +320,27 @@ private fun CrashBanner(onCrashLogsDeleted: () -> Unit = {}) {
  *  ada sejak Batch 58). TIDAK ADA jaminan tombol ini berhasil (arbitration priority Android
  *  di luar kendali app, sudah didokumentasikan panjang di `retryControlAcquisition()` Service)
  *  — makanya pesan snackbar SENGAJA bilang "dicoba", bukan "berhasil". */
+/** Batch 355: syarat yang sama dengan `states.any { CONTROL_LOST || FAILED }` lama, tanpa membuat List tiap rekomposisi. */
+private fun needsControlRecovery(
+    bass: AudioEnhancerService.EffectState,
+    virtualizer: AudioEnhancerService.EffectState,
+    loudness: AudioEnhancerService.EffectState,
+    equalizer: AudioEnhancerService.EffectState,
+    compressor: AudioEnhancerService.EffectState
+): Boolean = isLostOrFailed(bass) || isLostOrFailed(virtualizer) || isLostOrFailed(loudness) ||
+    isLostOrFailed(equalizer) || isLostOrFailed(compressor)
+
+private fun isLostOrFailed(state: AudioEnhancerService.EffectState): Boolean =
+    state == AudioEnhancerService.EffectState.CONTROL_LOST || state == AudioEnhancerService.EffectState.FAILED
+
 @Composable
 private fun ControlRecoveryBanner(
-    states: List<AudioEnhancerService.EffectState>,
+    // Batch 355 (audit anti-jank): sebelumnya `states: List<EffectState>` dibangun `listOf(...)` tiap rekomposisi dan List = parameter tak stabil
+    // (banner tak pernah bisa dilewati). Kini Boolean (stabil) yang dihitung pemanggil dari 5 state yang sama.
+    needsRecovery: Boolean,
     onRetryControl: () -> Boolean,
     onRetryAttempted: () -> Unit
 ) {
-    val needsRecovery = states.any {
-        it == AudioEnhancerService.EffectState.CONTROL_LOST || it == AudioEnhancerService.EffectState.FAILED
-    }
     if (!needsRecovery) return
     val haptics = rememberAppHaptics()
 
@@ -615,6 +627,9 @@ private val NO_SPECTRUM_LEVELS = FloatArray(AudioEnhancerService.SPECTRUM_BAND_C
 
 // Batch 285: tinggi batang motif waveform header, dulu `listOf(...)` baru di tiap rekomposisi header.
 private val HEADER_WAVE_HEIGHTS = listOf(0.4f, 0.7f, 1f, 0.55f, 0.85f, 0.35f, 0.65f, 0.45f)
+
+// Batch 355 (audit anti-jank): kuas bar waveform header dibuat SEKALI (sebelumnya 8 objek `Brush` baru tiap rekomposisi layar utama); warnanya konstanta top-level.
+private val HEADER_WAVE_BRUSH = Brush.verticalGradient(listOf(DynamicColorAccent2, DynamicColorAccent))
 
 // Batch 141: murni (tanpa state/Compose) — +1 = tab berikutnya (geser ke KIRI), -1 = tab
 // sebelumnya (geser ke KANAN), 0 = belum melewati ambang. Batas ujung (tab pertama/terakhir)
@@ -2073,7 +2088,7 @@ fun BoosterScreen(
                         .width(4.dp)
                         .fillMaxHeight(h)
                         .clip(RoundedCornerShape(2.dp))
-                        .background(Brush.verticalGradient(listOf(DynamicColorAccent2, DynamicColorAccent)))
+                        .background(HEADER_WAVE_BRUSH)
                 )
             }
         }
@@ -2081,7 +2096,9 @@ fun BoosterScreen(
         ServiceStatusBadge(onRestartService = onRestartService)
         CrashBanner(onCrashLogsDeleted = { showSnackbar(context.getString(R.string.crash_logs_deleted_message)) })
         ControlRecoveryBanner(
-            states = listOf(bassEffectState, virtualizerEffectState, loudnessEffectState, equalizerEffectState, compressorEffectState),
+            needsRecovery = needsControlRecovery(
+                bassEffectState, virtualizerEffectState, loudnessEffectState, equalizerEffectState, compressorEffectState
+            ),
             onRetryControl = onRetryControl,
             onRetryAttempted = { showSnackbar(context.getString(R.string.control_recovery_snackbar)) }
         )
@@ -2286,12 +2303,14 @@ fun BoosterScreen(
         // vertikal (22dp dari Column pembungkus utama, bukan lagi 22+16=38dp seperti
         // dicatat Batch 99 — Column per-halaman & padding 16dp-nya sudah tidak ada lagi).
         if (useHorizontalLayout) {
-        val tabLabels = listOf(
-            stringResource(R.string.controls_title),
-            stringResource(R.string.tab_display_label),
-            stringResource(R.string.tab_help_label),
-            stringResource(R.string.tab_permissions_label)
-        )
+        // Batch 355 (audit anti-jank): daftar label dibuat ulang hanya bila teksnya berubah (ganti bahasa), bukan tiap rekomposisi layar utama.
+        val tabControls = stringResource(R.string.controls_title)
+        val tabDisplay = stringResource(R.string.tab_display_label)
+        val tabHelp = stringResource(R.string.tab_help_label)
+        val tabPermissions = stringResource(R.string.tab_permissions_label)
+        val tabLabels = remember(tabControls, tabDisplay, tabHelp, tabPermissions) {
+            listOf(tabControls, tabDisplay, tabHelp, tabPermissions)
+        }
         // Batch 103: `selectedTabIndex` gantikan `pagerState.currentPage` sebagai sumber
         // kebenaran tab aktif — `rememberSaveable` (BUKAN `remember` polos, wajib
         // bertahan dari rotasi/rekonfigurasi perangkat, Int primitif otomatis Saveable).

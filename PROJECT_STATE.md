@@ -35,7 +35,7 @@ Prioritas sumber: ZIP/sumber terbaru dari user > file ini > README > CHANGELOG. 
 
 ## 🧭 Status Terkini (state akhir — BUKAN histori)
 
-- **Batch terakhir**: 354 — tab dashboard pemantau perizinan (`PermissionDashboard.kt` baru + wiring `BoosterScreen.kt`, `SkeuomorphicComponents.kt`, `strings.xml` id/en). Kode dasar B352; B353 = docs. NOT VERIFIED.
+- **Batch terakhir**: 355 — audit anti-jank tahap 1 (`BoosterScreen.kt`, `SkeuomorphicComponents.kt`): 6 perbaikan komposisi tanpa ubah tampilan. Kode dasar B354 (tab Izin). NOT VERIFIED.
 - **Proyek**: aplikasi Android Kotlin + Jetpack Compose, tampil "Boomly"; repo/`applicationId` `com.audioenhancer.booster`/`rootProject.name`/folder Termux tetap `AudioEnhancerPro`.
 - **Toolchain (terverifikasi dari berkas)**: AGP 8.7.3, Gradle 8.9 (di-bootstrap workflow, retry 3x), Kotlin 1.9.25 + compose compiler 1.5.15, Compose BOM 2024.09.00 (Compose 1.7.0/M3 1.3.0), compileSdk 34, targetSdk 34, minSdk 24, JDK 17, detekt 1.23.6, `profileinstaller` 1.4.1, Shizuku API/provider 13.1.5. CI: `ubuntu-24.04`, action versi Node 24 (checkout@v7, setup-java@v6, upload-artifact@v7).
 - **Isi repo**: 29 berkas Kotlin utama, 29 berkas tes (±390 tes diharapkan), 7 tema, 9 preset bawaan.
@@ -137,6 +137,11 @@ Isi: 7 tema dark-only, mesin kedalaman, layout, haptic, bilah tab.
 
 ---
 
+## 🧪 Audit anti-jank — backlog bertahap (B355; kerjakan 1 tahap per sesi, 1-2 berkas)
+- **Tahap 2 (berisiko rendah)**: `SettingsScreen.kt` `listOf(15,30,45)`/`listOf(60,90,120)` per rekomposisi (jadikan konstanta top-level) dan `String.format` di body composable (baris ±1121, `remember` per nilai); `SkeuTintedCard` membangun `Brush.linearGradient` di body (`remember(blended, elevatedSurface)`); `.shadow(elevation = State)` pada tombol daya/thumb switch (pindah ke `graphicsLayer { shadowElevation }` hanya bila bentuk bayangan identik).
+- **Tahap 3 (butuh data)**: `TabPageContent` adalah composable lokal yang menangkap semua state `BoosterScreen` -> kemungkinan seluruh tab direkomposisi tiap geser slider; ukur dulu (laporan Compose compiler / frame stats di Ekspor Log Debug). Strong skipping TIDAK aktif (compose compiler 1.5.15, tanpa flag); mengaktifkannya = perubahan konfigurasi build, verifikasi nama flag di developer.android.com sebelum menyentuh `app/build.gradle.kts`, satu variabel risiko per batch.
+- **Sudah patuh**: tidak ada `LazyColumn`/`LazyRow`; Baseline Profile wildcard + R8 dijaga tes; `EqualizerBands` `@Immutable` (B190); slider lewat worker IO (B279/B282); switch thumb memakai `offset {}` (B287).
+
 ## 🚧 Batasan sandbox Claude (lesson permanen)
 - TIDAK ada Gradle/Android SDK/emulator: kompilasi penuh mustahil. `kotlinc` 1.9.25 (unduh dari `github.com/JetBrains/kotlin/releases`) hanya untuk memeriksa SINTAKS berkas yang diubah (saring galat sintaks; referensi Android tak ter-resolve = wajar); kompilasi semua berkas sekaligus kehabisan RAM (exit 137). Bukan pengganti CI.
 - detekt/Lint/SpotBugs tak bisa dijalankan; baca `laporan-untuk-claude.txt` sebelum menyimpulkan temuan. Nama rule detekt dari ingatan bisa salah.
@@ -167,6 +172,7 @@ Isi: 7 tema dark-only, mesin kedalaman, layout, haptic, bilah tab.
 ---
 
 ## 📅 LOG BATCH ringkas (descending; B143-B352 = `docs/archive/PROJECT_STATE_FULL_B352.md`, B1-B142 = `docs/archive/PROJECT_STATE_LOG_B1-B142.md`; detail teknis = `CHANGELOG.md`)
+- **B355** (`BoosterScreen.kt`, `SkeuomorphicComponents.kt`): audit anti-jank tahap 1 — brush header di-hoist, `ControlRecoveryBanner` param Boolean, label tab `remember`, skala/warna animasi (tombol daya, switch) dibaca di fase gambar. NOT VERIFIED.
 - **B354** (`PermissionDashboard.kt` baru, `BoosterScreen.kt`, `SkeuomorphicComponents.kt`, `strings.xml` id+en; 5 berkas karena kontrak navigasi tab + i18n): tab ke-4 "Izin" = dashboard baca-saja (inti: notifikasi/baterai; opsional: DUMP/rekam audio/pasang aplikasi; otomatis) + pintasan sistem. NOT VERIFIED (kompilasi/CI/HP). Tes `PermissionMonitorPolicy` BELUM ditulis (batas berkas).
 - **B353** (HANYA DOCS, `PROJECT_STATE.md`, `README.md`, `CHANGELOG.md`, `FILE_MANIFEST.txt`, + arsip `docs/archive/PROJECT_STATE_FULL_B352.md`; dikirim atas permintaan eksplisit user: "restrukturisasi total project state & ciutkan readme.md agar sesuai pilar substansi terkini"): file ini 728 KB -> ±50 KB, disusun per 6 pilar substansi; README 23 KB -> ringkas; kode TIDAK berubah (= B352). NOT VERIFIED di CI (hanya dokumen; CI akan menerbitkan Release ber-kode sama).
 - **B352** (`Theme.kt`, `MainActivity.kt`, `SkeuomorphicComponents.kt`, `SpaceBackdropTest.kt`): latar + pelat kartu Cosmic Orange di-cache sebagai tekstur GPU (`SpaceBackdropLayer`, `depthPlateLayer`); +3 tes. NOT VERIFIED.
@@ -178,4 +184,4 @@ Isi: 7 tema dark-only, mesin kedalaman, layout, haptic, bilah tab.
 
 ---
 
-[RESUME POINT: [Tab dashboard pemantau perizinan, Batch 354; ZIP `Boomly_v354.zip`] -> [selesai ditulis; NOT VERIFIED: kompilasi/CI/HP (cek DULU impor & `Icons.Filled.Close`/`SkeuTintedCard` di `PermissionDashboard.kt`); tes `PermissionMonitorPolicy` belum ada] -> [(1) DAILY UPDATE v354; (2) kirim laporan CI; (3) UJI HP: Pengaturan > Mode Tab Horizontal, buka tab Izin, cek 4 label tab tak terpotong (fontScale besar), tombol Buka pengaturan/DUMP/rekam audio, kembali dari Pengaturan = status segar; (4) batch berikut: tambah `PermissionMonitorPolicyTest` (summary/overall/FGS API 34); (5) kendala B352 tetap: lihat "Belum terbukti" poin 1-3; revert kode = `Boomly_v353.zip`]]
+[RESUME POINT: [Audit anti-jank tahap 1, Batch 355; ZIP `Boomly_v355.zip`] -> [selesai ditulis; NOT VERIFIED: kompilasi/CI/HP (cek DULU `needsControlRecovery`, `HEADER_WAVE_BRUSH`, `graphicsLayer` di `SkeuomorphicComponents.kt`); tes `PermissionMonitorPolicy` (B354) masih belum ada] -> [(1) DAILY UPDATE v355; (2) kirim laporan CI; (3) UJI HP: tampilan header/tombol daya/switch tak berubah, animasi tekan tetap halus; (4) lanjut Tahap 2 backlog anti-jank (bagian "Audit anti-jank"); (5) revert kode = `Boomly_v354.zip`]]

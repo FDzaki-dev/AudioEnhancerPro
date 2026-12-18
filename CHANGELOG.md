@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 355: audit anti-jank tahap 1 (pembersihan komposisi, tanpa perubahan tampilan)
+
+Audit kepatuhan guard anti-jank (alokasi di body composable, parameter tak stabil, state animasi dibaca di fase komposisi) dilakukan lintas 8 berkas Compose; tahap 1 memperbaiki 6 temuan berisiko rendah di 2 berkas. Tampilan dan perilaku tidak berubah; temuan sisa dicatat di `PROJECT_STATE.md` untuk tahap berikutnya.
+
+- **`BoosterScreen.kt`**: (1) 8 bar waveform header memakai SATU `HEADER_WAVE_BRUSH` top-level (sebelumnya 8 `Brush` baru tiap rekomposisi); (2) `ControlRecoveryBanner` menerima `needsRecovery: Boolean` (dihitung `needsControlRecovery(...)` tanpa membuat List) menggantikan `states: List` yang tak stabil dan `listOf(...)` tiap rekomposisi; syarat tetap CONTROL_LOST atau FAILED pada 5 efek; (3) label bilah tab dibungkus `remember` berkunci 4 teks.
+- **`SkeuomorphicComponents.kt`**: skala tombol daya, skala thumb switch, dan warna lintasan switch (semuanya State animasi) kini dibaca di fase gambar (`graphicsLayer {}` / `drawBehind {}`), bukan komposisi, sehingga animasi tak merekomposisi komponen tiap frame; impor `scale` yang tak terpakai dihapus.
+- **Temuan yang BUKAN masalah**: tidak ada `LazyColumn`/`LazyRow` di proyek (aturan `key`/`contentType` belum relevan); Baseline Profile + R8 sudah dijaga `BaselineProfileGuardTest`.
+- **Validasi**: keseimbangan kurung PASS; kompilasi/lint/detekt/tes/fps NOT VERIFIED (tanpa Gradle di sandbox).
+
 ## Batch 354: tab dashboard pemantau perizinan
 
 Tab baru "Izin" di layar utama memantau semua izin Boomly dalam satu tempat: ringkasan "X dari Y izin siap", kelompok izin inti (notifikasi, pengecualian baterai), opsional (DUMP via Shizuku/ADB, rekam audio untuk spektrum, pasang aplikasi) dan otomatis. Hanya membaca status dan memberi pintasan ke layar sistem; tidak memberi atau mencabut izin sendiri.

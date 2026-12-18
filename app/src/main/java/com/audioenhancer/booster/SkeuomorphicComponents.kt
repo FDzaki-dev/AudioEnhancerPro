@@ -86,7 +86,6 @@ import androidx.compose.ui.draw.DrawResult
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -2356,7 +2355,11 @@ internal fun SkeuPowerButton(
     Box(
         modifier = Modifier
             .size(64.dp)
-            .scale(scale)
+            // Batch 355 (audit anti-jank): `scale` = State animasi; dibaca di fase GAMBAR (graphicsLayer), bukan komposisi, agar tombol tak direkomposisi tiap frame animasi.
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             // Batch 52: clip HANYA saat invert/pressed — shadow raised (default)
             // butuh bleed KELUAR lingkaran (kesan extruded, sama seperti
             // SkeuCard), shadow invert/pressed justru harus KEPOTONG di dalam
@@ -2965,7 +2968,8 @@ internal fun SkeuSwitch(
             .height(26.dp)
             .then(if (depth != null) Modifier.depthWellLip(trackShape, depth) else Modifier)
             .clip(trackShape)
-            .background(trackColor)
+            // Batch 355: warna lintasan beranimasi dibaca di fase gambar (drawBehind), bukan `background(State)` di komposisi.
+            .drawBehind { drawRect(trackColor) }
             .then(
                 if (depth == null) {
                     Modifier.border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (checked) 0.6f else 0.35f), trackShape)
@@ -3005,7 +3009,11 @@ internal fun SkeuSwitch(
                 // UseOfNonLambdaOffsetOverload, Compose 1.7). Posisi akhir identik.
                 .offset { IntOffset(thumbOffset.roundToPx(), 0) }
                 .size(20.dp)
-                .scale(thumbScale)
+                // Batch 355: skala thumb dibaca di fase gambar (lihat tombol daya).
+                .graphicsLayer {
+                    scaleX = thumbScale
+                    scaleY = thumbScale
+                }
                 .then(
                     if (depth != null) {
                         Modifier.depthCastShadow(thumbShape, depth, DepthKnobShadow)
