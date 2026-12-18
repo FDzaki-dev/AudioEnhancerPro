@@ -66,6 +66,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.InteractionSource
@@ -153,6 +154,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** `LocalIndication` non-null (bukan `provides null`), jadi ripple dimatikan lewat indication no-op ini. Batch 286
@@ -2092,6 +2094,72 @@ internal fun SkeuAlertDialog(
         shape = dialogShape,
         containerColor = lerp(depth.faceTop, depth.faceBottom, 0.5f)
     )
+}
+
+/** Batch 363: ubin ketuk berbentuk kartu. `depth != null` -> diam = kartu timbul ([SkeuCard]); DITEKAN = langsung cekung
+ *  (lantai sumur gelap + bibir + bayangan dalam, bahasa yang sama dgn pil preset/tombol). `depth == null` -> kartu biasa + skala/redup
+ *  sesaat. Umpan balik dipicu `detectTapGestures.onPress` (saat jari MENYENTUH), BUKAN `clickable` yang menunda indikasi press ±100 ms
+ *  di dalam induk yang bisa digulir (itu penyebab "tidak langsung merespon"). Cekung ditahan min. 110 ms supaya ketukan kilat tetap
+ *  terlihat; batal otomatis bila induk mengambil alih gestur (gulir). [content] mengisi seluruh ubin (pemanggil memberi padding). */
+@Composable
+internal fun SkeuTile(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val tokens = LocalSkeuTokens.current
+    val depth = tokens.depth
+    var pressed by remember { mutableStateOf(false) }
+    val latestOnClick by rememberUpdatedState(onClick)
+    val haptics = rememberAppHaptics()
+    val shape: Shape = depth?.cardCorners?.shape ?: tokens.cardShape
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                if (depth == null) {
+                    val sc = if (pressed) 0.96f else 1f
+                    scaleX = sc
+                    scaleY = sc
+                }
+                alpha = if (enabled) 1f else 0.6f
+            }
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                this.onClick { latestOnClick(); true }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        try {
+                            tryAwaitRelease()
+                            delay(110)
+                        } finally {
+                            pressed = false
+                        }
+                    },
+                    onTap = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        latestOnClick()
+                    }
+                )
+            }
+    ) {
+        if (depth != null && pressed) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .depthWellLip(shape, depth)
+                    .clip(shape)
+                    .background(depth.wellFloor)
+                    .depthWellInner(shape, depth),
+                content = content
+            )
+        } else {
+            SkeuCard(modifier = Modifier.fillMaxSize(), content = content)
+        }
+    }
 }
 
 /** Batch 362: `ModalBottomSheet` bertema (padanan [SkeuAlertDialog]): `depth == null` -> warna wadah bawaan Material; `depth != null` ->

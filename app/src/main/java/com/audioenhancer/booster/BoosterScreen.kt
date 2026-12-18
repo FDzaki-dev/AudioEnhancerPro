@@ -22,8 +22,6 @@ import androidx.core.content.ContextCompat
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -2441,9 +2439,10 @@ private fun ControlTileRow(content: @Composable RowScope.() -> Unit) {
     )
 }
 
-/** Batch 362: ubin kontrol = pintu ke `ModalBottomSheet`. Teks membungkus (tanpa ellipsis), tinggi mengikuti fontScale. Umpan balik
- *  sentuh = skala via `graphicsLayer` (dibaca di fase gambar), tanpa ripple. `enabled=false` hanya meredupkan; ketukan tetap membuka
- *  sheet supaya teks bantuan ("tidak didukung"/"kontrol hilang") terbaca. */
+/** Batch 362/363: ubin kontrol = pintu ke `ModalBottomSheet`. Tata letak SERAGAM di semua ubin supaya simetris: baris atas = ikon (kiri) +
+ *  nilai (kanan), judul di bawah dgn slot 2 baris (`minLines = 2`) -> tinggi semua ubin sama di fontScale normal; teks membungkus (tanpa
+ *  ellipsis) dan tinggi mengikuti fontScale. Umpan balik sentuh (cekung langsung) = [SkeuTile]. `enabled=false` hanya meredupkan; ketukan
+ *  tetap membuka sheet supaya teks bantuan ("tidak didukung"/"kontrol hilang") terbaca. */
 @Composable
 private fun ControlTile(
     title: String,
@@ -2454,33 +2453,23 @@ private fun ControlTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val haptics = rememberAppHaptics()
-    Box(
-        modifier = modifier
-            .graphicsLayer {
-                val s = if (pressed) 0.96f else 1f
-                scaleX = s
-                scaleY = s
-                alpha = if (enabled) 1f else 0.6f
-            }
-            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button) {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                onClick()
-            }
-    ) {
-        SkeuCard(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+    SkeuTile(onClick = onClick, modifier = modifier, enabled = enabled) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
-                Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
                 if (valueLabel != null) {
-                    Text(valueLabel, style = MaterialTheme.typography.bodySmall, color = LocalSkeuTokens.current.mutedText)
+                    Text(valueLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = accent)
                 }
             }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, minLines = 2)
         }
     }
 }

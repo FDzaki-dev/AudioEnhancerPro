@@ -35,7 +35,7 @@ Prioritas sumber: ZIP/sumber terbaru dari user > file ini > README > CHANGELOG. 
 
 ## 🧭 Status Terkini (state akhir — BUKAN histori)
 
-- **Batch terakhir**: 362 — anti-scrolling tahap 4a (keputusan user): tab Kontrol dipecah jadi 8 ubin (Bass, Virtualizer, Loudness, Gain Keluaran, Compressor, Vocal Focus, Clarity, Equalizer) yang masing-masing membuka `ModalBottomSheet` (`SkeuBottomSheet` baru); `BoosterScreen.kt` + `SkeuomorphicComponents.kt`, 0 string baru. Kode dasar B361 belum dikonfirmasi user/CI. Kode B362 NOT VERIFIED.
+- **Batch terakhir**: 363 — koreksi ubin tab Kontrol: `SkeuTile` baru (cekung langsung lewat `detectTapGestures.onPress`, tema tanpa kedalaman = skala) + tata letak ubin seragam (ikon+nilai atas, judul `minLines = 2`); `BoosterScreen.kt` + `SkeuomorphicComponents.kt`. Kode dasar B362 belum dikonfirmasi CI. Kode B363 NOT VERIFIED.
 - **Proyek**: aplikasi Android Kotlin + Jetpack Compose, tampil "Boomly"; repo/`applicationId` `com.audioenhancer.booster`/`rootProject.name`/folder Termux tetap `AudioEnhancerPro`.
 - **Toolchain (terverifikasi dari berkas)**: AGP 8.7.3, Gradle 8.9 (di-bootstrap workflow, retry 3x), Kotlin 1.9.25 + compose compiler 1.5.15, Compose BOM 2024.09.00 (Compose 1.7.0/M3 1.3.0), compileSdk 34, targetSdk 34, minSdk 24, JDK 17, detekt 1.23.6, `profileinstaller` 1.4.1, Shizuku API/provider 13.1.5. CI: `ubuntu-24.04`, action versi Node 24 (checkout@v7, setup-java@v6, upload-artifact@v7).
 - **Isi repo**: 29 berkas Kotlin utama, 29 berkas tes (±390 tes diharapkan), 7 tema, 9 preset bawaan.
@@ -180,6 +180,7 @@ Prinsip: layar fixed/viewport-fit; kelompokkan lewat tab/sheet; scroll hanya seb
 ---
 
 ## 📅 LOG BATCH ringkas (descending; B143-B352 = `docs/archive/PROJECT_STATE_FULL_B352.md`, B1-B142 = `docs/archive/PROJECT_STATE_LOG_B1-B142.md`; detail teknis = `CHANGELOG.md`)
+- **B363** (`BoosterScreen.kt`, `SkeuomorphicComponents.kt`): ubin Kontrol seragam + cekung langsung (`SkeuTile`). NOT VERIFIED.
 - **B362** (`BoosterScreen.kt`, `SkeuomorphicComponents.kt`): anti-scrolling tahap 4a — kartu Kontrol -> 8 ubin + `ModalBottomSheet` per kontrol (`SkeuBottomSheet` baru; `EqualizerSection.startExpanded`). NOT VERIFIED.
 - **B361** (`BoosterScreen.kt`, 1 berkas kode): anti-scrolling tahap 3 — 2 baris chip `horizontalScroll` + `bleedHorizontally` -> `FlowRow`. NOT VERIFIED.
 - **B360** (`SettingsScreen.kt`, 1 berkas kode): anti-scrolling tahap 2 — 2 baris chip `horizontalScroll` -> `FlowRow`; impor `horizontalScroll` dihapus. NOT VERIFIED.
@@ -199,4 +200,4 @@ Prinsip: layar fixed/viewport-fit; kelompokkan lewat tab/sheet; scroll hanya seb
 
 ---
 
-[RESUME POINT: [Anti-scrolling tahap 4a (tab Kontrol -> ubin + ModalBottomSheet), Batch 362; ZIP `Boomly_v362.zip`] -> [selesai ditulis; NOT VERIFIED: kompilasi/CI/HP (cek DULU: `ModalBottomSheet`/`BottomSheetDefaults.ContainerColor` ada di M3 1.3.0, `IntrinsicSize.Min` pada `ControlTileRow` tidak crash, `when` sheet tanpa `else` ganda)] -> [(1) DAILY UPDATE v362; (2) kirim laporan CI (sekalian konfirmasi B359-B361); (3) UJI HP: ketuk tiap ubin -> sheet, geser slider (sheet tetap), tutup via scrim/back/geser turun, buka EQ lalu cek nilai band tersimpan; (4) Tahap 3b: bilah tab layar utama `ScrollableTabRow` -> `TabRow`; (5) Tahap 4b BUTUH KEPUTUSAN USER; (6) revert kode = `Boomly_v361.zip`]]
+[RESUME POINT: [Ubin tab Kontrol rapi + cekung langsung, Batch 363; ZIP `Boomly_v363.zip`] -> [selesai ditulis; NOT VERIFIED: kompilasi/CI/HP (cek DULU: `this.onClick` di blok `semantics` SkeuTile, `Text(minLines)` M3 1.3.0, `depth?.cardCorners?.shape`)] -> [(1) DAILY UPDATE v363; (2) kirim laporan CI (konfirmasi B359-B362); (3) UJI HP: ubin cekung seketika saat disentuh (juga ketukan cepat), tidak ikut cekung saat menggulir layar, 8 ubin sama tinggi/rata, tema lain = skala; (4) Tahap 3b: bilah tab `ScrollableTabRow` -> `TabRow`; (5) Tahap 4b BUTUH KEPUTUSAN USER; (6) revert kode = `Boomly_v362.zip`]]

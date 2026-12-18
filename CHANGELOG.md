@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 363: ubin Kontrol — tata letak seragam + efek cekung langsung saat disentuh
+
+Koreksi B362 atas laporan user (screenshot): ubin tampak asimetris (isi tiap ubin menempel di tempat berbeda; ubin Equalizer 2 baris tanpa nilai) dan tidak langsung cekung saat disentuh. 2 berkas kode, 0 string baru.
+
+- **`SkeuomorphicComponents.kt`**: `SkeuTile` baru. Diam = kartu timbul (`SkeuCard`); ditekan = cekung (lantai sumur + bibir + bayangan dalam, sama dgn pil preset). Pemicu = `detectTapGestures.onPress` (saat jari menyentuh) menggantikan `clickable`, yang menunda indikasi press ±100 ms di dalam induk yang bisa digulir; cekung ditahan min. 110 ms agar ketukan kilat tetap terlihat; batal bila induk menggulir. Tema tanpa kedalaman: skala 0,96. Semantik tombol + haptik pada tap.
+- **`BoosterScreen.kt`**: `ControlTile` memakai `SkeuTile`; tata letak seragam di semua ubin: baris atas ikon kiri + nilai kanan (beraksen), judul di bawah dgn slot `minLines = 2` sehingga semua ubin sama tinggi; Spacer 12dp menjaga jarak. Ubin Equalizer tanpa nilai tetap selaras.
+- **Validasi**: keseimbangan kurung PASS. Kompilasi/lint/detekt/tes/uji HP NOT VERIFIED (tanpa Gradle di sandbox).
+
 ## Batch 362: anti-scrolling tahap 4a — tab Kontrol dipecah jadi ubin + ModalBottomSheet
 
 Atas keputusan user: kartu tunggal tab Kontrol (7 slider + Equalizer, satu scroll panjang) dipecah per kontrol. Tab Kontrol kini hanya Preset Cepat + 4 baris x 2 ubin; mengetuk ubin membuka `ModalBottomSheet` berisi kontrol itu saja. 2 berkas kode, 0 string baru.
