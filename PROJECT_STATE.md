@@ -35,7 +35,7 @@ Prioritas sumber: ZIP/sumber terbaru dari user > file ini > README > CHANGELOG. 
 
 ## 🧭 Status Terkini (state akhir — BUKAN histori)
 
-- **Batch terakhir**: 360 — anti-scrolling tahap 2: baris chip `AutoProfileRouteRow` (rute Auto-Profil) & `ScheduleDaysRow` (hari Jadwal) di Pengaturan memakai `FlowRow` (membungkus, tanpa geser horizontal); `SettingsScreen.kt` saja. B359 (swipe antar-tab Pengaturan) DIKONFIRMASI user berfungsi di HP. Kode B360 NOT VERIFIED.
+- **Batch terakhir**: 361 — anti-scrolling tahap 3: chip Preset Cepat (tab Kontrol) & chip Clarity di layar utama memakai `FlowRow` (membungkus, tanpa geser horizontal); `bleedHorizontally` (B289) dihapus; `BoosterScreen.kt` saja. Kode dasar B360 belum dikonfirmasi user/CI. Kode B361 NOT VERIFIED.
 - **Proyek**: aplikasi Android Kotlin + Jetpack Compose, tampil "Boomly"; repo/`applicationId` `com.audioenhancer.booster`/`rootProject.name`/folder Termux tetap `AudioEnhancerPro`.
 - **Toolchain (terverifikasi dari berkas)**: AGP 8.7.3, Gradle 8.9 (di-bootstrap workflow, retry 3x), Kotlin 1.9.25 + compose compiler 1.5.15, Compose BOM 2024.09.00 (Compose 1.7.0/M3 1.3.0), compileSdk 34, targetSdk 34, minSdk 24, JDK 17, detekt 1.23.6, `profileinstaller` 1.4.1, Shizuku API/provider 13.1.5. CI: `ubuntu-24.04`, action versi Node 24 (checkout@v7, setup-java@v6, upload-artifact@v7).
 - **Isi repo**: 29 berkas Kotlin utama, 29 berkas tes (±390 tes diharapkan), 7 tema, 9 preset bawaan.
@@ -147,7 +147,7 @@ Isi: 7 tema dark-only, mesin kedalaman, layout, haptic, bilah tab.
 Prinsip: layar fixed/viewport-fit; kelompokkan lewat tab/sheet; scroll hanya sebagai jaring pengaman, KECUALI feed riwayat/log. DILARANG `HorizontalPager`/auto-height (B104-B105) — pakai tab bersyarat (`if (tab == k)`) seperti B358.
 - **Tahap 1 (B358, SELESAI, CI run 155 STATIC-VERIFIED; HP belum diuji)**: `SettingsScreen.kt` -> 4 tab. Cek di HP: tiap tab muat tanpa scroll di fontScale 1.0; tab Aplikasi (kartu update terbuka) & Waktu (Timer+Jadwal) paling tinggi. Swipe antar-tab ditambah di B359.
 - **Tahap 2 (B360, SELESAI, NOT VERIFIED)**: `SettingsScreen.kt` baris `horizontalScroll` di `AutoProfileRouteRow` & `ScheduleDaysRow` -> `FlowRow` (+`@OptIn(ExperimentalLayoutApi::class)`, BOM 2024.09.00). Cek di HP: 7 pil hari membungkus rapi (tidak terpotong) di fontScale besar; pil terpilih tetap terlihat.
-- **Tahap 3**: `BoosterScreen.kt` chip preset (`horizontalScroll`, ±baris 1061) dan bilah tab -> bungkus/`FlowRow`; periksa `bleedHorizontally` (±644) masih perlu.
+- **Tahap 3 (B361, chip SELESAI, NOT VERIFIED)**: `BoosterScreen.kt` `ClarityPresetRow` & baris Preset Cepat -> `FlowRow` (+`@OptIn(ExperimentalLayoutApi::class)`; impor `layout`/`Dp`/`horizontalScroll` dihapus karena `bleedHorizontally` tak terpakai lagi). Cek di HP: chip membungkus rapi (tidak terpotong), tinggi tab Kontrol/Tampilan masih muat. **Tahap 3b (sisa)**: bilah tab layar utama = `ScrollableTabRow` (±baris 2330) masih bisa geser horizontal -> ganti `TabRow` bila 4 label muat di fontScale besar; perlu cek legacy lambda tema tanpa kedalaman.
 - **Tahap 4 (BUTUH KEPUTUSAN USER)**: layar utama default = 1 scroll vertikal (permintaan user B97) bertentangan dengan kebijakan baru; opsi: jadikan Mode Tab Horizontal default / pecah tab Kontrol jadi `ModalBottomSheet` per kartu. JANGAN dikerjakan sebelum user memilih.
 
 ## 🚧 Batasan sandbox Claude (lesson permanen)
@@ -180,6 +180,7 @@ Prinsip: layar fixed/viewport-fit; kelompokkan lewat tab/sheet; scroll hanya seb
 ---
 
 ## 📅 LOG BATCH ringkas (descending; B143-B352 = `docs/archive/PROJECT_STATE_FULL_B352.md`, B1-B142 = `docs/archive/PROJECT_STATE_LOG_B1-B142.md`; detail teknis = `CHANGELOG.md`)
+- **B361** (`BoosterScreen.kt`, 1 berkas kode): anti-scrolling tahap 3 — 2 baris chip `horizontalScroll` + `bleedHorizontally` -> `FlowRow`. NOT VERIFIED.
 - **B360** (`SettingsScreen.kt`, 1 berkas kode): anti-scrolling tahap 2 — 2 baris chip `horizontalScroll` -> `FlowRow`; impor `horizontalScroll` dihapus. NOT VERIFIED.
 - **B359** (`SettingsScreen.kt`, 1 berkas kode): swipe horizontal di isi tab Pengaturan = pindah tab (kiri = berikutnya, kanan = sebelumnya); `pointerInput` dipasang SEBELUM `verticalScroll` sehingga Slider/scroll anak meng-consume duluan. Dikonfirmasi user berfungsi di HP.
 - **B358** (`SettingsScreen.kt`, `strings.xml` ID+EN; 3 berkas karena 3 label tab baru i18n): anti-scrolling tahap 1 — Pengaturan 9 kartu/1 scroll panjang -> 4 tab, header+tab tetap. NOT VERIFIED.
@@ -197,4 +198,4 @@ Prinsip: layar fixed/viewport-fit; kelompokkan lewat tab/sheet; scroll hanya seb
 
 ---
 
-[RESUME POINT: [Anti-scrolling tahap 2 (FlowRow Pengaturan), Batch 360; ZIP `Boomly_v360.zip`] -> [selesai ditulis; NOT VERIFIED: kompilasi/CI/HP (cek DULU `@OptIn(ExperimentalLayoutApi::class)` pada 2 fungsi, impor `FlowRow`, tidak ada impor `horizontalScroll` tersisa)] -> [(1) DAILY UPDATE v360; (2) kirim laporan CI; (3) UJI HP: pil hari Jadwal & chip rute Auto-Profil membungkus tanpa geser, tap tetap memilih; (4) Tahap 3 backlog: `BoosterScreen.kt` chip preset (`horizontalScroll` ±baris 1061) + `bleedHorizontally` (±644); (5) Tahap 4 BUTUH KEPUTUSAN USER; (6) revert kode = `Boomly_v359.zip`]]
+[RESUME POINT: [Anti-scrolling tahap 3 (FlowRow chip layar utama), Batch 361; ZIP `Boomly_v361.zip`] -> [selesai ditulis; NOT VERIFIED: kompilasi/CI/HP (cek DULU `@OptIn(ExperimentalLayoutApi::class)` di `ClarityPresetRow` & `BoosterScreen`, impor wildcard `layout.*` mencakup `FlowRow`, tak ada pemakai `bleedHorizontally` tersisa)] -> [(1) DAILY UPDATE v361; (2) kirim laporan CI (sekalian konfirmasi B359-B360); (3) UJI HP: chip Preset Cepat/Clarity membungkus tanpa geser, tap/hapus preset custom & tombol Simpan tetap jalan; (4) Tahap 3b: bilah tab layar utama `ScrollableTabRow` -> `TabRow`; (5) Tahap 4 BUTUH KEPUTUSAN USER; (6) revert kode = `Boomly_v360.zip`]]

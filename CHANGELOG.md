@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 361: anti-scrolling tahap 3 — chip layar utama membungkus, tanpa geser horizontal
+
+Lanjutan backlog anti-scrolling (tahap 3, bagian chip). 1 berkas kode.
+
+- **`BoosterScreen.kt`**: baris Preset Cepat (preset bawaan + custom + chip "Simpan") dan `ClarityPresetRow` memakai `FlowRow` (jarak 8dp horizontal dan vertikal) menggantikan `Row` + `horizontalScroll` + `bleedHorizontally`; chip yang tak muat turun ke baris berikutnya. `@OptIn(ExperimentalLayoutApi::class)` pada `ClarityPresetRow` dan `BoosterScreen`. `bleedHorizontally` (B289) dihapus karena tak terpakai, berikut impor `horizontalScroll`, `layout`, `Dp`.
+- **Tidak berubah**: logika pilih/hapus/simpan preset, haptik, glow, styling pil/chip, padding vertikal tema berkedalaman (B183), swipe antar-tab mode horizontal.
+- **Sisa tahap 3**: bilah tab layar utama (`ScrollableTabRow`) belum diubah; dicatat sebagai tahap 3b.
+- **Validasi**: keseimbangan kurung PASS; tidak ada `horizontalScroll`/`bleedHorizontally` tersisa; tes teks-sumber yang membaca `BoosterScreen.kt` (`UpdateCheckPolicyTest`, `ShizukuGrantTest`) tidak menyentuh bagian ini. Kompilasi/lint/detekt/tes/uji HP NOT VERIFIED (tanpa Gradle di sandbox).
+
 ## Batch 360: anti-scrolling tahap 2 — chip Pengaturan membungkus, tanpa geser horizontal
 
 Lanjutan resume point setelah user mengonfirmasi swipe antar-tab B359 berfungsi di HP. 1 berkas kode.

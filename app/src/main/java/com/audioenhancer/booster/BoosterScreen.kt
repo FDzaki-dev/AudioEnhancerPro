@@ -23,7 +23,6 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -73,8 +72,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -640,24 +637,10 @@ private fun tabSwipeDelta(totalDragPx: Float, thresholdPx: Float): Int = when {
     else -> 0
 }
 
-/** Batch 289: melebarkan area baris geser sebesar [bleed] di KIRI & KANAN induk (tepat selebar padding induk), sambil
- *  melapor lebar asli induk ke layout di sekitarnya. Dipakai baris chip yang `horizontalScroll`: tanpa ini isi yang
- *  meluap terpotong keras di tepi padding (mis. chip "Ultra Immersive" terbaca "Ul" dan 9 Preset Cepat tak punya
- *  petunjuk sama sekali karena chip ke-4 jatuh tepat di balik garis potong). Dgn bleed, chip meluap sampai tepi
- *  kartu/layar = petunjuk geser alami. Pemanggil WAJIB menambah `padding(horizontal = bleed)` SETELAH `horizontalScroll`
- *  (padding isi) agar chip pertama tetap sejajar dgn konten lain. Lebar tak terbatas = tidak melebar (aman). */
-private fun Modifier.bleedHorizontally(bleed: Dp): Modifier = this.layout { measurable, constraints ->
-    val extra = if (constraints.hasBoundedWidth) bleed.roundToPx() else 0
-    val placeable = measurable.measure(
-        constraints.copy(minWidth = 0, maxWidth = if (extra > 0) constraints.maxWidth + extra * 2 else constraints.maxWidth)
-    )
-    val width = (placeable.width - extra * 2).coerceAtLeast(0)
-    layout(width, placeable.height) { placeable.placeRelative(-extra, 0) }
-}
-
 /** Batch 282: chip cepat di bawah slider Clarity (Mati / Natural / Crystal / Ultra Immersive). Murni pintasan nilai slider
  *  (`ClarityCurve.PRESET_*`): terpilih = nilai slider PERSIS sama dengan tangga itu; geser slider ke nilai lain = tak ada chip terpilih.
  *  Pola tampilan sama dengan pil Preset Cepat (`SkeuPresetPill` + FilterChip untuk tema tanpa kedalaman). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ClarityPresetRow(clarity: Float, onSelect: (Int) -> Unit) {
     val haptics = rememberAppHaptics()
@@ -667,14 +650,13 @@ private fun ClarityPresetRow(clarity: Float, onSelect: (Int) -> Unit) {
         stringResource(R.string.clarity_preset_crystal) to ClarityCurve.PRESET_CRYSTAL,
         stringResource(R.string.clarity_preset_ultra) to ClarityCurve.PRESET_ULTRA
     )
-    Row(
+    // Batch 360 (anti-scrolling): `FlowRow` menggantikan Row + horizontalScroll + bleedHorizontally (B289) — chip membungkus ke baris berikut.
+    FlowRow(
         modifier = Modifier
-            // Batch 289: bleed sebesar padding kartu kontrol (16dp) — lihat `bleedHorizontally`.
-            .bleedHorizontally(16.dp)
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
             .then(if (LocalSkeuTokens.current.depth != null) Modifier.padding(vertical = 7.dp) else Modifier),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         CompositionLocalProvider(LocalIndication provides NoRippleIndication) {
             tiers.forEach { (label, level) ->
@@ -705,6 +687,7 @@ private fun ClarityPresetRow(clarity: Float, onSelect: (Int) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BoosterScreen(
     onBass: (Short) -> Unit,
@@ -1052,16 +1035,15 @@ fun BoosterScreen(
             // (sasaran ~41dp vs ~25dp).
             SectionLabel(stringResource(R.string.presets_title), modifier = Modifier.padding(top = 16.dp))
             Spacer(modifier = Modifier.height(4.dp))
-            Row(
-                // Batch 183: ruang vertikal utk bayangan jatuh pil timbul (horizontalScroll meng-clip
-                // ke batas Row) — hanya tema berkedalaman fisik (Old Money); tema lain 0 berubah.
+            // Batch 360 (anti-scrolling): `FlowRow` menggantikan Row + horizontalScroll + bleedHorizontally (B289); chip
+            // (bawaan + custom + "Simpan") membungkus ke baris berikut. Ruang vertikal utk bayangan pil timbul (B183) tetap
+            // hanya di tema berkedalaman fisik (Old Money); tema lain 0 berubah.
+            FlowRow(
                 modifier = Modifier
-                    // Batch 289: bleed sebesar padding layar (22dp) — lihat `bleedHorizontally`.
-                    .bleedHorizontally(22.dp)
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 22.dp)
+                    .fillMaxWidth()
                     .then(if (LocalSkeuTokens.current.depth != null) Modifier.padding(vertical = 7.dp) else Modifier),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 CompositionLocalProvider(LocalIndication provides NoRippleIndication) {
                 presets.forEach { preset ->
@@ -1964,7 +1946,7 @@ fun BoosterScreen(
         // supaya area geser = seluruh layar, bukan cuma setinggi konten tab. Dipasang KONDISIONAL
         // via `.then(...)`: mode vertikal (default) rantai modifier-nya identik dgn sebelum
         // Batch 141 (0 perubahan perilaku). Pass default (Main, anak→induk): Slider, kurva EQ,
-        // baris chip preset (horizontalScroll) & verticalScroll sudah meng-consume gesture
+        // Slider & verticalScroll sudah meng-consume gesture
         // mereka SEBELUM sampai sini → swipe di atas kontrol itu TIDAK pindah tab, tidak ada
         // konflik. Down/tap TIDAK di-consume (klik Tab/tombol tetap normal).
         Box(
