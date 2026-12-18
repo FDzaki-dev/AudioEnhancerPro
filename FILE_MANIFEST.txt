@@ -29,6 +29,7 @@ app/src/main/java/com/audioenhancer/booster/OrphanEffects.kt
 app/src/main/java/com/audioenhancer/booster/OutputRouteLabel.kt
 app/src/main/java/com/audioenhancer/booster/PermissionDashboard.kt
 app/src/main/java/com/audioenhancer/booster/PrefsHelper.kt
+app/src/main/java/com/audioenhancer/booster/ReliefEngine.kt
 app/src/main/java/com/audioenhancer/booster/QuickToggleTileService.kt
 app/src/main/java/com/audioenhancer/booster/ScheduleWorker.kt
 app/src/main/java/com/audioenhancer/booster/ServiceWatchdogWorker.kt
@@ -96,6 +97,7 @@ app/src/test/java/com/audioenhancer/booster/OrphanEffectsTest.kt
 app/src/test/java/com/audioenhancer/booster/OutputGainGuardTest.kt
 app/src/test/java/com/audioenhancer/booster/OutputRouteLabelTest.kt
 app/src/test/java/com/audioenhancer/booster/PrefsHelperTest.kt
+app/src/test/java/com/audioenhancer/booster/ReliefEngineTest.kt
 app/src/test/java/com/audioenhancer/booster/ScheduleNextOccurrenceTest.kt
 app/src/test/java/com/audioenhancer/booster/SettingsRotationStateTest.kt
 app/src/test/java/com/audioenhancer/booster/ShizukuGrantTest.kt
@@ -114,6 +116,7 @@ docs/archive/PENDING_Fase0_Item6_RebuildSessionZero.md
 docs/archive/PROJECT_STATE_FULL_B352.md
 docs/archive/PROJECT_STATE_LOG_B1-B142.md
 docs/archive/roadmap.md
+docs/Modular_3D_Relief_Engine_Spec.txt
 docs/preset_loudness_check.py
 docs/preview/current.html
 docs/widget_space_gen.py

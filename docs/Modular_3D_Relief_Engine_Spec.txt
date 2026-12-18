@@ -1,0 +1,202 @@
+================================================================================
+MODULAR 3D RELIEF ENGINE (DARK MODE ANTI-CAMOUFLAGE EDITION)
+SPESIFIKASI INTI: SISTEM TIMBUL (+Z) & CEKUNG (-Z) AGNOSTIK TEMA (THEME-AGNOSTIC)
+================================================================================
+
+1. TUJUAN & ARSITEKTUR AGNOSTIK TEMA
+--------------------------------------------------------------------------------
+Dokumen ini berisi spesifikasi murni untuk **mesin relief 3D (Timbul +Z & 
+Cekung -Z)** yang dirancang khusus agar **anti-tersamarkan di latar gelap** 
+dan dapat digunakan sebagai **fondasi bersama (shared design system)** untuk 
+berbagai tema warna (Klein Blue, Burgundy, Emerald, Monochrome, dll.) tanpa 
+mengikat Anda pada bentuk, font, atau warna tema tertentu.
+
+Masalah Utama 3D di Dark Mode:
+Jika latar belakang terlalu pekat (#000000 - #080808), bayangan hitam dari objek 
+timbul maupun bayangan dalam pada objek cekung akan melebur dan hilang.
+
+Solusi 3 Pilar Anti-Kamufase:
+1) Stepped Base Luminance (Tangga Luminansi 3 Tingkat):
+   - Dasar Cekung (-Z)   : Luminansi terendah (sekitar 4% - 6% lightness)
+   - Kanvas Utama (0Z)   : Luminansi menengah-gelap (sekitar 9% - 12% lightness)
+   - Permukaan Timbul (+Z): Luminansi terangkat (sekitar 14% - 18% lightness)
+2) Directional Chisel Lighting 45 Derajat (Tanpa Blur):
+   - Cahaya tunggal dari atas-kiri menghasilkan garis tepi terang (bevel) 
+     dan bayangan padat tanpa efek kabur (0px blur) agar tepian selalu tajam.
+3) Dual-Edge Rim Separation (Garis Pengunci Tepi):
+   - Ujung luar dinding ekstrusi timbul (+Z) maupun bibir bawah-kanan cekungan 
+     (-Z) selalu dikunci dengan garis pantulan 1px–1.5px agar siluet 3D tetap 
+     terpisah jelas dari kanvas latar.
+
+
+2. VARIABEL TOKEN UNIVERSAL (SIAP DISUNTIKKAN KE TEMA APA PUN)
+--------------------------------------------------------------------------------
+Cukup ganti nilai warna pada variabel --surface-* dan --accent-* sesuai tema 
+yang sedang aktif; rumus kedalaman 3D di bawahnya akan otomatis menyesuaikan.
+
+:root {
+  /* [A] Tangga Luminansi Netral Gelap (Default Base - Bisa Di-override Tema) */
+  --z-cavity-deep:   #050608;  /* Bayangan terdalam (-Z inner shadow) */
+  --z-recessed-bg:   #0C0E12;  /* Permukaan dasar cekung (-Z) */
+  --z-canvas-bg:     #14171F;  /* Kanvas latar belakang utama (0Z) */
+  --z-raised-bg:     #1D222D;  /* Permukaan objek timbul (+Z) */
+
+  /* [B] Garis Pemisah & Bibir Cahaya Anti-Tersamarkan */
+  --z-bevel-light:   #3C4454;  /* Bibir cahaya atas-kiri pada objek timbul (+Z) */
+  --z-rim-separator: #2C3340;  /* Garis pengunci ujung ekstrusi & bibir cekung (-Z) */
+  --z-extrude-wall:  #080A0E;  /* Dinding ketebalan ekstrusi padat (+Z) */
+
+  /* [C] Slot Warna Aksen Tema (Ganti sesuai tema: Klein, Burgundy, dll.) */
+  --theme-accent:      #3B82F6; /* Warna utama aksen tema */
+  --theme-accent-wall: #1D4ED8; /* Dinding ekstrusi/bayangan dalam aksen */
+  --theme-accent-rim:  #93C5FD; /* Bibir pantulan cahaya aksen */
+}
+
+
+3. SPESIFIKASI TEKNIS 6 PRIMITIF 3D ANTI-TERSAMARKAN
+--------------------------------------------------------------------------------
+[1] ELEVATED SLAB (+Z / Lempeng Timbul Terkunci)
+    - Fungsi : Kartu utama, kontainer modal, panel kontrol utama.
+    - Rumus  : Permukaan --z-raised-bg + bevel atas-kiri (--z-bevel-light) + 
+               ekstrusi padat 5 lapis + garis kunci luar 1px (--z-rim-separator).
+
+[2] RECESSED WELL (-Z / Cekungan Kaset Dalam)
+    - Fungsi : Wadah konten pasif, layar status, area pembungkus modul.
+    - Rumus  : Permukaan --z-recessed-bg + border atas-kiri gelap (--z-cavity-deep) + 
+               inset shadow 5px (--z-cavity-deep) + rim bawah-kanan (--z-rim-separator).
+
+[3] ACCENT RECESSED WELL (-Z / Cekungan Berwarna Aksen Tema)
+    - Fungsi : Sorotan utama, panel angka/status penting.
+    - Rumus  : Permukaan --theme-accent + inset shadow (--theme-accent-wall) + 
+               rim bawah-kanan terang (--theme-accent-rim).
+
+[4] TACTILE PUSH ELEMENT (+Z ke -Z / Tombol & Item Interaktif)
+    - Fungsi : Tombol aksi, tab aktif, item daftar yang dipilih.
+    - Rumus  : Diam = timbul (+Z) dengan ekstrusi 3px–4px. 
+               Ditekan (:active / .is-pressed) = bergeser masuk dan berubah 
+               menjadi cekung (-Z) dengan inset shadow.
+
+[5] ENGRAVED GROOVE (-Z / Garis Alur & Parit Scrubber)
+    - Fungsi : Pemisah bagian (divider), jalur progress bar, jalur slider.
+    - Rumus  : Parit tipis dengan sisi atas gelap (--z-cavity-deep) dan 
+               bibir bawah terang (--z-rim-separator).
+
+[6] DUAL-AXIS TYPOGRAPHY (Teks Ekstrusi Timbul & Pahat Tenggelam)
+    - Timbul (+Z)    : Tumpukan text-shadow padat 1px-3px tanpa blur.
+    - Tenggelam (-Z) : Warna teks lebih gelap dari wadahnya + highlight 1px 
+                       di kanan-bawah & bayangan 1px di kiri-atas.
+
+
+4. KODE CSS MODULAR SIAP PAKAI (THEME-AGNOSTIC 3D ENGINE)
+--------------------------------------------------------------------------------
+/* Kanvas Dasar (0Z) */
+.z-canvas {
+  background-color: var(--z-canvas-bg);
+}
+
+/* 1. Objek Timbul 3D (+Z Elevated Slab) */
+.z-raised {
+  background-color: var(--z-raised-bg);
+  border-top: 1.5px solid var(--z-bevel-light);
+  border-left: 1.5px solid var(--z-bevel-light);
+  border-bottom: 2px solid var(--z-cavity-deep);
+  border-right: 2px solid var(--z-cavity-deep);
+  box-shadow:
+    1px 1px 0px var(--z-extrude-wall),
+    2px 2px 0px var(--z-extrude-wall),
+    3px 3px 0px var(--z-extrude-wall),
+    4px 4px 0px var(--z-extrude-wall),
+    5px 5px 0px var(--z-rim-separator);
+}
+
+/* 2. Objek Timbul 3D dengan Aksen Tema (+Z Accent Slab) */
+.z-raised-accent {
+  background-color: var(--theme-accent);
+  border-top: 1.5px solid var(--theme-accent-rim);
+  border-left: 1.5px solid var(--theme-accent-rim);
+  border-bottom: 2px solid var(--theme-accent-wall);
+  border-right: 2px solid var(--theme-accent-wall);
+  box-shadow:
+    1px 1px 0px var(--theme-accent-wall),
+    2px 2px 0px var(--theme-accent-wall),
+    3px 3px 0px var(--theme-accent-wall),
+    4px 4px 0px var(--z-rim-separator);
+}
+
+/* 3. Objek Cekung 3D (-Z Recessed Well) */
+.z-recessed {
+  background-color: var(--z-recessed-bg);
+  border-top: 2px solid var(--z-cavity-deep);
+  border-left: 2px solid var(--z-cavity-deep);
+  border-bottom: 1.5px solid var(--z-rim-separator);
+  border-right: 1.5px solid var(--z-rim-separator);
+  box-shadow: inset 5px 5px 0px var(--z-cavity-deep);
+}
+
+/* 4. Objek Cekung 3D Berwarna Aksen (-Z Accent Well) */
+.z-recessed-accent {
+  background-color: var(--theme-accent);
+  border-top: 2.5px solid var(--theme-accent-wall);
+  border-left: 2.5px solid var(--theme-accent-wall);
+  border-bottom: 1.5px solid var(--theme-accent-rim);
+  border-right: 1.5px solid var(--theme-accent-rim);
+  box-shadow: inset 5px 5px 0px var(--theme-accent-wall);
+}
+
+/* 5. Tombol Taktil Timbul-ke-Cekung (+Z <-> -Z) */
+.z-push-btn {
+  background-color: var(--z-raised-bg);
+  border-top: 1.5px solid var(--z-bevel-light);
+  border-left: 1.5px solid var(--z-bevel-light);
+  border-bottom: 2px solid var(--z-cavity-deep);
+  border-right: 2px solid var(--z-cavity-deep);
+  box-shadow:
+    1px 1px 0px var(--z-extrude-wall),
+    2px 2px 0px var(--z-extrude-wall),
+    3px 3px 0px var(--z-rim-separator);
+  cursor: pointer;
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+
+.z-push-btn:active,
+.z-push-btn.is-pressed {
+  transform: translate(3px, 3px);
+  background-color: var(--z-recessed-bg);
+  border-top: 2px solid var(--z-cavity-deep);
+  border-left: 2px solid var(--z-cavity-deep);
+  border-bottom: 1.5px solid var(--z-rim-separator);
+  border-right: 1.5px solid var(--z-rim-separator);
+  box-shadow: inset 3px 3px 0px var(--z-cavity-deep);
+}
+
+/* 6. Garis Alur Pahatan (-Z Engraved Divider) */
+.z-groove-divider {
+  border: none;
+  height: 2px;
+  background-color: var(--z-cavity-deep);
+  border-bottom: 1px solid var(--z-rim-separator);
+}
+
+/* 7. Tipografi Timbul (+Z) & Pahat Tenggelam (-Z) */
+.z-text-extruded {
+  text-shadow:
+    1px 1px 0px var(--theme-accent-wall),
+    2px 2px 0px var(--z-cavity-deep);
+}
+
+.z-text-etched {
+  color: var(--z-cavity-deep);
+  text-shadow:
+    1px 1px 0px var(--z-bevel-light),
+    -1px -1px 0px #020304;
+}
+
+
+5. ATURAN INTEGRASI KE BERBAGAI TEMA
+--------------------------------------------------------------------------------
+- Jangan mengubah selisih kontras antara --z-recessed-bg, --z-canvas-bg, dan 
+  --z-raised-bg lebih kecil dari 4% lightness agar efek 3D tetap terlihat.
+- Class .z-raised, .z-recessed, dan .z-push-btn sengaja TIDAK mengatur 
+  border-radius maupun font-family sehingga bebas digabungkan dengan tema 
+  berbentuk kotak tajam (Klein), lengkungan kubah (Burgundy), atau lainnya.
+================================================================================

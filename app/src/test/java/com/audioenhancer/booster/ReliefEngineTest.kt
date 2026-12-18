@@ -1,0 +1,91 @@
+package com.audioenhancer.booster
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Batch 366: penjaga Modular 3D Relief Engine (Fase 1) — matematika tangga luminansi murni + aturan teks-sumber (tanpa blur). */
+class ReliefEngineTest {
+
+    private val source: String = run {
+        val rel = "src/main/java/com/audioenhancer/booster/ReliefEngine.kt"
+        checkNotNull(listOf(rel, "app/$rel").map { File(it) }.firstOrNull { it.isFile }?.readText()) { "ReliefEngine.kt tidak ditemukan" }
+    }
+
+    private fun lightnessOf(hex: Int): Float {
+        val hsl = reliefRgbToHsl(((hex shr 16) and 0xFF) / 255f, ((hex shr 8) and 0xFF) / 255f, (hex and 0xFF) / 255f)
+        return hsl.lightness
+    }
+
+    @Test
+    fun `tangga tiga tingkat selalu selisih minimal 4 persen dan berada di rentang spesifikasi`() {
+        var l = 0f
+        while (l <= 1f) {
+            val s = reliefSteps(l)
+            assertTrue("kanvas-cekung @$l", s.canvas - s.recessed >= ReliefLadder.MIN_STEP - 1e-4f)
+            assertTrue("timbul-kanvas @$l", s.raised - s.canvas >= ReliefLadder.MIN_STEP - 1e-4f)
+            assertTrue(s.recessed in 0.04f..0.06f)
+            assertTrue(s.canvas in 0.09f..0.12f)
+            assertTrue(s.raised in 0.14f..0.18f)
+            l += 0.005f
+        }
+    }
+
+    @Test
+    fun `nilai bawaan netral spesifikasi memenuhi aturan selisih 4 persen`() {
+        val recessed = lightnessOf(0x0C0E12)
+        val canvas = lightnessOf(0x14171F)
+        val raised = lightnessOf(0x1D222D)
+        assertTrue(canvas - recessed >= ReliefLadder.MIN_STEP)
+        assertTrue(raised - canvas >= ReliefLadder.MIN_STEP)
+    }
+
+    @Test
+    fun `konversi RGB ke HSL dan kembali setia`() {
+        val samples = listOf(0x3B82F6, 0xB4455A, 0x8FA58E, 0xFF8A2B, 0x39FF14, 0x14171F, 0x808080)
+        for (hex in samples) {
+            val r = ((hex shr 16) and 0xFF) / 255f
+            val g = ((hex shr 8) and 0xFF) / 255f
+            val b = (hex and 0xFF) / 255f
+            val hsl = reliefRgbToHsl(r, g, b)
+            val back = reliefHslToRgb(hsl.hue, hsl.saturation, hsl.lightness)
+            assertEquals(r, back[0], 0.003f)
+            assertEquals(g, back[1], 0.003f)
+            assertEquals(b, back[2], 0.003f)
+        }
+    }
+
+    @Test
+    fun `pemetaan tema mencakup ketujuh gaya`() {
+        val start = source.indexOf("internal fun reliefTokensFor(")
+        val end = source.indexOf("internal val LocalReliefTokens")
+        assertTrue(start in 0 until end)
+        val body = source.substring(start, end)
+        for (name in listOf("AMOLED_GLASS", "RADICAL_SKEUO", "SKEUOMORPHISM", "STUDIO_EQ", "SERENE_M3", "OLD_MONEY", "SPACE")) {
+            assertTrue("gaya $name belum dipetakan", body.contains("AppThemeStyle.$name ->"))
+        }
+    }
+
+    @Test
+    fun `mesin relief tidak memakai blur atau bayangan Gaussian`() {
+        val code = source.lines().filterNot {
+            val t = it.trim()
+            t.startsWith("//") || t.startsWith("*") || t.startsWith("/*")
+        }.joinToString("\n")
+        for (banned in listOf("BlurMaskFilter", "RenderEffect", ".blur(", "Modifier.shadow(", ".shadow(", "indication", "ripple")) {
+            assertFalse("dilarang di mesin relief: $banned", code.contains(banned))
+        }
+    }
+
+    @Test
+    fun `tombol tekan membaca state di fase gambar bukan komposisi`() {
+        val start = source.indexOf("internal fun Modifier.reliefPush(")
+        assertTrue(start >= 0)
+        val body = source.substring(start, source.indexOf("internal fun ReliefGroove("))
+        assertTrue(body.contains("onDrawWithContent"))
+        assertTrue(body.contains("pressed.value"))
+        assertFalse(body.contains("collectIsPressedAsState"))
+    }
+}

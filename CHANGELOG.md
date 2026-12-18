@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 366: Modular 3D Relief Engine — Fase 1/6 (mesin baru berdiri sendiri)
+
+Atas permintaan user (adopsi penuh `Modular_3D_Relief_Engine_Spec.txt`, dipecah per fase pergiliran, menggantikan mesin kedalaman bersama lama). Fase ini hanya menanam mesin baru; belum ada komponen yang memakainya, jadi tampilan aplikasi tidak berubah. 2 berkas kode.
+
+- **`ReliefEngine.kt` (baru)**: `ReliefTokens` (10 token spesifikasi: cavity-deep, recessed/canvas/raised, bevel-light, rim-separator, extrude-wall, accent + wall + rim) dan `reliefTokensFor(AppThemeStyle)` untuk 7 tema (hue/saturasi dari latar tema, aksen dari warna utama tema; tangga lightness dijepit sehingga selisih >= 4 %). Primitif gambar padat tanpa blur: `reliefRaised` (ekstrusi 5 lapis, aksen 4), `reliefRecessed` (bayangan dalam 5 dp, varian aksen), `reliefPush` (diam = timbul 3 dp, ditekan = bergeser 3 dp + cekung; state dibaca di fase gambar), `ReliefGroove`. Cache gambar berkunci seperti `DepthDrawBlock` B190.
+- **`ReliefEngineTest.kt` (baru)**: 6 tes — selisih tangga >= 4 % di seluruh rentang kanvas, nilai netral spesifikasi, HSL bolak-balik, 7 tema terpetakan, nol blur/ripple/shadow Gaussian, `reliefPush` membaca state di fase gambar.
+- **Rencana fase 2-6**: lihat `PROJECT_STATE.md` bagian "Migrasi Mesin Relief". Spesifikasi disalin ke `docs/Modular_3D_Relief_Engine_Spec.txt` agar sesi berikut tak perlu unggah ulang.
+- **Validasi**: sintaks kotlinc PASS (hanya galat resolusi Android yang wajar di sandbox). Kompilasi/lint/detekt/tes/uji HP NOT VERIFIED (tanpa Gradle di sandbox).
+
 ## Batch 365: tab Tampilan — pilihan gaya jadi ubin + sheet (anti-scrolling, tampilan premium)
 
 Atas permintaan user (pilihan tema ikut dipecah per segmentasi agar premium dan actionable), melanjutkan pola ubin tab Kontrol B362-B363. 2 berkas kode, 0 string baru.
