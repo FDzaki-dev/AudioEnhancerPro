@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 364: anti-scrolling tahap 3b — bilah tab layar utama tanpa geser horizontal
+
+Lanjutan backlog anti-scrolling setelah user mengonfirmasi ubin Kontrol B363 langsung cekung saat disentuh di HP (DEVICE-VERIFIED). 1 berkas kode.
+
+- **`BoosterScreen.kt`**: bilah tab layar utama untuk tema tanpa kedalaman (lambda `legacy` `SkeuTabBar`) memakai `TabRow` (lebar dibagi rata, `divider = {}`) menggantikan `ScrollableTabRow` (`edgePadding = 0.dp`); 4 label (Kontrol/Tampilan/Bantuan/Izin) selalu muat, label panjang membungkus. Tema berkedalaman memakai bilah fisik `SkeuTabBar` yang memang tidak menggulir, jadi tak berubah.
+- **Tidak berubah**: state `selectedTabIndex`, haptik, styling warna tab, swipe antar-tab.
+- **Validasi**: keseimbangan kurung PASS; tidak ada `ScrollableTabRow` aktif tersisa (hanya komentar); tidak ada tes yang merujuk. Kompilasi/lint/detekt/tes/uji HP NOT VERIFIED (tanpa Gradle di sandbox).
+
 ## Batch 363: ubin Kontrol — tata letak seragam + efek cekung langsung saat disentuh
 
 Koreksi B362 atas laporan user (screenshot): ubin tampak asimetris (isi tiap ubin menempel di tempat berbeda; ubin Equalizer 2 baris tanpa nilai) dan tidak langsung cekung saat disentuh. 2 berkas kode, 0 string baru.

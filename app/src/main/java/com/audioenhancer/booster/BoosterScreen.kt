@@ -2380,10 +2380,11 @@ fun BoosterScreen(
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             }
         ) {
-        ScrollableTabRow(
+        // Batch 364 (anti-scrolling tahap 3b): `TabRow` (lebar dibagi rata, tanpa geser horizontal) menggantikan `ScrollableTabRow`;
+        // 4 label pendek selalu muat, label panjang/fontScale besar membungkus (bukan terpotong).
+        TabRow(
             selectedTabIndex = selectedTabIndex,
             containerColor = Color.Transparent,
-            edgePadding = 0.dp,
             divider = {}
         ) {
             tabLabels.forEachIndexed { index, label ->
