@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 353: dokumentasi dirapikan total (tanpa perubahan perilaku aplikasi)
+
+Permintaan user: "restrukturisasi total project state & ciutkan readme.md agar sesuai dengan pilar substansi terkini". Hanya dokumen yang berubah; kode aplikasi sama persis dengan Batch 352.
+
+- **`PROJECT_STATE.md`**: 728 KB -> ±43 KB, hanya fakta aktif + larangan yang masih berlaku, disusun per 6 pilar substansi (mesin efek audio, pembentuk suara, keandalan & siklus hidup, UI/tema/kinerja render, distribusi & pembaruan, observabilitas & disiplin validasi), disusul keputusan sadar lain, daftar "belum terbukti", TODO/ROADMAP aktif, batasan sandbox, struktur proyek, dan LOG BATCH ringkas. Aturan permanen disinkronkan dengan SOP "ANDROID DEV PIPELINE v2.0 LOCKED" (batas 1-2 file kode per sesi, output hanya ZIP + skrip Termux). Baris `Batch terakhir` yang dibaca CI (`android-artifact.yml`) dipertahankan.
+- **Arsip**: salinan utuh versi lama dipindah verbatim ke `docs/archive/PROJECT_STATE_FULL_B352.md` (Status per-batch, LOG BATCH B143-B352, Temuan terbuka, Keputusan sadar penuh, TODO Fase 0-9); tidak dibaca kecuali diminta.
+- **`README.md`**: 23 KB -> ±7,5 KB; fitur dikelompokkan per pilar tanpa narasi per-batch, tema ditulis 7 varian (Cosmic Orange menggantikan nama "Space"), batasan jujur, build/CI, versioning, setup signing, dan troubleshooting diringkas; menambah Gain Keluaran, Clarity, Hemat Baterai saat netral, Ekspor Log Debug, dan pasang update lewat Shizuku.
+- **`FILE_MANIFEST.txt`**: menambah `docs/archive/PROJECT_STATE_FULL_B352.md` dan `ForegroundServiceManifestTest.kt` (berkas tes ada di ZIP sejak Batch 221 tetapi terlewat dari daftar).
+- **Pengiriman**: ZIP dikirim atas permintaan eksplisit user (pengecualian PIN docs-only B307). Validasi: baris `Batch terakhir` diuji dengan `grep` yang sama dengan CI (hasil 353); semua berkas selain 4 dokumen + arsip identik dengan Batch 352 (`diff -rq`). NOT VERIFIED di CI: CI akan menerbitkan Release baru berkode sama; status verifikasi B352 (kompilasi penuh/JUnit/fps di HP) tidak berubah.
+
 ## Batch 352: beban render Cosmic Orange dikurangi (kartu dan latar di-cache sebagai tekstur GPU)
 
 Permintaan user: "Beban render masih sangat besar sehingga memicu stuttering. Dibenerin segera!!" (+ `Boomly_v351.zip` + `AEP_laporan-untuk-claude_run148.zip`).

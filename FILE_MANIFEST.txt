@@ -88,6 +88,7 @@ app/src/test/java/com/audioenhancer/booster/EffectGuardPolicyTest.kt
 app/src/test/java/com/audioenhancer/booster/EffectReleaseGuardTest.kt
 app/src/test/java/com/audioenhancer/booster/EffectSessionTest.kt
 app/src/test/java/com/audioenhancer/booster/FirstDrawGateTest.kt
+app/src/test/java/com/audioenhancer/booster/ForegroundServiceManifestTest.kt
 app/src/test/java/com/audioenhancer/booster/FormatFreqLabelTest.kt
 app/src/test/java/com/audioenhancer/booster/IdleBypassPolicyTest.kt
 app/src/test/java/com/audioenhancer/booster/OrphanEffectsTest.kt
@@ -109,6 +110,7 @@ config/spotbugs/exclude.xml
 config/spotbugs/spotbugs.gradle.kts
 docs/archive/PENDING_Batch94_SyncPreviewHTML.md
 docs/archive/PENDING_Fase0_Item6_RebuildSessionZero.md
+docs/archive/PROJECT_STATE_FULL_B352.md
 docs/archive/PROJECT_STATE_LOG_B1-B142.md
 docs/archive/roadmap.md
 docs/preset_loudness_check.py
