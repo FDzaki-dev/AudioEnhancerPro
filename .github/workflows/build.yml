@@ -29,8 +29,34 @@ jobs:
     # Batch 11: WAJIB buat publish GitHub Release (bukan cuma Actions Artifact).
     permissions:
       contents: write
+    # Batch 356 (anti "reconnect tanpa ujung"): batas waktu job keras. Sebelumnya tidak ada -> unduhan/koneksi yang menggantung
+    # bisa menghabiskan sampai batas bawaan GitHub (6 jam). 45 mnt = jauh di atas build normal, tapi menutup kasus macet.
+    timeout-minutes: 45
+    env:
+      # Batch 356: timeout & retry unduhan dependensi Gradle dibuat eksplisit (bawaan: connect/socket 30 dtk, 3x retry, backoff 125 ms
+      # = percobaan ulang beruntun dalam <1 dtk yang habis sebelum gangguan jaringan sesaat selesai). Dipakai lewat `gradle-retry.sh`.
+      GRADLE_NET_OPTS: >-
+        -Dorg.gradle.internal.http.connectionTimeout=20000
+        -Dorg.gradle.internal.http.socketTimeout=45000
+        -Dorg.gradle.internal.repository.max.retries=5
+        -Dorg.gradle.internal.repository.initial.backoff=1000
     steps:
+      # Batch 356: checkout = satu-satunya titik gagal di run 390 (github.com port 443 "Couldn't connect to server" 3x dalam ~30 dtk ->
+      # seluruh job mati, run harus di-push ulang). actions/checkout sudah retry 3x tapi jedanya cuma ~11-12 dtk. Kini ada 1 putaran
+      # tambahan SETELAH jeda 45 dtk; tetap terbatas (bukan loop tanpa ujung) dan gagal = job gagal seperti biasa.
       - name: Checkout
+        id: checkout_1
+        continue-on-error: true
+        uses: actions/checkout@v7
+
+      - name: Jeda sebelum checkout ulang
+        if: steps.checkout_1.outcome == 'failure'
+        run: |
+          echo "::warning::Checkout percobaan 1 gagal (jaringan ke github.com). Menunggu 45 dtk lalu mencoba sekali lagi."
+          sleep 45
+
+      - name: Checkout (percobaan ulang)
+        if: steps.checkout_1.outcome == 'failure'
         uses: actions/checkout@v7
 
       # Batch 65 (FEATURE LOCKS #3, mandatory, sebelumnya HILANG total dari workflow
@@ -91,11 +117,71 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
+      # Batch 356: preflight koneksi — gagal CEPAT (<~3 mnt) bila host yang pasti dibutuhkan tak terjangkau, BUKAN setelah menit-menit
+      # kompilasi. Wajib: services.gradle.org (bootstrap wrapper) & api.github.com (publish Release). Maven/Google/plugin portal hanya
+      # peringatan (bila cache dependensi panas, build tetap bisa jalan tanpa mereka). Kode HTTP apa pun != 000 = terjangkau.
+      - name: Preflight koneksi (fail-fast)
+        id: preflight
+        run: |
+          REQUIRED="https://services.gradle.org https://api.github.com"
+          OPTIONAL="https://repo.maven.apache.org/maven2/ https://dl.google.com/dl/android/maven2/ https://plugins.gradle.org/m2/"
+          reach() { CODE=$(curl -sS -o /dev/null --connect-timeout 5 --max-time 12 -w '%{http_code}' "$1" 2>/dev/null) || true; [ -n "$CODE" ] && [ "$CODE" != "000" ]; }
+          BAD_REQ=""; BAD_OPT=""
+          for ROUND in 1 2 3 4; do
+            BAD_REQ=""; BAD_OPT=""
+            for H in $REQUIRED; do reach "$H" || BAD_REQ="$BAD_REQ $H"; done
+            for H in $OPTIONAL; do reach "$H" || BAD_OPT="$BAD_OPT $H"; done
+            [ -z "$BAD_REQ" ] && [ -z "$BAD_OPT" ] && break
+            [ "$ROUND" -lt 4 ] && { echo "Putaran $ROUND/4: belum terjangkau:$BAD_REQ$BAD_OPT — ulang 15 dtk lagi"; sleep 15; }
+          done
+          [ -n "$BAD_OPT" ] && echo "::warning::Host dependensi tak terjangkau setelah 4 putaran:$BAD_OPT (lanjut; cache Gradle mungkin cukup)."
+          if [ -n "$BAD_REQ" ]; then
+            echo "::error::Host WAJIB tak terjangkau setelah 4 putaran:$BAD_REQ. Run dihentikan SEBELUM kompilasi (jaringan runner bermasalah, bukan kode). Re-run job."
+            exit 1
+          fi
+          echo "Preflight OK."
+
+      # Batch 356: pembungkus Gradle — HANYA mengulang bila log gagal memuat tanda galat JARINGAN (unduhan dependensi/timeout/reset).
+      # Galat kompilasi/kode = gagal langsung tanpa ulang (tak ada menit terbuang). Ulang berikutnya murah: tugas yang sudah selesai
+      # UP-TO-DATE, jadi hanya sisa unduhan/kompilasi yang dijalankan. Maks GRADLE_NET_RETRIES (bawaan 3) x, jeda 20/40 dtk.
+      - name: Pasang gradle-retry.sh
+        run: |
+          cat > "$RUNNER_TEMP/gradle-retry.sh" <<'EOF'
+          #!/usr/bin/env bash
+          # usage: gradle-retry.sh <berkas-log> <argumen gradle...>
+          LOG="$1"; shift
+          MAX="${GRADLE_NET_RETRIES:-3}"
+          NET_PAT='Could not GET|Could not HEAD|Could not download|Connect to [^ ]+ failed|Read timed out|Connect timed out|Connection reset|Connection refused|Premature end of Content-Length|Remote host terminated the handshake|Unexpected end of file from server|UnknownHostException|SocketTimeoutException|SSLHandshakeException|NoHttpResponseException|Received status code (429|50[0-9])|Gateway Time-?out|Network is unreachable|Temporary failure in name resolution'
+          : > "$LOG"
+          ATT="$(mktemp)"
+          N=1
+          while :; do
+            # shellcheck disable=SC2086
+            ./gradlew "$@" $GRADLE_NET_OPTS 2>&1 | tee "$ATT"
+            RC=${PIPESTATUS[0]}
+            cat "$ATT" >> "$LOG"
+            [ "$RC" -eq 0 ] && break
+            if [ "$N" -lt "$MAX" ] && grep -q -E "$NET_PAT" "$ATT"; then
+              W=$((N * 20))
+              echo "::warning::Gradle gagal karena JARINGAN (percobaan $N/$MAX). Ulang dalam ${W} dtk; hasil tugas yang sudah selesai dipakai ulang."
+              echo "[gradle-retry] galat jaringan, percobaan $N/$MAX, tunggu ${W} dtk" >> "$LOG"
+              sleep "$W"
+              N=$((N + 1))
+              continue
+            fi
+            break
+          done
+          rm -f "$ATT"
+          exit "$RC"
+          EOF
+          chmod +x "$RUNNER_TEMP/gradle-retry.sh"
+
       # v1.60 fix: generate wrapper di direktori kosong terpisah (Gradle 9.6.1
       # sistem WAJIB direktori target udah "valid Gradle project", makanya ada
       # settings.gradle.kts kosong di scratch dir) — dengan cara ini Gradle sistem
       # 9.6.1 SAMA SEKALI TIDAK PERNAH menyentuh build.gradle.kts project ini.
       - name: Bootstrap Gradle Wrapper (isolated dir)
+        id: bootstrap
         run: |
           set -o pipefail
           {
@@ -129,13 +215,12 @@ jobs:
       # artifact kalau gagal.
       - name: Build debug APK
         run: |
-          set -o pipefail
-          ./gradlew assembleDebug --stacktrace 2>&1 | tee gradle-build-debug.log
+          "$RUNNER_TEMP/gradle-retry.sh" gradle-build-debug.log assembleDebug --stacktrace
 
       # Diminta user: artifact 'log_fail_v*' biar gampang diunduh langsung kalau CI
       # gagal, tanpa perlu buka & scroll log mentah di tab Actions.
       - name: Upload failure log (debug build)
-        if: failure()
+        if: failure() && steps.bootstrap.outcome != 'skipped'
         uses: actions/upload-artifact@v7
         with:
           name: log_fail_v${{ steps.version.outputs.name }}-debug-run${{ github.run_number }}
@@ -188,8 +273,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          set -o pipefail
-          ./gradlew assembleRelease --stacktrace 2>&1 | tee gradle-build-release.log
+          "$RUNNER_TEMP/gradle-retry.sh" gradle-build-release.log assembleRelease --stacktrace
 
       # Batch 55 (dilaporkan user, run105): SEBELUMNYA `if: failure()` polos —
       # dievaluasi di level JOB, bukan step ini spesifik. Kalau "Build debug APK"

@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 356: refactor CI — waktu kompilasi tidak lagi terbuang karena gangguan jaringan
+
+Diminta user: workflow build APK jangan membuang waktu kompilasi hanya untuk "reconnect tanpa ujung". Dua akar masalah nyata dari berkas yang diunggah: (1) run 390, `Checkout` gagal konek ke github.com 3x dalam ~30 dtk lalu seluruh job mati; (2) laporan run 152, 36 dari 390 tes Robolectric merah palsu karena JAR `android-all-instrumented` diunduh dari Maven SAAT tes berjalan. Kode aplikasi tidak berubah.
+
+- **`build.yml`**: `timeout-minutes: 45` (sebelumnya tanpa batas); checkout diulang 1x setelah jeda 45 dtk; step `Preflight koneksi` (gagal cepat bila `services.gradle.org`/`api.github.com` tak terjangkau, host Maven hanya peringatan); build debug & release lewat `gradle-retry.sh` (ulang maks 3x, jeda 20/40 dtk, HANYA bila log memuat tanda galat jaringan; galat kompilasi gagal langsung); timeout/retry unduhan Gradle eksplisit (`GRADLE_NET_OPTS`); artifact `log_fail_*-debug` tak lagi diunggah bila kegagalan terjadi sebelum bootstrap (mengurangi noise "No files were found").
+- **`android-artifact.yml`**: JAR Robolectric diunduh sekali (retry 4x, verifikasi SHA-1 + integritas zip), di-cache `actions/cache@v4`, tes dijalankan offline via `JAVA_TOOL_OPTIONS`; unduhan gagal = mode online lama (tanpa regresi). Lima invocation Gradle lewat `gradle-retry.sh` (varian senyap; tes: tanpa ulang). Format laporan `laporan-untuk-claude.txt` TIDAK berubah.
+
+**Validasi & trade-off**: YAML parse PASS (kedua berkas); `bash -n` helper/preflight/prefetch PASS; helper diuji dengan `gradlew` palsu — galat jaringan 2x lalu sukses (3 percobaan), galat kode (1 percobaan, tanpa ulang), jaringan selalu gagal (berhenti di 3); prefetch diuji dengan `curl` palsu (sukses / gagal / SHA-1 salah -> opsi kosong). NOT VERIFIED: eksekusi di GitHub Actions, unduhan Maven asli, nama berkas JAR mode offline Robolectric 4.13 (`android-all-instrumented-<versi>.jar`), apakah worker tes mewarisi `JAVA_TOOL_OPTIONS` dari daemon, keberadaan `actions/cache@v4`. Preflight bisa menghentikan run yang sebenarnya bisa jalan dari cache saat host wajib benar-benar mati — disengaja (publish Release juga butuh github.com).
+
 ## Batch 355: audit anti-jank tahap 1 (pembersihan komposisi, tanpa perubahan tampilan)
 
 Audit kepatuhan guard anti-jank (alokasi di body composable, parameter tak stabil, state animasi dibaca di fase komposisi) dilakukan lintas 8 berkas Compose; tahap 1 memperbaiki 6 temuan berisiko rendah di 2 berkas. Tampilan dan perilaku tidak berubah; temuan sisa dicatat di `PROJECT_STATE.md` untuk tahap berikutnya.

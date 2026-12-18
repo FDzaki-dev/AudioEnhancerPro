@@ -53,6 +53,17 @@ jobs:
     # `ubuntu-26.04` = batch terpisah, diuji dulu (satu variabel risiko per batch).
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      # Batch 356: timeout/retry unduhan Gradle eksplisit (lihat rasional di build.yml) + log tak di-tee ke konsol (laporan baca berkas).
+      GRADLE_NET_OPTS: >-
+        -Dorg.gradle.internal.http.connectionTimeout=20000
+        -Dorg.gradle.internal.http.socketTimeout=45000
+        -Dorg.gradle.internal.repository.max.retries=5
+        -Dorg.gradle.internal.repository.initial.backoff=1000
+      GRADLE_RETRY_QUIET: "1"
+      # Batch 356: versi artefak android-all-instrumented yang diminta Robolectric 4.13 (dari galat run 152:
+      # "Failed to fetch maven artifact org.robolectric:android-all-instrumented:14-robolectric-10818077-i6"). Ubah BERSAMA versi Robolectric.
+      ROBO_ANDROID_ALL: "14-robolectric-10818077-i6"
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -95,23 +106,121 @@ jobs:
             chmod +x gradlew
           } 2>&1 | tee gradle-wrapper-bootstrap.log
 
+      # Batch 356: pembungkus Gradle (ulang HANYA untuk galat JARINGAN; galat kode gagal langsung). Salinan `build.yml`, varian senyap.
+      - name: Pasang gradle-retry.sh
+        run: |
+          cat > "$RUNNER_TEMP/gradle-retry.sh" <<'EOF'
+          #!/usr/bin/env bash
+          # usage: gradle-retry.sh <berkas-log> <argumen gradle...>   (GRADLE_RETRY_QUIET=1 -> keluaran hanya ke berkas log)
+          LOG="$1"; shift
+          MAX="${GRADLE_NET_RETRIES:-3}"
+          NET_PAT='Could not GET|Could not HEAD|Could not download|Connect to [^ ]+ failed|Read timed out|Connect timed out|Connection reset|Connection refused|Premature end of Content-Length|Remote host terminated the handshake|Unexpected end of file from server|UnknownHostException|SocketTimeoutException|SSLHandshakeException|NoHttpResponseException|Received status code (429|50[0-9])|Gateway Time-?out|Network is unreachable|Temporary failure in name resolution'
+          : > "$LOG"
+          ATT="$(mktemp)"
+          N=1
+          while :; do
+            if [ -n "$GRADLE_RETRY_QUIET" ]; then
+              # shellcheck disable=SC2086
+              ./gradlew "$@" $GRADLE_NET_OPTS > "$ATT" 2>&1
+              RC=$?
+            else
+              # shellcheck disable=SC2086
+              ./gradlew "$@" $GRADLE_NET_OPTS 2>&1 | tee "$ATT"
+              RC=${PIPESTATUS[0]}
+            fi
+            cat "$ATT" >> "$LOG"
+            [ "$RC" -eq 0 ] && break
+            if [ "$N" -lt "$MAX" ] && grep -q -E "$NET_PAT" "$ATT"; then
+              W=$((N * 20))
+              echo "::warning::Gradle gagal karena JARINGAN (percobaan $N/$MAX). Ulang dalam ${W} dtk; hasil tugas yang sudah selesai dipakai ulang."
+              echo "[gradle-retry] galat jaringan, percobaan $N/$MAX, tunggu ${W} dtk" >> "$LOG"
+              sleep "$W"
+              N=$((N + 1))
+              continue
+            fi
+            break
+          done
+          rm -f "$ATT"
+          exit "$RC"
+          EOF
+          chmod +x "$RUNNER_TEMP/gradle-retry.sh"
+
+      # Batch 356 (akar masalah laporan run 152: 36 dari 390 tes GAGAL, semuanya "Failed to fetch maven artifact
+      # org.robolectric:android-all-instrumented:14-robolectric-10818077-i6"): Robolectric mengunduh JAR android-all (~puluhan MB) dari
+      # Maven Central SAAT TES BERJALAN, tanpa retry berarti, per kelas tes -> gangguan jaringan sesaat = 36 tes merah palsu (bukan bug
+      # kode). Kini JAR diunduh SEKALI sebelum analisis (retry 4x, jeda 15/30/45 dtk, verifikasi SHA-1 + integritas zip), disimpan di cache
+      # Actions (run berikutnya 0 unduhan), lalu Robolectric dijalankan MODE OFFLINE (`robolectric.offline` + `robolectric.dependency.dir`)
+      # lewat JAVA_TOOL_OPTIONS — tanpa menyentuh build.gradle.kts / berkas tes. Bila unduhan tetap gagal: output kosong -> tes jalan
+      # seperti sebelumnya (mode online), TIDAK ada regresi.
+      - name: Cache Robolectric android-all
+        uses: actions/cache@v4
+        with:
+          path: ~/.robolectric-android-all
+          key: robolectric-android-all-${{ env.ROBO_ANDROID_ALL }}
+
+      - name: Siapkan Robolectric android-all (unduh sekali, terbatas)
+        id: robo
+        continue-on-error: true
+        run: |
+          set +e
+          V="$ROBO_ANDROID_ALL"
+          DIR="$HOME/.robolectric-android-all"
+          JAR="$DIR/android-all-instrumented-$V.jar"
+          URL="https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/$V/android-all-instrumented-$V.jar"
+          mkdir -p "$DIR"
+          verify() { [ -s "$1" ] && unzip -tq "$1" > /dev/null 2>&1; }
+          if verify "$JAR"; then
+            echo "Cache hit: JAR Robolectric sudah ada, 0 unduhan."
+          else
+            rm -f "$JAR"
+            for A in 1 2 3 4; do
+              if curl -fsSL --connect-timeout 15 --max-time 300 -o "$JAR.part" "$URL" && verify "$JAR.part"; then
+                EXP=$(curl -fsSL --connect-timeout 15 --max-time 30 "$URL.sha1" 2> /dev/null | cut -d' ' -f1 | tr -d '[:space:]')
+                ACT=$(sha1sum "$JAR.part" | cut -d' ' -f1)
+                if [ -z "$EXP" ] || [ "$EXP" = "$ACT" ]; then
+                  mv "$JAR.part" "$JAR"
+                  break
+                fi
+                echo "::warning::SHA-1 JAR Robolectric tidak cocok (percobaan $A/4)."
+              fi
+              rm -f "$JAR.part"
+              if [ "$A" -lt 4 ]; then
+                echo "::warning::Unduh JAR Robolectric gagal (percobaan $A/4); ulang dalam $((A * 15)) dtk."
+                sleep $((A * 15))
+              fi
+            done
+          fi
+          if verify "$JAR"; then
+            echo "java_opts=-Drobolectric.offline=true -Drobolectric.dependency.dir=$DIR" >> "$GITHUB_OUTPUT"
+            echo "Robolectric OFFLINE siap ($(du -h "$JAR" | cut -f1))."
+          else
+            echo "java_opts=" >> "$GITHUB_OUTPUT"
+            echo "::warning::JAR Robolectric tidak tersedia setelah 4 percobaan; tes jalan mode ONLINE seperti sebelumnya (tes Robolectric bisa gagal karena jaringan)."
+          fi
+          exit 0
+
       # 1. Lima invocation Gradle TERPISAH (kegagalan satu tak menjatuhkan yang lain). Exit code disimpan ke
       #    berkas; langkah ini SELALU sukses. Urutan: lint/detekt dulu (gerbang proyek), tes unit terakhir.
       - name: detekt + lintDebug + detektDebug + ArchUnit + SpotBugs + tes unit (NON-BLOCKING)
         id: analysis
         continue-on-error: true
         timeout-minutes: 50
+        env:
+          # Batch 356: kosong bila JAR Robolectric gagal disiapkan (-> mode online lama). Berlaku untuk SEMUA invocation di step ini
+          # supaya daemon Gradle & worker tes mewarisinya konsisten.
+          JAVA_TOOL_OPTIONS: ${{ steps.robo.outputs.java_opts }}
         run: |
           set +e
-          ./gradlew detekt lintDebug --continue --no-build-cache > gradle-static.log 2>&1
+          G="$RUNNER_TEMP/gradle-retry.sh"
+          "$G" gradle-static.log detekt lintDebug --continue --no-build-cache
           echo "STATIC_EXIT=$?" > gradle-exit.txt
-          ./gradlew detektDebug --continue --no-build-cache > gradle-typed.log 2>&1
+          "$G" gradle-typed.log detektDebug --continue --no-build-cache
           echo "TYPED_EXIT=$?" >> gradle-exit.txt
-          ./gradlew testDebugUnitTest --tests "com.audioenhancer.booster.ArchitectureTest" --continue --no-build-cache --no-configuration-cache > gradle-arch.log 2>&1
+          GRADLE_NET_RETRIES=1 "$G" gradle-arch.log testDebugUnitTest --tests "com.audioenhancer.booster.ArchitectureTest" --continue --no-build-cache --no-configuration-cache
           echo "ARCH_EXIT=$?" >> gradle-exit.txt
-          ./gradlew spotbugsDebug -Pboomly.spotbugs=true --no-build-cache --no-configuration-cache > gradle-spotbugs.log 2>&1
+          "$G" gradle-spotbugs.log spotbugsDebug -Pboomly.spotbugs=true --no-build-cache --no-configuration-cache
           echo "SPOTBUGS_EXIT=$?" >> gradle-exit.txt
-          ./gradlew testDebugUnitTest --continue --no-build-cache > gradle-test.log 2>&1
+          GRADLE_NET_RETRIES=1 "$G" gradle-test.log testDebugUnitTest --continue --no-build-cache
           echo "TEST_EXIT=$?" >> gradle-exit.txt
           cat gradle-exit.txt
           exit 0
