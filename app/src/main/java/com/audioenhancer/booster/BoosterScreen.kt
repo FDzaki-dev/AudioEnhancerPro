@@ -631,6 +631,21 @@ private const val CONTROL_SHEET_VOCAL = 5
 private const val CONTROL_SHEET_CLARITY = 6
 private const val CONTROL_SHEET_EQ = 7
 
+// Batch 365: gaya tampilan (urutan = urutan ubin; indeks = id sheet, -1 = tertutup). Bawaan Midnight Glass = semua mati (tanpa ubin).
+private const val THEME_SHEET_NONE = -1
+
+@Immutable
+private class ThemeOption(val key: String, val titleRes: Int, val descRes: Int, val icon: ImageVector)
+
+private val THEME_OPTIONS = listOf(
+    ThemeOption(PrefsHelper.APP_THEME_RADICAL_SKEUO, R.string.theme_style_title, R.string.theme_style_desc, Icons.Filled.Settings),
+    ThemeOption(PrefsHelper.APP_THEME_SKEUOMORPHISM, R.string.theme_style_skeuo_title, R.string.theme_style_skeuo_desc, Icons.Filled.Build),
+    ThemeOption(PrefsHelper.APP_THEME_STUDIO_EQ, R.string.theme_style_studioeq_title, R.string.theme_style_studioeq_desc, Icons.Filled.Equalizer),
+    ThemeOption(PrefsHelper.APP_THEME_SERENE_M3, R.string.theme_style_serene_title, R.string.theme_style_serene_desc, Icons.Filled.Spa),
+    ThemeOption(PrefsHelper.APP_THEME_OLD_MONEY, R.string.theme_style_oldmoney_title, R.string.theme_style_oldmoney_desc, Icons.Filled.WorkspacePremium),
+    ThemeOption(PrefsHelper.APP_THEME_SPACE, R.string.theme_style_space_title, R.string.theme_style_space_desc, Icons.Filled.Stars)
+)
+
 // Batch 158: default `spectrumLevels` BoosterScreen — 1 instance dipakai ulang, bukan array baru per frame.
 private val NO_SPECTRUM_LEVELS = FloatArray(AudioEnhancerService.SPECTRUM_BAND_COUNT)
 
@@ -1028,6 +1043,7 @@ fun BoosterScreen(
     // restart tiap tab berubah (lesson Batch 138-140: key `value` = restart paksa di tengah gestur).
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
     var controlSheet by rememberSaveable { mutableIntStateOf(CONTROL_SHEET_NONE) }
+    var themeSheet by rememberSaveable { mutableIntStateOf(THEME_SHEET_NONE) }
     val onSwipeTab: (Int) -> Unit = { delta ->
         val target = (selectedTabIndex + delta).coerceIn(0, HORIZONTAL_TAB_LAST_INDEX)
         if (target != selectedTabIndex) {
@@ -1622,276 +1638,69 @@ fun BoosterScreen(
             }
         }
 
-        // Batch 36: switch "Gaya Tampilan Radikal" — pilih antar sistem desain
-        // (default Midnight Glass vs Aurora Glass vs Skeuomorphism, Batch 38).
-        // SkeuCard/SkeuSwitch di sini otomatis ikut re-render pakai token tema yang
-        // BARU dipilih (LocalSkeuTokens di-provide ulang dari MainActivity begitu
-        // `onThemeStyleChange` mengubah state di atas AudioEnhancerTheme).
-        // Batch 38: appThemeStyleKey adalah 1 nilai String tunggal (3 pilihan saling
-        // eksklusif) — nyalain toggle ini otomatis matiin toggle Skeuomorphism di
-        // bawahnya (dan sebaliknya); matiin salah satu toggle balik ke default
-        // Midnight Glass (APP_THEME_AMOLED_GLASS).
-        SkeuCard {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(
-                        value = appThemeStyleKey == PrefsHelper.APP_THEME_RADICAL_SKEUO,
-                        onValueChange = { isOn ->
-                            onThemeStyleChange(
-                                if (isOn) PrefsHelper.APP_THEME_RADICAL_SKEUO else PrefsHelper.APP_THEME_AMOLED_GLASS
-                            )
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            showSnackbar(
-                                if (isOn) {
-                                    context.getString(
-                                        R.string.theme_style_applied_message,
-                                        context.getString(R.string.theme_style_title)
-                                    )
-                                } else {
-                                    context.getString(R.string.theme_style_default_message)
-                                }
-                            )
-                        },
-                        role = Role.Switch
-                    )
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Filled.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
-                    Text(stringResource(R.string.theme_style_title), fontWeight = FontWeight.Bold)
-                    Text(
-                        stringResource(R.string.theme_style_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalSkeuTokens.current.mutedText
-                    )
+        // Batch 365 (anti-scrolling + tampilan premium): 6 kartu toggle gaya (satu scroll panjang) -> grid 2 kolom ubin gaya; ubin aktif = cekung
+        // berbingkai aksen + centang. Ketuk ubin -> `ModalBottomSheet` berisi baris toggle PERSIS lama (judul, deskripsi, `SkeuSwitch`); logika
+        // tetap: `appThemeStyleKey` = 1 nilai String (pilihan saling eksklusif), toggle ON = pilih gaya itu, OFF = kembali ke Midnight Glass
+        // (APP_THEME_AMOLED_GLASS). Sheet ditutup setelah toggle supaya snackbar terlihat. Data gaya = `THEME_OPTIONS` (konstanta top-level).
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            repeat(THEME_OPTIONS.size / 2) { row ->
+                ControlTileRow {
+                    for (col in 0..1) {
+                        val index = row * 2 + col
+                        val option = THEME_OPTIONS[index]
+                        ControlTile(
+                            stringResource(option.titleRes),
+                            option.icon,
+                            MaterialTheme.colorScheme.primary,
+                            null,
+                            true,
+                            Modifier.weight(1f).fillMaxHeight(),
+                            selected = appThemeStyleKey == option.key
+                        ) { themeSheet = index }
+                    }
                 }
-                SkeuSwitch(checked = appThemeStyleKey == PrefsHelper.APP_THEME_RADICAL_SKEUO, onCheckedChange = null)
             }
         }
 
-        // Batch 38: switch "Skeuomorphism" — varian ke-3, SATU tingkat sejajar dengan
-        // Aurora Glass di atas (bukan sub-opsi-nya), bahasa desain BEDA total dari 2
-        // varian glass (bevel/shadow/tekstur fisik realistis, aksen metalik hangat,
-        // BUKAN kaca/blue-tint). Diminta user eksplisit "gak kurang gak lebih" — jadi
-        // scope-nya cuma nambah toggle ini + token visual-nya (Theme.kt/
-        // SkeuomorphicComponents.kt), TIDAK menyentuh fitur lain.
-        SkeuCard {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(
-                        value = appThemeStyleKey == PrefsHelper.APP_THEME_SKEUOMORPHISM,
-                        onValueChange = { isOn ->
-                            onThemeStyleChange(
-                                if (isOn) PrefsHelper.APP_THEME_SKEUOMORPHISM else PrefsHelper.APP_THEME_AMOLED_GLASS
-                            )
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            showSnackbar(
-                                if (isOn) {
-                                    context.getString(
-                                        R.string.theme_style_applied_message,
-                                        context.getString(R.string.theme_style_skeuo_title)
+        val openThemeSheet = themeSheet
+        if (openThemeSheet in THEME_OPTIONS.indices) {
+            val option = THEME_OPTIONS[openThemeSheet]
+            SkeuBottomSheet(onDismissRequest = { themeSheet = THEME_SHEET_NONE }) {
+                SheetCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = appThemeStyleKey == option.key,
+                                onValueChange = { isOn ->
+                                    onThemeStyleChange(if (isOn) option.key else PrefsHelper.APP_THEME_AMOLED_GLASS)
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    showSnackbar(
+                                        if (isOn) {
+                                            context.getString(R.string.theme_style_applied_message, context.getString(option.titleRes))
+                                        } else {
+                                            context.getString(R.string.theme_style_default_message)
+                                        }
                                     )
-                                } else {
-                                    context.getString(R.string.theme_style_default_message)
-                                }
+                                    themeSheet = THEME_SHEET_NONE
+                                },
+                                role = Role.Switch
+                            ),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(option.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        Column(modifier = Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                            Text(stringResource(option.titleRes), fontWeight = FontWeight.Bold)
+                            Text(
+                                stringResource(option.descRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LocalSkeuTokens.current.mutedText
                             )
-                        },
-                        role = Role.Switch
-                    )
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Filled.Build, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
-                    Text(stringResource(R.string.theme_style_skeuo_title), fontWeight = FontWeight.Bold)
-                    Text(
-                        stringResource(R.string.theme_style_skeuo_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalSkeuTokens.current.mutedText
-                    )
+                        }
+                        SkeuSwitch(checked = appThemeStyleKey == option.key, onCheckedChange = null)
+                    }
                 }
-                SkeuSwitch(checked = appThemeStyleKey == PrefsHelper.APP_THEME_SKEUOMORPHISM, onCheckedChange = null)
-            }
-        }
-
-        // Batch 43: switch "Studio Equalizer" — varian ke-4, sejajar 2 di atas
-        // (bukan sub-opsi). Neumorphism soft-UI, palet abu-abu studio gelap + aksen
-        // neon-lime khusus state aktif, diminta user dengan 4 warna HEX eksak
-        // ("Background/Base #1E222A, Dark Shadow #14171D, Light Shadow #282D37,
-        // Aksen Glow (Aktif) #39FF14").
-        SkeuCard {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(
-                        value = appThemeStyleKey == PrefsHelper.APP_THEME_STUDIO_EQ,
-                        onValueChange = { isOn ->
-                            onThemeStyleChange(
-                                if (isOn) PrefsHelper.APP_THEME_STUDIO_EQ else PrefsHelper.APP_THEME_AMOLED_GLASS
-                            )
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            showSnackbar(
-                                if (isOn) {
-                                    context.getString(
-                                        R.string.theme_style_applied_message,
-                                        context.getString(R.string.theme_style_studioeq_title)
-                                    )
-                                } else {
-                                    context.getString(R.string.theme_style_default_message)
-                                }
-                            )
-                        },
-                        role = Role.Switch
-                    )
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Filled.Equalizer, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
-                    Text(stringResource(R.string.theme_style_studioeq_title), fontWeight = FontWeight.Bold)
-                    Text(
-                        stringResource(R.string.theme_style_studioeq_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalSkeuTokens.current.mutedText
-                    )
-                }
-                SkeuSwitch(checked = appThemeStyleKey == PrefsHelper.APP_THEME_STUDIO_EQ, onCheckedChange = null)
-            }
-        }
-
-        // Batch 111: switch "Serene M3" — varian ke-5, sejajar 3 di atas (bukan
-        // sub-opsi). Genuine Material 3 flat-tonal, typography+shape+aksen "calm"
-        // (sage+lavender desaturasi) 0 baseline dishare dari 4 varian lain.
-        SkeuCard {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(
-                        value = appThemeStyleKey == PrefsHelper.APP_THEME_SERENE_M3,
-                        onValueChange = { isOn ->
-                            onThemeStyleChange(
-                                if (isOn) PrefsHelper.APP_THEME_SERENE_M3 else PrefsHelper.APP_THEME_AMOLED_GLASS
-                            )
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            showSnackbar(
-                                if (isOn) {
-                                    context.getString(
-                                        R.string.theme_style_applied_message,
-                                        context.getString(R.string.theme_style_serene_title)
-                                    )
-                                } else {
-                                    context.getString(R.string.theme_style_default_message)
-                                }
-                            )
-                        },
-                        role = Role.Switch
-                    )
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Filled.Spa, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
-                    Text(stringResource(R.string.theme_style_serene_title), fontWeight = FontWeight.Bold)
-                    Text(
-                        stringResource(R.string.theme_style_serene_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalSkeuTokens.current.mutedText
-                    )
-                }
-                SkeuSwitch(checked = appThemeStyleKey == PrefsHelper.APP_THEME_SERENE_M3, onCheckedChange = null)
-            }
-        }
-
-        // Batch 176: switch "Old Money" — varian ke-6, sejajar 5 di atas (bukan
-        // sub-opsi). Serif klasik, sudut bersiku, aksen burgundy + emas antik.
-        SkeuCard {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(
-                        value = appThemeStyleKey == PrefsHelper.APP_THEME_OLD_MONEY,
-                        onValueChange = { isOn ->
-                            onThemeStyleChange(
-                                if (isOn) PrefsHelper.APP_THEME_OLD_MONEY else PrefsHelper.APP_THEME_AMOLED_GLASS
-                            )
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            showSnackbar(
-                                if (isOn) {
-                                    context.getString(
-                                        R.string.theme_style_applied_message,
-                                        context.getString(R.string.theme_style_oldmoney_title)
-                                    )
-                                } else {
-                                    context.getString(R.string.theme_style_default_message)
-                                }
-                            )
-                        },
-                        role = Role.Switch
-                    )
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
-                    Text(stringResource(R.string.theme_style_oldmoney_title), fontWeight = FontWeight.Bold)
-                    Text(
-                        stringResource(R.string.theme_style_oldmoney_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalSkeuTokens.current.mutedText
-                    )
-                }
-                SkeuSwitch(checked = appThemeStyleKey == PrefsHelper.APP_THEME_OLD_MONEY, onCheckedChange = null)
-            }
-        }
-
-        // Batch 324: switch "Space" — varian ke-7, sejajar 6 di atas (bukan sub-opsi). Kosmos malam: nebula, cakrawala planet,
-        // medan bintang, kartu bersapuan orbit raksasa, aksen ion-cyan + ungu nebula.
-        SkeuCard {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(
-                        value = appThemeStyleKey == PrefsHelper.APP_THEME_SPACE,
-                        onValueChange = { isOn ->
-                            onThemeStyleChange(
-                                if (isOn) PrefsHelper.APP_THEME_SPACE else PrefsHelper.APP_THEME_AMOLED_GLASS
-                            )
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            showSnackbar(
-                                if (isOn) {
-                                    context.getString(
-                                        R.string.theme_style_applied_message,
-                                        context.getString(R.string.theme_style_space_title)
-                                    )
-                                } else {
-                                    context.getString(R.string.theme_style_default_message)
-                                }
-                            )
-                        },
-                        role = Role.Switch
-                    )
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Filled.Stars, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
-                    Text(stringResource(R.string.theme_style_space_title), fontWeight = FontWeight.Bold)
-                    Text(
-                        stringResource(R.string.theme_style_space_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalSkeuTokens.current.mutedText
-                    )
-                }
-                SkeuSwitch(checked = appThemeStyleKey == PrefsHelper.APP_THEME_SPACE, onCheckedChange = null)
             }
         }
         }
@@ -2452,9 +2261,10 @@ private fun ControlTile(
     valueLabel: String?,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
     onClick: () -> Unit
 ) {
-    SkeuTile(onClick = onClick, modifier = modifier, enabled = enabled) {
+    SkeuTile(onClick = onClick, modifier = modifier, enabled = enabled, selected = selected) {
         Column(
             modifier = Modifier.fillMaxSize().padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
@@ -2465,12 +2275,14 @@ private fun ControlTile(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
-                if (valueLabel != null) {
+                if (selected) {
+                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+                } else if (valueLabel != null) {
                     Text(valueLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = accent)
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-            Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, minLines = 2)
+            Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, minLines = 2, color = if (selected) accent else Color.Unspecified)
         }
     }
 }

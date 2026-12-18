@@ -2096,7 +2096,7 @@ internal fun SkeuAlertDialog(
     )
 }
 
-/** Batch 363: ubin ketuk berbentuk kartu. `depth != null` -> diam = kartu timbul ([SkeuCard]); DITEKAN = langsung cekung
+/** Batch 363/365: ubin ketuk berbentuk kartu ([selected] = pilihan aktif: cekung permanen berbingkai aksen; tema tanpa kedalaman = bingkai aksen). `depth != null` -> diam = kartu timbul ([SkeuCard]); DITEKAN = langsung cekung
  *  (lantai sumur gelap + bibir + bayangan dalam, bahasa yang sama dgn pil preset/tombol). `depth == null` -> kartu biasa + skala/redup
  *  sesaat. Umpan balik dipicu `detectTapGestures.onPress` (saat jari MENYENTUH), BUKAN `clickable` yang menunda indikasi press ±100 ms
  *  di dalam induk yang bisa digulir (itu penyebab "tidak langsung merespon"). Cekung ditahan min. 110 ms supaya ketukan kilat tetap
@@ -2106,6 +2106,7 @@ internal fun SkeuTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    selected: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val tokens = LocalSkeuTokens.current
@@ -2114,6 +2115,7 @@ internal fun SkeuTile(
     val latestOnClick by rememberUpdatedState(onClick)
     val haptics = rememberAppHaptics()
     val shape: Shape = depth?.cardCorners?.shape ?: tokens.cardShape
+    val primary = MaterialTheme.colorScheme.primary
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -2124,8 +2126,10 @@ internal fun SkeuTile(
                 }
                 alpha = if (enabled) 1f else 0.6f
             }
+            .then(if (selected && depth == null) Modifier.border(2.dp, primary, shape) else Modifier)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
+                this.selected = selected
                 this.onClick { latestOnClick(); true }
             }
             .pointerInput(Unit) {
@@ -2146,13 +2150,14 @@ internal fun SkeuTile(
                 )
             }
     ) {
-        if (depth != null && pressed) {
+        if (depth != null && (pressed || selected)) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .depthWellLip(shape, depth)
+                    .then(if (selected) Modifier.border(1.5.dp, primary.copy(alpha = 0.75f), shape) else Modifier)
                     .clip(shape)
-                    .background(depth.wellFloor)
+                    .background(if (selected) lerp(depth.wellFloor, primary, 0.28f) else depth.wellFloor)
                     .depthWellInner(shape, depth),
                 content = content
             )

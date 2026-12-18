@@ -35,7 +35,7 @@ Prioritas sumber: ZIP/sumber terbaru dari user > file ini > README > CHANGELOG. 
 
 ## 🧭 Status Terkini (state akhir — BUKAN histori)
 
-- **Batch terakhir**: 364 — anti-scrolling tahap 3b: `ScrollableTabRow` (jalur tema tanpa kedalaman) -> `TabRow` di `BoosterScreen.kt`. Ubin Kontrol B363 DEVICE-VERIFIED user (cekung langsung saat disentuh). Kode B364 NOT VERIFIED.
+- **Batch terakhir**: 365 — tab Tampilan: 6 toggle gaya -> grid ubin (`THEME_OPTIONS`) + `ModalBottomSheet` toggle; `SkeuTile(selected)`; `BoosterScreen.kt` + `SkeuomorphicComponents.kt`. B363 DEVICE-VERIFIED user. Kode B364-B365 NOT VERIFIED.
 - **Proyek**: aplikasi Android Kotlin + Jetpack Compose, tampil "Boomly"; repo/`applicationId` `com.audioenhancer.booster`/`rootProject.name`/folder Termux tetap `AudioEnhancerPro`.
 - **Toolchain (terverifikasi dari berkas)**: AGP 8.7.3, Gradle 8.9 (di-bootstrap workflow, retry 3x), Kotlin 1.9.25 + compose compiler 1.5.15, Compose BOM 2024.09.00 (Compose 1.7.0/M3 1.3.0), compileSdk 34, targetSdk 34, minSdk 24, JDK 17, detekt 1.23.6, `profileinstaller` 1.4.1, Shizuku API/provider 13.1.5. CI: `ubuntu-24.04`, action versi Node 24 (checkout@v7, setup-java@v6, upload-artifact@v7).
 - **Isi repo**: 29 berkas Kotlin utama, 29 berkas tes (±390 tes diharapkan), 7 tema, 9 preset bawaan.
@@ -148,6 +148,7 @@ Prinsip: layar fixed/viewport-fit; kelompokkan lewat tab/sheet; scroll hanya seb
 - **Tahap 1 (B358, SELESAI, CI run 155 STATIC-VERIFIED; HP belum diuji)**: `SettingsScreen.kt` -> 4 tab. Cek di HP: tiap tab muat tanpa scroll di fontScale 1.0; tab Aplikasi (kartu update terbuka) & Waktu (Timer+Jadwal) paling tinggi. Swipe antar-tab ditambah di B359.
 - **Tahap 2 (B360, SELESAI, NOT VERIFIED)**: `SettingsScreen.kt` baris `horizontalScroll` di `AutoProfileRouteRow` & `ScheduleDaysRow` -> `FlowRow` (+`@OptIn(ExperimentalLayoutApi::class)`, BOM 2024.09.00). Cek di HP: 7 pil hari membungkus rapi (tidak terpotong) di fontScale besar; pil terpilih tetap terlihat.
 - **Tahap 3 (B361, chip SELESAI, NOT VERIFIED)**: `BoosterScreen.kt` `ClarityPresetRow` & baris Preset Cepat -> `FlowRow` (+`@OptIn(ExperimentalLayoutApi::class)`; impor `layout`/`Dp`/`horizontalScroll` dihapus karena `bleedHorizontally` tak terpakai lagi). Cek di HP: chip membungkus rapi (tidak terpotong), tinggi tab Kontrol/Tampilan masih muat. **Tahap 3b (SELESAI B364, NOT VERIFIED; dulu sisa)**: bilah tab layar utama = `ScrollableTabRow` (±baris 2330) masih bisa geser horizontal -> ganti `TabRow` bila 4 label muat di fontScale besar; perlu cek legacy lambda tema tanpa kedalaman.
+- **Tahap 4c (B365, SELESAI, NOT VERIFIED; permintaan user)**: tab Tampilan = kartu Warna ikut wallpaper + grid 2x3 ubin gaya; ubin aktif cekung+centang; ketuk -> sheet toggle (menutup setelah toggle). Cek di HP: semua 7 tema (ubin aktif terlihat jelas, bingkai di tema tanpa kedalaman), ganti gaya dari sheet menerapkan tema + snackbar, matikan gaya aktif = Midnight Glass, rotasi mempertahankan sheet.
 - **Tahap 4a (B362, SELESAI, NOT VERIFIED; user memilih opsi sheet)**: tab Kontrol = Preset Cepat + 4 baris x 2 ubin (`ControlTile`, skala sentuh via `graphicsLayer`, tanpa ripple); ketuk ubin -> `SkeuBottomSheet` (`ModalBottomSheet`, `skipPartiallyExpanded`) berisi `FeatureControl` persis lama (`SheetCard`); Clarity + `ClarityPresetRow` satu sheet; Equalizer = `EqualizerSection(startExpanded = true)` dgn level dibaca dari `PrefsHelper` saat sheet dibuka (komposisi dibuang saat tutup). Sheet aktif = `controlSheet` (`rememberSaveable`, -1 = tutup). Cek di HP: sheet tampil di semua 7 tema (warna wadah = pelat dialog di tema berkedalaman), slider tidak menutup sheet saat digeser, teks ubin membungkus di fontScale besar, EQ buka-ulang menampilkan nilai terakhir, rotasi mempertahankan sheet. **Tahap 4b (sisa, BUTUH KEPUTUSAN USER)**: layar utama default = 1 scroll vertikal (permintaan user B97) vs Mode Tab Horizontal default.
 
 ## 🚧 Batasan sandbox Claude (lesson permanen)
@@ -180,6 +181,7 @@ Prinsip: layar fixed/viewport-fit; kelompokkan lewat tab/sheet; scroll hanya seb
 ---
 
 ## 📅 LOG BATCH ringkas (descending; B143-B352 = `docs/archive/PROJECT_STATE_FULL_B352.md`, B1-B142 = `docs/archive/PROJECT_STATE_LOG_B1-B142.md`; detail teknis = `CHANGELOG.md`)
+- **B365** (`BoosterScreen.kt`, `SkeuomorphicComponents.kt`): tab Tampilan — gaya tema jadi ubin + sheet; `SkeuTile.selected`. NOT VERIFIED.
 - **B364** (`BoosterScreen.kt`, 1 berkas kode): anti-scrolling tahap 3b — `ScrollableTabRow` -> `TabRow`. NOT VERIFIED.
 - **B363** (`BoosterScreen.kt`, `SkeuomorphicComponents.kt`): ubin Kontrol seragam + cekung langsung (`SkeuTile`). NOT VERIFIED.
 - **B362** (`BoosterScreen.kt`, `SkeuomorphicComponents.kt`): anti-scrolling tahap 4a — kartu Kontrol -> 8 ubin + `ModalBottomSheet` per kontrol (`SkeuBottomSheet` baru; `EqualizerSection.startExpanded`). NOT VERIFIED.
@@ -201,4 +203,4 @@ Prinsip: layar fixed/viewport-fit; kelompokkan lewat tab/sheet; scroll hanya seb
 
 ---
 
-[RESUME POINT: [Anti-scrolling tahap 3b (TabRow layar utama), Batch 364; ZIP `Boomly_v364.zip`] -> [selesai ditulis; NOT VERIFIED: kompilasi/CI/HP (cek DULU: `TabRow` tanpa parameter `edgePadding`, impor `material3.*` mencakup `TabRow`)] -> [(1) DAILY UPDATE v364; (2) kirim laporan CI (konfirmasi B359-B363); (3) UJI HP di tema TANPA kedalaman: 4 tab muat tanpa geser, label membungkus di fontScale besar; (4) Tahap 4b BUTUH KEPUTUSAN USER (layar utama = 1 scroll vertikal vs Mode Tab Horizontal default); (5) revert kode = `Boomly_v363.zip`]]
+[RESUME POINT: [Tab Tampilan: gaya tema -> ubin + sheet, Batch 365; ZIP `Boomly_v365.zip`] -> [selesai ditulis; NOT VERIFIED: kompilasi/CI/HP (cek DULU: `ControlTile(..., selected = ...) { }` campuran argumen posisi+bernama, `this.selected` di `semantics` SkeuTile, `@Immutable private class ThemeOption`)] -> [(1) DAILY UPDATE v365; (2) kirim laporan CI (konfirmasi B359-B364); (3) UJI HP: ubin gaya aktif cekung+centang di 7 tema, toggle di sheet menerapkan gaya; (4) tab Bantuan/Izin: audit tinggi (sheet bila perlu) BUTUH arahan user; (5) Tahap 4b BUTUH KEPUTUSAN USER; (6) revert kode = `Boomly_v364.zip`]]

@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 365: tab Tampilan — pilihan gaya jadi ubin + sheet (anti-scrolling, tampilan premium)
+
+Atas permintaan user (pilihan tema ikut dipecah per segmentasi agar premium dan actionable), melanjutkan pola ubin tab Kontrol B362-B363. 2 berkas kode, 0 string baru.
+
+- **`BoosterScreen.kt`**: 6 kartu toggle gaya (Aurora Glass, Neumorphism, Studio Equalizer, Serene M3, Old Money, Cosmic Orange) yang memanjang jadi satu scroll diganti grid 2 kolom ubin gaya (`ControlTile`); gaya aktif ditandai centang + warna aksen. Ketuk ubin membuka `ModalBottomSheet` berisi baris toggle yang sama persis (ikon, judul, deskripsi, `SkeuSwitch`); sheet menutup setelah toggle agar snackbar terlihat. Data gaya = konstanta `THEME_OPTIONS` (satu baris per gaya, menggantikan 6 blok kembar). Logika `onThemeStyleChange`/`appThemeStyleKey` tidak berubah (ON = pilih gaya, OFF = kembali ke Midnight Glass). Kartu "Warna ikut wallpaper" tetap.
+- **`SkeuomorphicComponents.kt`**: `SkeuTile` +parameter `selected`: tema berkedalaman = cekung permanen berbingkai aksen; tema tanpa kedalaman = bingkai aksen 2dp; semantik `selected`.
+- **Validasi**: keseimbangan kurung PASS; 6 gaya + kunci prefs tercakup di `THEME_OPTIONS`. Kompilasi/lint/detekt/tes/uji HP NOT VERIFIED (tanpa Gradle di sandbox).
+
 ## Batch 364: anti-scrolling tahap 3b — bilah tab layar utama tanpa geser horizontal
 
 Lanjutan backlog anti-scrolling setelah user mengonfirmasi ubin Kontrol B363 langsung cekung saat disentuh di HP (DEVICE-VERIFIED). 1 berkas kode.
