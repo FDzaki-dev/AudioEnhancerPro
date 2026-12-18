@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 360: anti-scrolling tahap 2 — chip Pengaturan membungkus, tanpa geser horizontal
+
+Lanjutan resume point setelah user mengonfirmasi swipe antar-tab B359 berfungsi di HP. 1 berkas kode.
+
+- **`SettingsScreen.kt`**: `AutoProfileRouteRow` (chip rute Auto-Profil) dan `ScheduleDaysRow` (7 pil hari Jadwal) memakai `FlowRow` (jarak 8dp horizontal dan vertikal) menggantikan `Row` + `horizontalScroll`; chip yang tak muat turun ke baris berikutnya. Ditambah `@OptIn(ExperimentalLayoutApi::class)` pada kedua fungsi; impor `horizontalScroll` dihapus (tak terpakai lagi). Padding vertikal tema berkedalaman dan styling pil/chip tidak berubah.
+- **Tidak berubah**: logika pilih rute/hari, state `rememberSaveable`, tes teks-sumber (`SettingsRotationStateTest`, `DebugLogFormatTest` hanya memeriksa state rotasi).
+- **Validasi**: keseimbangan kurung PASS; tidak ada `horizontalScroll` tersisa di berkas; kompilasi/lint/detekt/tes/uji HP NOT VERIFIED (tanpa Gradle di sandbox).
+
 ## Batch 359: swipe antar-tab di layar Pengaturan
 
 Diminta user: isi tab perlu bisa digeser untuk pindah tab. Laporan CI run 155 (B358) dikonfirmasi: ArchUnit, SpotBugs, detekt, detekt typed 0 temuan; 390 dari 390 tes lulus.

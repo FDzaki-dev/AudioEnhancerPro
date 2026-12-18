@@ -19,10 +19,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -1063,20 +1064,21 @@ private fun formatUsageTimes(context: Context, count: Int): String =
     context.resources.getQuantityString(R.plurals.settings_stats_times, count, count)
 
 /** Batch 122: 1 baris kategori route — chip "Tidak ada" + 1 chip per preset custom,
- *  scroll horizontal (bisa banyak preset). Styling FilterChip disamakan persis dengan
+ *  dibungkus `FlowRow` (Batch 360, anti-scrolling: tanpa geser horizontal). Styling FilterChip disamakan persis dengan
  *  chip preset di `BoosterScreen.kt` (selected = filled primary, unselected = outline
  *  transparan) — 0 token warna baru. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AutoProfileRouteRow(label: String, presetNames: List<String>, selected: String?, onSelect: (String?) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)
         Spacer(modifier = Modifier.height(6.dp))
-        Row(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
                 .then(if (LocalSkeuTokens.current.depth != null) Modifier.padding(vertical = 7.dp) else Modifier),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Batch 184: pil fisik di tema berkedalaman fisik; tema lain = FilterChip lama (lambda `legacy`).
             SkeuPresetPill(
@@ -1145,9 +1147,10 @@ private fun SleepTimerDurationRow(minutes: List<Int>, enabled: Boolean, onPick: 
     }
 }
 
-/** Batch 207: pilihan hari aktif jadwal — 7 pil (Senin..Minggu, nama singkat ikut bahasa aplikasi) dalam baris
- *  yang bisa di-scroll horizontal (pola SAMA `AutoProfileRouteRow`). [daysMask]: bit 0 = Minggu .. bit 6 = Sabtu
+/** Batch 207: pilihan hari aktif jadwal — 7 pil (Senin..Minggu, nama singkat ikut bahasa aplikasi) dalam `FlowRow`
+ *  yang membungkus ke baris berikut (Batch 360, pola SAMA `AutoProfileRouteRow`). [daysMask]: bit 0 = Minggu .. bit 6 = Sabtu
  *  (= `Calendar.DAY_OF_WEEK - 1`); [onToggle] menerima indeks bit yang diketuk. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ScheduleDaysRow(label: String, daysMask: Int, onToggle: (Int) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
@@ -1155,12 +1158,12 @@ private fun ScheduleDaysRow(label: String, daysMask: Int, onToggle: (Int) -> Uni
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)
         Spacer(modifier = Modifier.height(6.dp))
-        Row(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
                 .then(if (LocalSkeuTokens.current.depth != null) Modifier.padding(vertical = 7.dp) else Modifier),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Urutan tampil Senin..Minggu; `shortWeekdays` berindeks 1 = Minggu (bit + 1).
             intArrayOf(1, 2, 3, 4, 5, 6, 0).forEach { bit ->
