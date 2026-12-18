@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 362: anti-scrolling tahap 4a — tab Kontrol dipecah jadi ubin + ModalBottomSheet
+
+Atas keputusan user: kartu tunggal tab Kontrol (7 slider + Equalizer, satu scroll panjang) dipecah per kontrol. Tab Kontrol kini hanya Preset Cepat + 4 baris x 2 ubin; mengetuk ubin membuka `ModalBottomSheet` berisi kontrol itu saja. 2 berkas kode, 0 string baru.
+
+- **`BoosterScreen.kt`**: kartu gabungan Bass/Virtualizer/Loudness/Gain Keluaran/Compressor/Vocal Focus/Clarity diganti 7 ubin (`ControlTile`: ikon beraksen, judul membungkus tanpa ellipsis, nilai terkini, skala sentuh lewat `graphicsLayer`, tanpa ripple, haptik) + ubin Equalizer bila didukung. Isi tiap `FeatureControl` tidak berubah (hanya `valueLabel` memakai nilai yang sama dengan ubin); Clarity membawa `ClarityPresetRow` di sheet yang sama. Sheet aktif disimpan `controlSheet` (`rememberSaveable`, tahan rotasi). `EqualizerSection` +parameter `startExpanded` (true di sheet); level band dibaca dari `PrefsHelper` saat sheet dibuka agar buka-ulang tidak menampilkan nilai awal usang.
+- **`SkeuomorphicComponents.kt`**: `SkeuBottomSheet` baru (padanan `SkeuAlertDialog`): `ModalBottomSheet` `skipPartiallyExpanded`, warna wadah = pelat dialog di tema berkedalaman, isi ber-padding 22dp dan hanya bisa digulir bila lebih tinggi dari layar.
+- **Tidak berubah**: logika efek/preset/persistensi, Preset Cepat, tab lain, string.
+- **Validasi**: keseimbangan kurung PASS; 7 `FeatureControl` + `EqualizerSection` utuh di dalam sheet; tes teks-sumber (`UpdateCheckPolicyTest`, `ShizukuGrantTest`, `SliderDragGuardTest`) tidak menyentuh bagian ini. Kompilasi/lint/detekt/tes/uji HP NOT VERIFIED (tanpa Gradle di sandbox).
+
 ## Batch 361: anti-scrolling tahap 3 — chip layar utama membungkus, tanpa geser horizontal
 
 Lanjutan backlog anti-scrolling (tahap 3, bagian chip). 1 berkas kode.

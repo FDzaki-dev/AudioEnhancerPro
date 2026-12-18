@@ -66,6 +66,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -2090,6 +2092,31 @@ internal fun SkeuAlertDialog(
         shape = dialogShape,
         containerColor = lerp(depth.faceTop, depth.faceBottom, 0.5f)
     )
+}
+
+/** Batch 362: `ModalBottomSheet` bertema (padanan [SkeuAlertDialog]): `depth == null` -> warna wadah bawaan Material; `depth != null` ->
+ *  warna pelat tema (sama dgn dialog). Selalu terbuka penuh sesuai isi (tanpa keadaan setengah). Isi dibungkus kolom ber-padding 22dp
+ *  (sama dgn tepi layar utama) dan hanya bisa digulir bila isi lebih tinggi dari layar (fontScale besar / banyak band EQ). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SkeuBottomSheet(
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val depth = LocalSkeuTokens.current.depth
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = if (depth != null) lerp(depth.faceTop, depth.faceBottom, 0.5f) else BottomSheetDefaults.ContainerColor
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 22.dp, end = 22.dp, bottom = 24.dp),
+            content = content
+        )
+    }
 }
 
 /** Warna kolom isian: `depth != null` → wadah = lantai sumur gelap (cekung secara tonal);

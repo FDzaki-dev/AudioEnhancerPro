@@ -22,6 +22,8 @@ import androidx.core.content.ContextCompat
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -65,6 +67,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -619,6 +622,17 @@ private fun SpectrumBars(
 private const val TAB_SWIPE_THRESHOLD_DP = 56
 private const val HORIZONTAL_TAB_LAST_INDEX = 3
 
+// Batch 362: id sheet kontrol tab Kontrol (disimpan lewat rememberSaveable; -1 = tertutup).
+private const val CONTROL_SHEET_NONE = -1
+private const val CONTROL_SHEET_BASS = 0
+private const val CONTROL_SHEET_VIRT = 1
+private const val CONTROL_SHEET_LOUD = 2
+private const val CONTROL_SHEET_GAIN = 3
+private const val CONTROL_SHEET_COMP = 4
+private const val CONTROL_SHEET_VOCAL = 5
+private const val CONTROL_SHEET_CLARITY = 6
+private const val CONTROL_SHEET_EQ = 7
+
 // Batch 158: default `spectrumLevels` BoosterScreen — 1 instance dipakai ulang, bukan array baru per frame.
 private val NO_SPECTRUM_LEVELS = FloatArray(AudioEnhancerService.SPECTRUM_BAND_COUNT)
 
@@ -1015,6 +1029,7 @@ fun BoosterScreen(
     // `latestOnSwipeTab` pakai `rememberUpdatedState` supaya blok `pointerInput(Unit)` TIDAK
     // restart tiap tab berubah (lesson Batch 138-140: key `value` = restart paksa di tengah gestur).
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
+    var controlSheet by rememberSaveable { mutableIntStateOf(CONTROL_SHEET_NONE) }
     val onSwipeTab: (Int) -> Unit = { delta ->
         val target = (selectedTabIndex + delta).coerceIn(0, HORIZONTAL_TAB_LAST_INDEX)
         if (target != selectedTabIndex) {
@@ -1292,239 +1307,282 @@ fun BoosterScreen(
         // `SkeuCard` yang SAMA seperti sebelumnya (`LocalSkeuTokens.current` per varian
         // tema) — TIDAK ADA logic tema baru di sini, cuma jumlah `SkeuCard` yang
         // dipanggil (dari 3 jadi 1) yang berubah.
-        SkeuCard {
-            Column(modifier = Modifier.padding(16.dp)) {
-                FeatureControl(
-                    title = stringResource(R.string.feature_bass_title),
-                    icon = Icons.AutoMirrored.Filled.VolumeUp,
-                    accentColor = BassAccent,
-                    accentColor2 = BassAccent2,
-                    helpText = when {
-                        !bassSupported -> stringResource(R.string.feature_help_unsupported)
-                        // Batch 58: CONTROL_LOST/FAILED (Batch 57) diprioritaskan di atas cek
-                        // strength_unsupported — dua-duanya soal "effect ada tapi lagi
-                        // bermasalah", bukan soal chipset gak punya fitur kontrol granular.
-                        bassEffectState == AudioEnhancerService.EffectState.CONTROL_LOST ->
-                            stringResource(R.string.feature_help_control_lost)
-                        bassEffectState == AudioEnhancerService.EffectState.FAILED ->
-                            stringResource(R.string.feature_help_failed)
-                        !bassStrengthSupported -> stringResource(R.string.feature_help_strength_unsupported)
-                        else -> stringResource(R.string.feature_bass_help_normal)
-                    },
-                    value = bass,
-                    // Batch 290: tampil persen (0..1000 -> 0..100%) seperti Compressor/Vocal Focus/Clarity; nilai tersimpan,
-                    // preset, dan efek TETAP 0..1000 (hanya teks). +5 = pembulatan, jaga nilai preset yang bukan kelipatan 10.
-                    valueLabel = "${(bass.toInt() + 5) / 10}%",
-                    onValueChange = { bass = it; onBass(it.toInt().toShort()); activePreset = null; onActivePresetChange(null) },
-                    valueRange = 0f..1000f,
-                    step = 50f,
-                    enabled = bassSupported && bassStrengthSupported,
-                    wrapInCard = false
-                )
-
-                SkeuGroupDivider()
-
-                FeatureControl(
-                    title = stringResource(R.string.feature_virtualizer_title),
-                    icon = Icons.Filled.SurroundSound,
-                    accentColor = VirtualizerAccent,
-                    accentColor2 = VirtualizerAccent2,
-                    helpText = when {
-                        !virtualizerSupported -> stringResource(R.string.feature_help_unsupported)
-                        virtualizerEffectState == AudioEnhancerService.EffectState.CONTROL_LOST ->
-                            stringResource(R.string.feature_help_control_lost)
-                        virtualizerEffectState == AudioEnhancerService.EffectState.FAILED ->
-                            stringResource(R.string.feature_help_failed)
-                        !virtualizerStrengthSupported -> stringResource(R.string.feature_help_strength_unsupported)
-                        else -> stringResource(R.string.feature_virtualizer_help_normal)
-                    },
-                    value = virtualizer,
-                    valueLabel = "${(virtualizer.toInt() + 5) / 10}%", // Batch 290: persen (lihat Bass Boost)
-                    onValueChange = { virtualizer = it; onVirtualizer(it.toInt().toShort()); activePreset = null; onActivePresetChange(null) },
-                    valueRange = 0f..1000f,
-                    step = 50f,
-                    enabled = virtualizerSupported && virtualizerStrengthSupported,
-                    wrapInCard = false
-                )
-
-                SkeuGroupDivider()
-
-                FeatureControl(
-                    title = stringResource(R.string.feature_loudness_title),
-                    icon = Icons.Filled.Campaign,
-                    accentColor = LoudnessAccent,
-                    accentColor2 = LoudnessAccent2,
-                    helpText = when {
-                        !loudnessSupported -> stringResource(R.string.feature_help_unsupported)
-                        loudnessEffectState == AudioEnhancerService.EffectState.CONTROL_LOST ->
-                            stringResource(R.string.feature_help_control_lost)
-                        loudnessEffectState == AudioEnhancerService.EffectState.FAILED ->
-                            stringResource(R.string.feature_help_failed)
-                        else -> stringResource(R.string.feature_loudness_help_normal)
-                    },
-                    value = loudness,
-                    valueLabel = "${loudness.toInt()} mB",
-                    onValueChange = { loudness = it; onLoudness(it); activePreset = null; onActivePresetChange(null) },
-                    valueRange = 0f..3000f,
-                    step = 50f,
-                    enabled = loudnessSupported,
-                    wrapInCard = false
-                )
-
-                SkeuGroupDivider()
-
-                // Batch 340 (request user: "biar gak perlu slide volume device sampai mentok"): gain masuk tahap input DynamicsProcessing, sebelum
-                // kompresor dan limiter -1 dBFS (lihat `AudioEnhancerService.setOutputGain`). Seperti Compressor/Clarity: SENGAJA tidak ikut
-                // preset (nilai tersimpan terpisah di PrefsHelper); hidup di objek DynamicsProcessing, jadi ketersediaannya mengikuti `compressorSupported`.
-                FeatureControl(
-                    title = stringResource(R.string.feature_output_gain_title),
-                    icon = Icons.Filled.Equalizer,
-                    accentColor = LoudnessAccent,
-                    accentColor2 = LoudnessAccent2,
-                    helpText = when {
-                        !compressorSupported -> stringResource(R.string.feature_help_unsupported)
-                        compressorEffectState == AudioEnhancerService.EffectState.CONTROL_LOST ->
-                            stringResource(R.string.feature_help_control_lost)
-                        compressorEffectState == AudioEnhancerService.EffectState.FAILED ->
-                            stringResource(R.string.feature_help_failed)
-                        else -> stringResource(R.string.feature_output_gain_help_normal)
-                    },
-                    value = outputGain,
-                    valueLabel = if (outputGain.toInt() == 0) "0 dB" else "+${outputGain.toInt()} dB",
-                    onValueChange = { outputGain = it; onOutputGain(it.toInt()) },
-                    valueRange = 0f..PrefsHelper.OUTPUT_GAIN_MAX_DB.toFloat(),
-                    step = 1f,
-                    enabled = compressorSupported,
-                    wrapInCard = false
-                )
-
-                SkeuGroupDivider()
-
-                // Batch 121 (Fase 8 ROI #4 "Compressor"): SENGAJA TIDAK ikut preset
-                // built-in/custom (applyPreset()/applyCustomPreset() di atas TIDAK diubah)
-                // — kartu independen, pola sama seperti EqualizerSection band manual yang
-                // juga tidak ikut ter-reset preset ANGKA-nya sendiri (cuma dipaksa flat via
-                // eqOverrideLevels terpisah). Micro-batch/Tunnel Vision: menambah Compressor
-                // ke sistem preset butuh sentuh applyPreset()+applyCustomPreset()+struktur
-                // data Preset/CustomPreset — di luar scope batch ini.
-                FeatureControl(
-                    title = stringResource(R.string.feature_compressor_title),
-                    icon = Icons.Filled.Compress,
-                    accentColor = CompressorAccent,
-                    accentColor2 = CompressorAccent2,
-                    helpText = when {
-                        !compressorSupported -> stringResource(R.string.feature_help_unsupported)
-                        compressorEffectState == AudioEnhancerService.EffectState.CONTROL_LOST ->
-                            stringResource(R.string.feature_help_control_lost)
-                        compressorEffectState == AudioEnhancerService.EffectState.FAILED ->
-                            stringResource(R.string.feature_help_failed)
-                        // Batch 276: device hanya menerima limiter -> slider ini tidak berefek (nilai tetap tersimpan).
-                        compressorReach == CompressorReach.LIMITER_ONLY -> stringResource(R.string.feature_compressor_help_limiter_only)
-                        else -> stringResource(R.string.feature_compressor_help_normal)
-                    },
-                    value = compressorAmount,
-                    valueLabel = "${compressorAmount.toInt()}%",
-                    onValueChange = { compressorAmount = it; onCompressor(it.toInt()) },
-                    valueRange = 0f..100f,
-                    step = 5f,
-                    enabled = compressorSupported,
-                    wrapInCard = false
-                )
-
-                SkeuGroupDivider()
-
-                // Batch 209 (request user): keseimbangan vokal vs bass/treble untuk Compressor B208. Sama
-                // seperti Compressor: SENGAJA tidak ikut preset (nilai tersimpan di PrefsHelper terpisah).
-                FeatureControl(
-                    title = stringResource(R.string.feature_vocal_focus_title),
-                    icon = Icons.Filled.RecordVoiceOver,
-                    accentColor = CompressorAccent,
-                    accentColor2 = CompressorAccent2,
-                    helpText = when {
-                        !compressorSupported -> stringResource(R.string.feature_help_unsupported)
-                        compressorEffectState == AudioEnhancerService.EffectState.CONTROL_LOST ->
-                            stringResource(R.string.feature_help_control_lost)
-                        compressorEffectState == AudioEnhancerService.EffectState.FAILED ->
-                            stringResource(R.string.feature_help_failed)
-                        // Batch 276: tanpa MBC (limiter saja) Vocal Focus tidak berefek; didahulukan dari petunjuk "Compressor 0%".
-                        compressorReach == CompressorReach.LIMITER_ONLY -> stringResource(R.string.feature_compressor_help_limiter_only)
-                        // Batch 211: Vocal Focus hanya berefek saat Compressor > 0 (nilai tetap tersimpan) -> beri petunjuk eksplisit.
-                        compressorAmount <= 0f -> stringResource(R.string.feature_vocal_focus_help_inactive)
-                        // Batch 276: post-EQ presence ditolak device -> hanya penekanan bass/treble (MBC) yang bekerja.
-                        compressorReach == CompressorReach.NO_PRESENCE -> stringResource(R.string.feature_vocal_focus_help_no_presence)
-                        else -> stringResource(R.string.feature_vocal_focus_help_normal)
-                    },
-                    value = vocalFocus,
-                    valueLabel = "${vocalFocus.toInt()}%",
-                    onValueChange = { vocalFocus = it; onVocalFocus(it.toInt()) },
-                    valueRange = 0f..100f,
-                    step = 5f,
-                    enabled = compressorSupported,
-                    wrapInCard = false
-                )
-
-                SkeuGroupDivider()
-
-                // Batch 282 (request user: slider/preset khusus Clarity, "ultra immersive"): kejernihan + udara nada tinggi lewat tahap post-EQ
-                // DynamicsProcessing (lihat `ClarityCurve`). Sama seperti Compressor/Vocal Focus: SENGAJA tidak ikut preset built-in/custom
-                // (nilai tersimpan terpisah di PrefsHelper) dan tidak butuh Compressor menyala.
-                FeatureControl(
-                    title = stringResource(R.string.feature_clarity_title),
-                    icon = Icons.Filled.GraphicEq,
-                    accentColor = CompressorAccent,
-                    accentColor2 = CompressorAccent2,
-                    helpText = when {
-                        !compressorSupported -> stringResource(R.string.feature_help_unsupported)
-                        compressorEffectState == AudioEnhancerService.EffectState.CONTROL_LOST ->
-                            stringResource(R.string.feature_help_control_lost)
-                        compressorEffectState == AudioEnhancerService.EffectState.FAILED ->
-                            stringResource(R.string.feature_help_failed)
-                        // Clarity memakai tahap post-EQ: profil cadangan tanpa post-EQ (NO_PRESENCE) atau tanpa MBC (LIMITER_ONLY) = tak berefek.
-                        compressorReach != CompressorReach.FULL -> stringResource(R.string.feature_clarity_help_no_posteq)
-                        else -> stringResource(R.string.feature_clarity_help_normal)
-                    },
-                    value = clarity,
-                    valueLabel = "${clarity.toInt()}%",
-                    onValueChange = { clarity = it; onClarity(it.toInt()) },
-                    valueRange = 0f..100f,
-                    step = 5f,
-                    enabled = compressorSupported,
-                    wrapInCard = false
-                )
-                if (compressorSupported && compressorReach == CompressorReach.FULL) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    ClarityPresetRow(clarity = clarity, onSelect = { level -> clarity = level.toFloat(); onClarity(level) })
+        // Batch 362 (anti-scrolling): kartu Kontrol (7 baris slider) dipecah jadi 8 ubin (7 kontrol + Equalizer); tiap ubin membuka
+        // `ModalBottomSheet` berisi kontrol itu saja. Layar tab Kontrol kini fixed (Preset Cepat + 4 baris ubin). Isi kontrol
+        // (FeatureControl/EqualizerSection) TIDAK berubah; hanya wadahnya. Sheet terbuka tersimpan lewat `controlSheet` (rememberSaveable).
+        val bassLabel = "${(bass.toInt() + 5) / 10}%" // Batch 290: persen (nilai tersimpan tetap 0..1000)
+        val virtualizerLabel = "${(virtualizer.toInt() + 5) / 10}%"
+        val loudnessLabel = "${loudness.toInt()} mB"
+        val outputGainLabel = if (outputGain.toInt() == 0) "0 dB" else "+${outputGain.toInt()} dB"
+        val compressorLabel = "${compressorAmount.toInt()}%"
+        val vocalFocusLabel = "${vocalFocus.toInt()}%"
+        val clarityLabel = "${clarity.toInt()}%"
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ControlTileRow {
+                ControlTile(stringResource(R.string.feature_bass_title), Icons.AutoMirrored.Filled.VolumeUp, BassAccent, bassLabel, bassSupported && bassStrengthSupported, Modifier.weight(1f).fillMaxHeight()) { controlSheet = CONTROL_SHEET_BASS }
+                ControlTile(stringResource(R.string.feature_virtualizer_title), Icons.Filled.SurroundSound, VirtualizerAccent, virtualizerLabel, virtualizerSupported && virtualizerStrengthSupported, Modifier.weight(1f).fillMaxHeight()) { controlSheet = CONTROL_SHEET_VIRT }
+            }
+            ControlTileRow {
+                ControlTile(stringResource(R.string.feature_loudness_title), Icons.Filled.Campaign, LoudnessAccent, loudnessLabel, loudnessSupported, Modifier.weight(1f).fillMaxHeight()) { controlSheet = CONTROL_SHEET_LOUD }
+                ControlTile(stringResource(R.string.feature_output_gain_title), Icons.Filled.Equalizer, LoudnessAccent, outputGainLabel, compressorSupported, Modifier.weight(1f).fillMaxHeight()) { controlSheet = CONTROL_SHEET_GAIN }
+            }
+            ControlTileRow {
+                ControlTile(stringResource(R.string.feature_compressor_title), Icons.Filled.Compress, CompressorAccent, compressorLabel, compressorSupported, Modifier.weight(1f).fillMaxHeight()) { controlSheet = CONTROL_SHEET_COMP }
+                ControlTile(stringResource(R.string.feature_vocal_focus_title), Icons.Filled.RecordVoiceOver, CompressorAccent, vocalFocusLabel, compressorSupported, Modifier.weight(1f).fillMaxHeight()) { controlSheet = CONTROL_SHEET_VOCAL }
+            }
+            ControlTileRow {
+                ControlTile(stringResource(R.string.feature_clarity_title), Icons.Filled.GraphicEq, CompressorAccent, clarityLabel, compressorSupported, Modifier.weight(1f).fillMaxHeight()) { controlSheet = CONTROL_SHEET_CLARITY }
+                if (equalizerSupported && equalizerBandCount > 0) {
+                    ControlTile(stringResource(R.string.eq_title), Icons.Filled.GraphicEq, MaterialTheme.colorScheme.primary, null, true, Modifier.weight(1f).fillMaxHeight()) { controlSheet = CONTROL_SHEET_EQ }
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
 
-        if (equalizerSupported && equalizerBandCount > 0) {
-            EqualizerSection(
-                // Batch 190: parameter list/angka dibungkus `EqualizerBands` (@Immutable, equals berdasar isi) —
-                // `List<...>` mentah dianggap TIDAK stabil oleh compiler Compose → kartu EQ (kurva + semua
-                // slider band) ikut rekomposisi tiap state lain di tab ini berubah (mis. drag Bass/Virtualizer).
-                bands = EqualizerBands(
-                    count = equalizerBandCount,
-                    levelMin = equalizerLevelMin,
-                    levelMax = equalizerLevelMax,
-                    centerFreqsHz = equalizerCenterFreqsHz,
-                    initialLevels = eqOverrideLevels ?: equalizerInitialLevels
-                ),
-                resetKey = eqResetCounter,
-                // Batch 59: surface equalizerEffectState (Batch 57/58) ke sini — sisa
-                // item yang dicatat eksplisit di PROJECT_STATE.md Batch 58 ("belum
-                // disurface ke EqualizerSection, struktur multi-band beda dari
-                // FeatureControl tunggal"). Dipakai buat subtitle warning, BUKAN
-                // redesign kartu (pola sama seperti helpText Bass/Virtualizer/Loudness
-                // di atas, tapi effect state di sini cuma 1 nilai buat SEMUA band
-                // sekaligus — bukan per-band — karena Equalizer(0,0) di service adalah
-                // 1 objek AudioEffect tunggal, bukan N objek per band).
-                effectState = equalizerEffectState,
-                onBandChange = { band, level ->
-                    onEqualizerBand(band, level)
-                    activePreset = null; onActivePresetChange(null)
+        val openControlSheet = controlSheet
+        if (openControlSheet != CONTROL_SHEET_NONE) {
+            SkeuBottomSheet(onDismissRequest = { controlSheet = CONTROL_SHEET_NONE }) {
+                when (openControlSheet) {
+                    CONTROL_SHEET_BASS -> SheetCard {
+                        FeatureControl(
+                            title = stringResource(R.string.feature_bass_title),
+                            icon = Icons.AutoMirrored.Filled.VolumeUp,
+                            accentColor = BassAccent,
+                            accentColor2 = BassAccent2,
+                            helpText = when {
+                                !bassSupported -> stringResource(R.string.feature_help_unsupported)
+                                // Batch 58: CONTROL_LOST/FAILED (Batch 57) diprioritaskan di atas cek
+                                // strength_unsupported — dua-duanya soal "effect ada tapi lagi
+                                // bermasalah", bukan soal chipset gak punya fitur kontrol granular.
+                                bassEffectState == AudioEnhancerService.EffectState.CONTROL_LOST ->
+                                    stringResource(R.string.feature_help_control_lost)
+                                bassEffectState == AudioEnhancerService.EffectState.FAILED ->
+                                    stringResource(R.string.feature_help_failed)
+                                !bassStrengthSupported -> stringResource(R.string.feature_help_strength_unsupported)
+                                else -> stringResource(R.string.feature_bass_help_normal)
+                            },
+                            value = bass,
+                            // Batch 290: tampil persen (0..1000 -> 0..100%) seperti Compressor/Vocal Focus/Clarity; nilai tersimpan,
+                            // preset, dan efek TETAP 0..1000 (hanya teks). +5 = pembulatan, jaga nilai preset yang bukan kelipatan 10.
+                            valueLabel = bassLabel,
+                            onValueChange = { bass = it; onBass(it.toInt().toShort()); activePreset = null; onActivePresetChange(null) },
+                            valueRange = 0f..1000f,
+                            step = 50f,
+                            enabled = bassSupported && bassStrengthSupported,
+                            wrapInCard = false
+                        )
+                    }
+                    CONTROL_SHEET_VIRT -> SheetCard {
+                        FeatureControl(
+                            title = stringResource(R.string.feature_virtualizer_title),
+                            icon = Icons.Filled.SurroundSound,
+                            accentColor = VirtualizerAccent,
+                            accentColor2 = VirtualizerAccent2,
+                            helpText = when {
+                                !virtualizerSupported -> stringResource(R.string.feature_help_unsupported)
+                                virtualizerEffectState == AudioEnhancerService.EffectState.CONTROL_LOST ->
+                                    stringResource(R.string.feature_help_control_lost)
+                                virtualizerEffectState == AudioEnhancerService.EffectState.FAILED ->
+                                    stringResource(R.string.feature_help_failed)
+                                !virtualizerStrengthSupported -> stringResource(R.string.feature_help_strength_unsupported)
+                                else -> stringResource(R.string.feature_virtualizer_help_normal)
+                            },
+                            value = virtualizer,
+                            valueLabel = virtualizerLabel,
+                            onValueChange = { virtualizer = it; onVirtualizer(it.toInt().toShort()); activePreset = null; onActivePresetChange(null) },
+                            valueRange = 0f..1000f,
+                            step = 50f,
+                            enabled = virtualizerSupported && virtualizerStrengthSupported,
+                            wrapInCard = false
+                        )
+                    }
+                    CONTROL_SHEET_LOUD -> SheetCard {
+                        FeatureControl(
+                            title = stringResource(R.string.feature_loudness_title),
+                            icon = Icons.Filled.Campaign,
+                            accentColor = LoudnessAccent,
+                            accentColor2 = LoudnessAccent2,
+                            helpText = when {
+                                !loudnessSupported -> stringResource(R.string.feature_help_unsupported)
+                                loudnessEffectState == AudioEnhancerService.EffectState.CONTROL_LOST ->
+                                    stringResource(R.string.feature_help_control_lost)
+                                loudnessEffectState == AudioEnhancerService.EffectState.FAILED ->
+                                    stringResource(R.string.feature_help_failed)
+                                else -> stringResource(R.string.feature_loudness_help_normal)
+                            },
+                            value = loudness,
+                            valueLabel = loudnessLabel,
+                            onValueChange = { loudness = it; onLoudness(it); activePreset = null; onActivePresetChange(null) },
+                            valueRange = 0f..3000f,
+                            step = 50f,
+                            enabled = loudnessSupported,
+                            wrapInCard = false
+                        )
+                    }
+                    CONTROL_SHEET_GAIN -> SheetCard {
+                        // Batch 340 (request user: "biar gak perlu slide volume device sampai mentok"): gain masuk tahap input DynamicsProcessing, sebelum
+                        // kompresor dan limiter -1 dBFS (lihat `AudioEnhancerService.setOutputGain`). Seperti Compressor/Clarity: SENGAJA tidak ikut
+                        // preset (nilai tersimpan terpisah di PrefsHelper); hidup di objek DynamicsProcessing, jadi ketersediaannya mengikuti `compressorSupported`.
+                        FeatureControl(
+                            title = stringResource(R.string.feature_output_gain_title),
+                            icon = Icons.Filled.Equalizer,
+                            accentColor = LoudnessAccent,
+                            accentColor2 = LoudnessAccent2,
+                            helpText = when {
+                                !compressorSupported -> stringResource(R.string.feature_help_unsupported)
+                                compressorEffectState == AudioEnhancerService.EffectState.CONTROL_LOST ->
+                                    stringResource(R.string.feature_help_control_lost)
+                                compressorEffectState == AudioEnhancerService.EffectState.FAILED ->
+                                    stringResource(R.string.feature_help_failed)
+                                else -> stringResource(R.string.feature_output_gain_help_normal)
+                            },
+                            value = outputGain,
+                            valueLabel = outputGainLabel,
+                            onValueChange = { outputGain = it; onOutputGain(it.toInt()) },
+                            valueRange = 0f..PrefsHelper.OUTPUT_GAIN_MAX_DB.toFloat(),
+                            step = 1f,
+                            enabled = compressorSupported,
+                            wrapInCard = false
+                        )
+                    }
+                    CONTROL_SHEET_COMP -> SheetCard {
+                        // Batch 121 (Fase 8 ROI #4 "Compressor"): SENGAJA TIDAK ikut preset
+                        // built-in/custom (applyPreset()/applyCustomPreset() di atas TIDAK diubah)
+                        // — kartu independen, pola sama seperti EqualizerSection band manual yang
+                        // juga tidak ikut ter-reset preset ANGKA-nya sendiri (cuma dipaksa flat via
+                        // eqOverrideLevels terpisah). Micro-batch/Tunnel Vision: menambah Compressor
+                        // ke sistem preset butuh sentuh applyPreset()+applyCustomPreset()+struktur
+                        // data Preset/CustomPreset — di luar scope batch ini.
+                        FeatureControl(
+                            title = stringResource(R.string.feature_compressor_title),
+                            icon = Icons.Filled.Compress,
+                            accentColor = CompressorAccent,
+                            accentColor2 = CompressorAccent2,
+                            helpText = when {
+                                !compressorSupported -> stringResource(R.string.feature_help_unsupported)
+                                compressorEffectState == AudioEnhancerService.EffectState.CONTROL_LOST ->
+                                    stringResource(R.string.feature_help_control_lost)
+                                compressorEffectState == AudioEnhancerService.EffectState.FAILED ->
+                                    stringResource(R.string.feature_help_failed)
+                                // Batch 276: device hanya menerima limiter -> slider ini tidak berefek (nilai tetap tersimpan).
+                                compressorReach == CompressorReach.LIMITER_ONLY -> stringResource(R.string.feature_compressor_help_limiter_only)
+                                else -> stringResource(R.string.feature_compressor_help_normal)
+                            },
+                            value = compressorAmount,
+                            valueLabel = compressorLabel,
+                            onValueChange = { compressorAmount = it; onCompressor(it.toInt()) },
+                            valueRange = 0f..100f,
+                            step = 5f,
+                            enabled = compressorSupported,
+                            wrapInCard = false
+                        )
+                    }
+                    CONTROL_SHEET_VOCAL -> SheetCard {
+                        // Batch 209 (request user): keseimbangan vokal vs bass/treble untuk Compressor B208. Sama
+                        // seperti Compressor: SENGAJA tidak ikut preset (nilai tersimpan di PrefsHelper terpisah).
+                        FeatureControl(
+                            title = stringResource(R.string.feature_vocal_focus_title),
+                            icon = Icons.Filled.RecordVoiceOver,
+                            accentColor = CompressorAccent,
+                            accentColor2 = CompressorAccent2,
+                            helpText = when {
+                                !compressorSupported -> stringResource(R.string.feature_help_unsupported)
+                                compressorEffectState == AudioEnhancerService.EffectState.CONTROL_LOST ->
+                                    stringResource(R.string.feature_help_control_lost)
+                                compressorEffectState == AudioEnhancerService.EffectState.FAILED ->
+                                    stringResource(R.string.feature_help_failed)
+                                // Batch 276: tanpa MBC (limiter saja) Vocal Focus tidak berefek; didahulukan dari petunjuk "Compressor 0%".
+                                compressorReach == CompressorReach.LIMITER_ONLY -> stringResource(R.string.feature_compressor_help_limiter_only)
+                                // Batch 211: Vocal Focus hanya berefek saat Compressor > 0 (nilai tetap tersimpan) -> beri petunjuk eksplisit.
+                                compressorAmount <= 0f -> stringResource(R.string.feature_vocal_focus_help_inactive)
+                                // Batch 276: post-EQ presence ditolak device -> hanya penekanan bass/treble (MBC) yang bekerja.
+                                compressorReach == CompressorReach.NO_PRESENCE -> stringResource(R.string.feature_vocal_focus_help_no_presence)
+                                else -> stringResource(R.string.feature_vocal_focus_help_normal)
+                            },
+                            value = vocalFocus,
+                            valueLabel = vocalFocusLabel,
+                            onValueChange = { vocalFocus = it; onVocalFocus(it.toInt()) },
+                            valueRange = 0f..100f,
+                            step = 5f,
+                            enabled = compressorSupported,
+                            wrapInCard = false
+                        )
+                    }
+                    CONTROL_SHEET_CLARITY -> SheetCard {
+                        // Batch 282 (request user: slider/preset khusus Clarity, "ultra immersive"): kejernihan + udara nada tinggi lewat tahap post-EQ
+                        // DynamicsProcessing (lihat `ClarityCurve`). Sama seperti Compressor/Vocal Focus: SENGAJA tidak ikut preset built-in/custom
+                        // (nilai tersimpan terpisah di PrefsHelper) dan tidak butuh Compressor menyala.
+                        FeatureControl(
+                            title = stringResource(R.string.feature_clarity_title),
+                            icon = Icons.Filled.GraphicEq,
+                            accentColor = CompressorAccent,
+                            accentColor2 = CompressorAccent2,
+                            helpText = when {
+                                !compressorSupported -> stringResource(R.string.feature_help_unsupported)
+                                compressorEffectState == AudioEnhancerService.EffectState.CONTROL_LOST ->
+                                    stringResource(R.string.feature_help_control_lost)
+                                compressorEffectState == AudioEnhancerService.EffectState.FAILED ->
+                                    stringResource(R.string.feature_help_failed)
+                                // Clarity memakai tahap post-EQ: profil cadangan tanpa post-EQ (NO_PRESENCE) atau tanpa MBC (LIMITER_ONLY) = tak berefek.
+                                compressorReach != CompressorReach.FULL -> stringResource(R.string.feature_clarity_help_no_posteq)
+                                else -> stringResource(R.string.feature_clarity_help_normal)
+                            },
+                            value = clarity,
+                            valueLabel = clarityLabel,
+                            onValueChange = { clarity = it; onClarity(it.toInt()) },
+                            valueRange = 0f..100f,
+                            step = 5f,
+                            enabled = compressorSupported,
+                            wrapInCard = false
+                        )
+                        if (compressorSupported && compressorReach == CompressorReach.FULL) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            ClarityPresetRow(clarity = clarity, onSelect = { level -> clarity = level.toFloat(); onClarity(level) })
+                        }
+                    }
+                    CONTROL_SHEET_EQ -> {
+                        if (equalizerSupported && equalizerBandCount > 0) {
+                            // Batch 362: nilai band TERKINI dibaca dari PrefsHelper (sumber kebenaran, ditulis tiap band digeser) — EqualizerSection ikut
+                            // dibuang dari komposisi saat sheet ditutup, jadi tanpa ini buka-ulang menampilkan nilai awal usang. Kunci = reset preset.
+                            val eqLevelsNow = remember(eqResetCounter, equalizerBandCount) {
+                                val base = eqOverrideLevels ?: equalizerInitialLevels
+                                List(equalizerBandCount) { band ->
+                                    PrefsHelper.getEqualizerBandLevel(context, band, base.getOrElse(band) { 0 }.toInt()).toShort()
+                                }
+                            }
+                            EqualizerSection(
+                                // Batch 190: parameter list/angka dibungkus `EqualizerBands` (@Immutable, equals berdasar isi) —
+                                // `List<...>` mentah dianggap TIDAK stabil oleh compiler Compose → kartu EQ (kurva + semua
+                                // slider band) ikut rekomposisi tiap state lain di tab ini berubah (mis. drag Bass/Virtualizer).
+                                bands = EqualizerBands(
+                                    count = equalizerBandCount,
+                                    levelMin = equalizerLevelMin,
+                                    levelMax = equalizerLevelMax,
+                                    centerFreqsHz = equalizerCenterFreqsHz,
+                                    initialLevels = eqLevelsNow
+                                ),
+                                resetKey = eqResetCounter,
+                                startExpanded = true,
+                                // Batch 59: surface equalizerEffectState (Batch 57/58) ke sini — sisa
+                                // item yang dicatat eksplisit di PROJECT_STATE.md Batch 58 ("belum
+                                // disurface ke EqualizerSection, struktur multi-band beda dari
+                                // FeatureControl tunggal"). Dipakai buat subtitle warning, BUKAN
+                                // redesign kartu (pola sama seperti helpText Bass/Virtualizer/Loudness
+                                // di atas, tapi effect state di sini cuma 1 nilai buat SEMUA band
+                                // sekaligus — bukan per-band — karena Equalizer(0,0) di service adalah
+                                // 1 objek AudioEffect tunggal, bukan N objek per band).
+                                effectState = equalizerEffectState,
+                                onBandChange = { band, level ->
+                                    onEqualizerBand(band, level)
+                                    activePreset = null; onActivePresetChange(null)
+                                }
+                            )
+                        }
+                    }
+                    else -> Unit
                 }
-            )
+            }
         }
         }
 
@@ -2373,6 +2431,68 @@ fun BoosterScreen(
     }
 }
 
+/** Batch 362: satu baris ubin kontrol (2 kolom, tinggi disamakan lewat IntrinsicSize.Min). */
+@Composable
+private fun ControlTileRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        content = content
+    )
+}
+
+/** Batch 362: ubin kontrol = pintu ke `ModalBottomSheet`. Teks membungkus (tanpa ellipsis), tinggi mengikuti fontScale. Umpan balik
+ *  sentuh = skala via `graphicsLayer` (dibaca di fase gambar), tanpa ripple. `enabled=false` hanya meredupkan; ketukan tetap membuka
+ *  sheet supaya teks bantuan ("tidak didukung"/"kontrol hilang") terbaca. */
+@Composable
+private fun ControlTile(
+    title: String,
+    icon: ImageVector,
+    accent: Color,
+    valueLabel: String?,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val haptics = rememberAppHaptics()
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                val s = if (pressed) 0.96f else 1f
+                scaleX = s
+                scaleY = s
+                alpha = if (enabled) 1f else 0.6f
+            }
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button) {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onClick()
+            }
+    ) {
+        SkeuCard(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+                Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                if (valueLabel != null) {
+                    Text(valueLabel, style = MaterialTheme.typography.bodySmall, color = LocalSkeuTokens.current.mutedText)
+                }
+            }
+        }
+    }
+}
+
+/** Batch 362: kartu pembungkus isi sheet kontrol (pola sama dgn kartu gabungan lama: SkeuCard + padding 16dp). */
+@Composable
+private fun SheetCard(content: @Composable ColumnScope.() -> Unit) {
+    SkeuCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), content = content)
+    }
+}
+
 /** Batch 190: pembungkus parameter [EqualizerSection] supaya fungsi itu bisa di-SKIP saat rekomposisi parent
  *  (semua isi stabil; `equals` data class membandingkan isi list). Hanya data baca-saja dari ViewModel. */
 @Immutable
@@ -2391,6 +2511,7 @@ private fun EqualizerSection(
     bands: EqualizerBands,
     resetKey: Int = 0,
     effectState: AudioEnhancerService.EffectState = AudioEnhancerService.EffectState.ENABLED,
+    startExpanded: Boolean = false,
     onBandChange: (Int, Short) -> Unit
 ) {
     val bandCount = bands.count
@@ -2398,7 +2519,7 @@ private fun EqualizerSection(
     val levelMax = bands.levelMax
     val centerFreqsHz = bands.centerFreqsHz
     val initialLevels = bands.initialLevels
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(startExpanded) }
     val levels = remember(bandCount, resetKey) {
         mutableStateListOf(*Array(bandCount) { i -> initialLevels.getOrElse(i) { 0 } })
     }
