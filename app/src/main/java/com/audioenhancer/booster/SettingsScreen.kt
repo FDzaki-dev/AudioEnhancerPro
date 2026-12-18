@@ -20,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -58,10 +59,12 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
@@ -117,6 +120,9 @@ fun SettingsScreen(
     }
     val tabScroll = rememberScrollState()
     LaunchedEffect(settingsTab) { tabScroll.scrollTo(0) }
+    // Batch 359: geser horizontal di isi tab = pindah tab (kiri = berikutnya, kanan = sebelumnya), tanpa pager/animasi.
+    // `rememberUpdatedState` supaya detektor (key Unit, tak dibuat ulang) selalu membaca tab terkini.
+    val currentSettingsTab by rememberUpdatedState(settingsTab)
 
     Column(
         modifier = Modifier
@@ -184,6 +190,21 @@ fun SettingsScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .pointerInput(Unit) {
+                    var totalDragPx = 0f
+                    val thresholdPx = SETTINGS_TAB_SWIPE_THRESHOLD_DP.dp.toPx()
+                    detectHorizontalDragGestures(
+                        onDragStart = { totalDragPx = 0f },
+                        onDragEnd = {
+                            val target = (currentSettingsTab + settingsSwipeDelta(totalDragPx, thresholdPx))
+                                .coerceIn(0, SETTINGS_TAB_LAST_INDEX)
+                            totalDragPx = 0f
+                            if (target != currentSettingsTab) settingsTab = target
+                        },
+                        onDragCancel = { totalDragPx = 0f },
+                        onHorizontalDrag = { _, dragAmount -> totalDragPx += dragAmount }
+                    )
+                }
                 .verticalScroll(tabScroll)
                 .padding(start = 22.dp, end = 22.dp, bottom = 22.dp)
         ) {
@@ -943,6 +964,17 @@ fun SettingsScreen(
 /** Batch 154: 1 baris statistik — label (redup) kiri, nilai (tebal) kanan. Batch 288: [detail] opsional =
  *  baris kedua redup di bawah nilai (jumlah pemakaian preset), supaya "N kali" tidak terpisah sendirian
  *  ke baris berikutnya saat nilai panjang dibungkus. */
+// Batch 359: swipe lintas tab Pengaturan (4 tab: Aplikasi/Waktu/Audio/Data). Ambang jarak geser (dp) supaya tak pindah tab tak sengaja.
+private const val SETTINGS_TAB_SWIPE_THRESHOLD_DP = 56
+private const val SETTINGS_TAB_LAST_INDEX = 3
+
+// Murni: +1 = tab berikutnya (geser KIRI), -1 = sebelumnya (geser KANAN), 0 = belum lewat ambang. Ujung tanpa wrap-around (coerceIn di pemanggil).
+private fun settingsSwipeDelta(totalDragPx: Float, thresholdPx: Float): Int = when {
+    totalDragPx <= -thresholdPx -> 1
+    totalDragPx >= thresholdPx -> -1
+    else -> 0
+}
+
 private const val VERSION_ARROW_ID = "versionArrow"
 
 /** Batch 299 (laporan user: panah di "Update ditemukan: v332 -> v333" tampil sebagai glyph aneh): panah Unicode di

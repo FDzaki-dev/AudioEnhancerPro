@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 359: swipe antar-tab di layar Pengaturan
+
+Diminta user: isi tab perlu bisa digeser untuk pindah tab. Laporan CI run 155 (B358) dikonfirmasi: ArchUnit, SpotBugs, detekt, detekt typed 0 temuan; 390 dari 390 tes lulus.
+
+- **`SettingsScreen.kt`**: geser horizontal di area isi tab (`detectHorizontalDragGestures`, ambang 56dp) pindah tab: geser kiri = tab berikutnya, geser kanan = sebelumnya; tanpa wrap-around, tanpa animasi, tanpa `HorizontalPager`. Detektor dipasang sebelum `verticalScroll` sehingga Slider dan scroll vertikal anak meng-consume gesture lebih dulu. Tab terkini dibaca lewat `rememberUpdatedState`; scroll isi tab tetap di-reset ke atas saat tab berganti.
+- **Tidak berubah**: isi/logika kartu, state `rememberSaveable`, bilah tab (`SkeuTabBar`), string.
+- **Validasi**: keseimbangan kurung PASS; kompilasi/lint/detekt/tes/uji HP NOT VERIFIED (tanpa Gradle di sandbox).
+
 ## Batch 358: anti-scrolling tahap 1 — Pengaturan dibagi 4 tab (header dan bilah tab tetap)
 
 Diminta user: refactor layout UI bertahap agar sesuai kebijakan anti-scrolling. Tahap 1 = layar Pengaturan, sebelumnya 9 kartu dalam satu scroll vertikal panjang; kini 4 tab (Aplikasi, Waktu, Audio, Data) dengan judul dan bilah tab tetap, hanya isi tab terpilih yang tampil. CI run 154 (B357) dikonfirmasi bersih: 390 dari 390 tes lulus.
