@@ -35,7 +35,7 @@ Prioritas sumber: ZIP/sumber terbaru dari user > file ini > README > CHANGELOG. 
 
 ## 🧭 Status Terkini (state akhir — BUKAN histori)
 
-- **Batch terakhir**: 357 — anti-jank tahap 2 (`SettingsScreen.kt`, `SkeuomorphicComponents.kt`): konstanta durasi Timer Tidur, `remember` label jam jadwal, `remember` gradien `SkeuTintedCard`; tampilan tidak berubah. Kode dasar B355 + CI B356. Kode B357 NOT VERIFIED.
+- **Batch terakhir**: 358 — anti-scrolling tahap 1: layar Pengaturan dibagi 4 tab (Aplikasi/Waktu/Audio/Data) dengan judul + bilah tab tetap (`SettingsScreen.kt` + 3 string tab ID/EN). Kode dasar B357 (CI run 154 STATIC-VERIFIED, 390/390 tes). Kode B358 NOT VERIFIED.
 - **Proyek**: aplikasi Android Kotlin + Jetpack Compose, tampil "Boomly"; repo/`applicationId` `com.audioenhancer.booster`/`rootProject.name`/folder Termux tetap `AudioEnhancerPro`.
 - **Toolchain (terverifikasi dari berkas)**: AGP 8.7.3, Gradle 8.9 (di-bootstrap workflow, retry 3x), Kotlin 1.9.25 + compose compiler 1.5.15, Compose BOM 2024.09.00 (Compose 1.7.0/M3 1.3.0), compileSdk 34, targetSdk 34, minSdk 24, JDK 17, detekt 1.23.6, `profileinstaller` 1.4.1, Shizuku API/provider 13.1.5. CI: `ubuntu-24.04`, action versi Node 24 (checkout@v7, setup-java@v6, upload-artifact@v7).
 - **Isi repo**: 29 berkas Kotlin utama, 29 berkas tes (±390 tes diharapkan), 7 tema, 9 preset bawaan.
@@ -83,7 +83,7 @@ Isi: 7 tema dark-only, mesin kedalaman, layout, haptic, bilah tab.
 - **Mesin kedalaman (`DepthStyle`, `Theme.kt` + `SkeuomorphicComponents.kt`)**: aktif di SEMUA tema (pelat timbul, sumur cekung, bevel facet menurut cahaya kiri-atas, bayangan jatuh, butiran). Profil tema didefinisikan DI ATAS `*SkeuTokens` di `Theme.kt` (inisialisasi top-level berurutan; di bawah = `null` diam-diam). Tuning = angka profil, BUKAN menyentuh mesin; komponen baru WAJIB membaca `LocalSkeuTokens`. Cabang `depth == null` = fallback lama, dibiarkan.
 - **Old Money**: burgundy terang `0xFFB4455A` + sage-hunter `0xFF8FA58E` + gading, permukaan charcoal-cokelat netral; JANGAN kembali ke emas antik, JANGAN latar kemerahan, JANGAN hitam/putih murni; font `FontFamily.Serif` sistem.
 - **Cosmic Orange (B324-B352)**: latar kosmos dirender SEKALI ke bitmap kecil (`SPACE_BACKDROP_SCALE` 0,25) dan sejak B352 seluruh latar = `SpaceBackdropLayer` (layer luring di Box saudara belakang konten; `safeDrawingPadding()` di Box isi; pohon komposisi sama untuk semua tema); kartu tema berornamen = `depthPlateLayer` (klip + layer luring) di `SkeuCard`/`SkeuTintedCard`, tema lain tetap `clip(shape)`. Ornamen HANYA lewat `DepthStyle.ornament`/`DepthParts.ornament`: SEDIKIT, BERVARIASI per kartu, MURAH (maks 12 panggilan gambar per kartu, tanpa animasi/blur/loop; menyebar merata = rame + berat, pelajaran B348-B351). JANGAN menaruh konten layar di `SpaceBackdropLayer`; JANGAN memasang `graphicsLayer(Offscreen)` di lambda gambar ornamen; dijaga `SpaceBackdropTest`. Widget beranda MASIH skin Space biru (B325), belum ikut Cosmic Orange.
-- **Layout**: default = 1 scroll vertikal; Mode Tab Horizontal (Kontrol/Tampilan/Bantuan/Izin; tab Izin B354 = `PermissionDashboardTab`, baca-saja, jangan memberi/mencabut izin sendiri; bilah tab >3 label memakai padding 4 dp + labelMedium) opt-in di Pengaturan, tap-tab + swipe lintas tab lewat `detectHorizontalDragGestures` di Box induk (B141). JANGAN `HorizontalPager`/auto-height (regresi UI parah, B104-B105).
+- **Layout**: **Pengaturan (B358) = 4 tab `SkeuTabBar` (Aplikasi: update+navigasi layar utama; Waktu: Timer Tidur+Jadwal; Audio: Hemat Baterai+Auto-Profil; Data: Cadangan+Log Debug+Statistik), isi tab tetap punya 1 scroll vertikal HANYA sebagai jaring pengaman (fontScale/layar kecil); state tab `rememberSaveable`.** Layar utama: default = 1 scroll vertikal; Mode Tab Horizontal (Kontrol/Tampilan/Bantuan/Izin; tab Izin B354 = `PermissionDashboardTab`, baca-saja, jangan memberi/mencabut izin sendiri; bilah tab >3 label memakai padding 4 dp + labelMedium) opt-in di Pengaturan, tap-tab + swipe lintas tab lewat `detectHorizontalDragGestures` di Box induk (B141). JANGAN `HorizontalPager`/auto-height (regresi UI parah, B104-B105).
 - **Bilah tab = 1 pill timbul meluncur** (B191-B195): JANGAN kembali ke 3 kunci per-tab atau bobot font beda antar lapisan label; glide `tween` ease-out `depthTabSettleMs`; drag = spring `DepthTabFollowSpec`.
 - **Haptic**: SEMUA lewat `rememberAppHaptics()` (`AppHaptics` -> `Vibrator`, izin `VIBRATE`); JANGAN `LocalHapticFeedback.current` (nol getar di HP user).
 - **Snackbar** = `SkeuSnackbar` bertema; antrean dibuang dulu (`currentSnackbarData?.dismiss()`).
@@ -142,6 +142,14 @@ Isi: 7 tema dark-only, mesin kedalaman, layout, haptic, bilah tab.
 - **Tahap 3 (butuh data)**: `TabPageContent` adalah composable lokal yang menangkap semua state `BoosterScreen` -> kemungkinan seluruh tab direkomposisi tiap geser slider; ukur dulu (laporan Compose compiler / frame stats di Ekspor Log Debug). Strong skipping TIDAK aktif (compose compiler 1.5.15, tanpa flag); mengaktifkannya = perubahan konfigurasi build, verifikasi nama flag di developer.android.com sebelum menyentuh `app/build.gradle.kts`, satu variabel risiko per batch.
 - **Sudah patuh**: tidak ada `LazyColumn`/`LazyRow`; Baseline Profile wildcard + R8 dijaga tes; `EqualizerBands` `@Immutable` (B190); slider lewat worker IO (B279/B282); switch thumb memakai `offset {}` (B287).
 
+## 📐 Kebijakan anti-scrolling — backlog bertahap (instruksi user 18 Des 2026; 1 tahap per sesi, 1-2 berkas)
+
+Prinsip: layar fixed/viewport-fit; kelompokkan lewat tab/sheet; scroll hanya sebagai jaring pengaman, KECUALI feed riwayat/log. DILARANG `HorizontalPager`/auto-height (B104-B105) — pakai tab bersyarat (`if (tab == k)`) seperti B358.
+- **Tahap 1 (B358, SELESAI, NOT VERIFIED)**: `SettingsScreen.kt` -> 4 tab. Cek di HP: tiap tab muat tanpa scroll di fontScale 1.0; tab Aplikasi (kartu update terbuka) & Waktu (Timer+Jadwal) paling tinggi.
+- **Tahap 2**: `SettingsScreen.kt` baris `horizontalScroll` di `AutoProfileRouteRow` & `ScheduleDaysRow` -> `FlowRow` (bungkus, tanpa geser horizontal).
+- **Tahap 3**: `BoosterScreen.kt` chip preset (`horizontalScroll`, ±baris 1061) dan bilah tab -> bungkus/`FlowRow`; periksa `bleedHorizontally` (±644) masih perlu.
+- **Tahap 4 (BUTUH KEPUTUSAN USER)**: layar utama default = 1 scroll vertikal (permintaan user B97) bertentangan dengan kebijakan baru; opsi: jadikan Mode Tab Horizontal default / pecah tab Kontrol jadi `ModalBottomSheet` per kartu. JANGAN dikerjakan sebelum user memilih.
+
 ## 🚧 Batasan sandbox Claude (lesson permanen)
 - TIDAK ada Gradle/Android SDK/emulator: kompilasi penuh mustahil. `kotlinc` 1.9.25 (unduh dari `github.com/JetBrains/kotlin/releases`) hanya untuk memeriksa SINTAKS berkas yang diubah (saring galat sintaks; referensi Android tak ter-resolve = wajar); kompilasi semua berkas sekaligus kehabisan RAM (exit 137). Bukan pengganti CI.
 - detekt/Lint/SpotBugs tak bisa dijalankan; baca `laporan-untuk-claude.txt` sebelum menyimpulkan temuan. Nama rule detekt dari ingatan bisa salah.
@@ -172,6 +180,7 @@ Isi: 7 tema dark-only, mesin kedalaman, layout, haptic, bilah tab.
 ---
 
 ## 📅 LOG BATCH ringkas (descending; B143-B352 = `docs/archive/PROJECT_STATE_FULL_B352.md`, B1-B142 = `docs/archive/PROJECT_STATE_LOG_B1-B142.md`; detail teknis = `CHANGELOG.md`)
+- **B358** (`SettingsScreen.kt`, `strings.xml` ID+EN; 3 berkas karena 3 label tab baru i18n): anti-scrolling tahap 1 — Pengaturan 9 kartu/1 scroll panjang -> 4 tab, header+tab tetap. NOT VERIFIED.
 - **B357** (`SettingsScreen.kt`, `SkeuomorphicComponents.kt`): anti-jank tahap 2 — konstanta durasi Timer Tidur, `remember` label jam jadwal & gradien `SkeuTintedCard`. NOT VERIFIED.
 - **B356** (`build.yml`, `android-artifact.yml`): CI anti-reconnect — preflight, `gradle-retry.sh`, checkout ulang, timeout 45 mnt, Robolectric offline+cache (laporan: 390/390 lulus; `build.yml` belum ada bukti run).
 - **B355** (`BoosterScreen.kt`, `SkeuomorphicComponents.kt`): audit anti-jank tahap 1 — brush header di-hoist, `ControlRecoveryBanner` param Boolean, label tab `remember`, skala/warna animasi (tombol daya, switch) dibaca di fase gambar. NOT VERIFIED.
@@ -186,4 +195,4 @@ Isi: 7 tema dark-only, mesin kedalaman, layout, haptic, bilah tab.
 
 ---
 
-[RESUME POINT: [Anti-jank tahap 2, Batch 357; ZIP `Boomly_v357.zip`] -> [selesai ditulis; NOT VERIFIED: kompilasi/CI/HP (cek DULU `SLEEP_MINUTES_SHORT/LONG`, `tintBrush` di `SkeuTintedCard`, `timeLabel` di `ScheduleTimeRow`); `build.yml` B356 belum ada bukti run] -> [(1) DAILY UPDATE v357; (2) kirim laporan CI + log run `build-and-release`; (3) UJI HP: banner/snackbar bertint & Timer Tidur & jam Jadwal tampil sama; (4) Tahap 3 anti-jank butuh data frame stats; (5) revert kode = `Boomly_v356.zip`]]
+[RESUME POINT: [Anti-scrolling tahap 1 (Pengaturan 4 tab), Batch 358; ZIP `Boomly_v358.zip`] -> [selesai ditulis; NOT VERIFIED: kompilasi/CI/HP (cek DULU `SkeuTabBar` legacy lambda `TabRow`, gate `if (settingsTab == k)` 4 blok, `tabScroll`, impor `Tab`/`TabRow`)] -> [(1) DAILY UPDATE v358; (2) kirim laporan CI; (3) UJI HP: 4 tab muat tanpa scroll, Cek Update/Timer/Jadwal/Ekspor/Impor/Log tetap jalan, putar layar tak reset tab; (4) Tahap 2 backlog anti-scrolling (FlowRow di Pengaturan); (5) revert kode = `Boomly_v357.zip`]]

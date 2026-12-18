@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 358: anti-scrolling tahap 1 — Pengaturan dibagi 4 tab (header dan bilah tab tetap)
+
+Diminta user: refactor layout UI bertahap agar sesuai kebijakan anti-scrolling. Tahap 1 = layar Pengaturan, sebelumnya 9 kartu dalam satu scroll vertikal panjang; kini 4 tab (Aplikasi, Waktu, Audio, Data) dengan judul dan bilah tab tetap, hanya isi tab terpilih yang tampil. CI run 154 (B357) dikonfirmasi bersih: 390 dari 390 tes lulus.
+
+- **`SettingsScreen.kt`**: Aplikasi = kartu update + navigasi layar utama; Waktu = Timer Tidur + Jadwal Otomatis; Audio = Hemat Baterai + Auto-Profil; Data = Cadangan Preset + Log Debug + Statistik. Bilah tab = `SkeuTabBar` (fallback `TabRow` untuk tema tanpa kedalaman). Isi tab memakai SATU scroll vertikal hanya sebagai jaring pengaman (fontScale besar/layar kecil), dengan padding horizontal di dalam area scroll agar bayangan kartu tak terclip. Tab terpilih `rememberSaveable` (tahan rotasi); scroll direset ke atas saat ganti tab. Efek samping baik: polling 1 dtk Timer Tidur hanya berjalan saat tab Waktu terbuka.
+- **`strings.xml` (ID + EN)**: 3 label tab baru (`settings_tab_time/audio/data`); label tab pertama memakai `settings_app_section_title`. Alasan 3 berkas: kontrak i18n.
+- **Tidak berubah**: isi/logika semua kartu, 4 state `rememberSaveable` yang dijaga tes rotasi, urutan kartu. Tanpa `HorizontalPager` (B104-B105).
+- **Validasi**: keseimbangan kurung PASS (199/199 `{}`), XML string PASS, 4 gerbang tab tidak saling memakai variabel (diperiksa skrip); kompilasi/lint/detekt/tes/tampilan HP NOT VERIFIED (tanpa Gradle di sandbox). Backlog tahap berikut di `PROJECT_STATE.md`.
+
 ## Batch 357: anti-jank tahap 2 (alokasi di body composable, tanpa perubahan tampilan)
 
 Lanjutan audit anti-jank (B355) sesuai backlog tahap 2, 2 berkas. Laporan CI run 153 (B356) dikonfirmasi: 390 dari 390 tes lulus, jadi prefetch + mode offline Robolectric berhasil.

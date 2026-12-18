@@ -47,6 +47,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -101,16 +103,30 @@ fun SettingsScreen(
     // butuh state di-hoist sama sekali.
     var useHorizontalLayout by remember { mutableStateOf(PrefsHelper.getUseHorizontalTabLayout(context)) }
 
+    // Batch 358 (kebijakan anti-scrolling, tahap 1): layar dibagi 4 tab (Aplikasi/Waktu/Audio/Data) — judul + bilah tab TETAP,
+    // hanya isi tab yang ditampilkan (1-3 kartu, bukan 9 kartu dalam 1 scroll panjang). Scroll vertikal di isi tab tinggal jaring
+    // pengaman bila konten tak muat (layar kecil / fontScale besar), bukan lagi cara utama menjangkau menu. Padding horizontal
+    // ada DI DALAM area scroll supaya bayangan kartu tak terclip (alasan sama Batch 220). Tanpa HorizontalPager (B104-B105).
+    var settingsTab by rememberSaveable { mutableIntStateOf(0) }
+    val tabLabelApp = stringResource(R.string.settings_app_section_title)
+    val tabLabelTime = stringResource(R.string.settings_tab_time)
+    val tabLabelAudio = stringResource(R.string.settings_tab_audio)
+    val tabLabelData = stringResource(R.string.settings_tab_data)
+    val settingsTabLabels = remember(tabLabelApp, tabLabelTime, tabLabelAudio, tabLabelData) {
+        listOf(tabLabelApp, tabLabelTime, tabLabelAudio, tabLabelData)
+    }
+    val tabScroll = rememberScrollState()
+    LaunchedEffect(settingsTab) { tabScroll.scrollTo(0) }
+
     Column(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .widthIn(max = 600.dp)
-            .verticalScroll(rememberScrollState())
-            // Batch 220: padding SETELAH verticalScroll supaya bayangan tombol back di pojok kiri-atas tak terclip (lihat BoosterScreen).
-            .padding(22.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 22.dp, top = 22.dp, end = 22.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             SkeuIconButton(onClick = onBack) {
@@ -133,7 +149,46 @@ fun SettingsScreen(
             )
         }
 
+        Spacer(modifier = Modifier.height(12.dp))
+        Column(modifier = Modifier.padding(horizontal = 22.dp)) {
+            SkeuTabBar(
+                labels = settingsTabLabels,
+                selectedIndex = settingsTab,
+                onSelect = { settingsTab = it }
+            ) {
+                TabRow(
+                    selectedTabIndex = settingsTab,
+                    containerColor = Color.Transparent,
+                    divider = {}
+                ) {
+                    settingsTabLabels.forEachIndexed { index, label ->
+                        Tab(
+                            selected = settingsTab == index,
+                            onClick = { settingsTab = index },
+                            selectedContentColor = MaterialTheme.colorScheme.primary,
+                            unselectedContentColor = LocalSkeuTokens.current.mutedText,
+                            text = {
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (settingsTab == index) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(tabScroll)
+                .padding(start = 22.dp, end = 22.dp, bottom = 22.dp)
+        ) {
         Spacer(modifier = Modifier.height(16.dp))
+        if (settingsTab == 0) {
 
         // Batch 288: label seksi tak lagi sama dgn judul layar ("Pengaturan" dua kali berurutan).
         SectionLabel(text = stringResource(R.string.settings_app_section_title))
@@ -321,6 +376,7 @@ fun SettingsScreen(
                 SkeuSwitch(checked = useHorizontalLayout, onCheckedChange = null)
             }
         }
+        }
 
         // Batch 132 (instruksi eksplisit user, alasan baterai): kartu "Pemulihan Cepat"
         // (izin Alarm & pengingat, Batch 128) DIHAPUS — heartbeat exact-alarm di
@@ -335,7 +391,7 @@ fun SettingsScreen(
         // absolut) yang dibaca Service; UI cuma menulis lewat `AudioEnhancerService.
         // requestSleepTimer()/cancelSleepTimer()` & polling 1 dtk buat tampilan sisa waktu
         // (state LOKAL, 0 hoist ke ViewModel — pola sama seperti `backupStatus` di bawah).
-        Spacer(modifier = Modifier.height(20.dp))
+        if (settingsTab == 1) {
         SectionLabel(text = stringResource(R.string.settings_sleep_timer_section_title))
         var sleepEndAt by remember { mutableLongStateOf(PrefsHelper.getSleepTimerEndAt(context)) }
         var sleepNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -529,6 +585,7 @@ fun SettingsScreen(
                 }
             }
         }
+        }
 
         // Batch 122 (Fase 8 roadmap item B, ROI #5 "Auto-profile per output device" —
         // instruksi user "next"): extend `OutputRouteBanner`/`onOutputRouteChanged()`
@@ -544,7 +601,7 @@ fun SettingsScreen(
         // (Tunnel Vision).
         // Batch 336: saklar "Hemat baterai saat netral" (opt-in, default MATI). Hanya menulis prefs (pola SAMA `autoProfileEnabled`); service
         // memantau perubahannya sendiri, jadi 0 callback baru ke ViewModel/MainActivity.
-        Spacer(modifier = Modifier.height(20.dp))
+        if (settingsTab == 2) {
         SectionLabel(text = stringResource(R.string.settings_idle_bypass_section_title))
         var idleBypassEnabled by remember { mutableStateOf(PrefsHelper.getIdleBypass(context)) }
         SkeuCard {
@@ -669,6 +726,7 @@ fun SettingsScreen(
                 }
             }
         }
+        }
 
         // Batch 114 (Fase 8 roadmap item D — Export/Import preset, request eksplisit
         // user "planning biar lebih powerful"): backup/restore preset custom ke file
@@ -685,7 +743,7 @@ fun SettingsScreen(
         // Dispatchers.IO, BUKAN blocking Main thread — beda dari baca SharedPreferences
         // polos (`getCustomPresets`, dipakai sinkron di banyak tempat lain di codebase
         // ini termasuk cek isEmpty() di bawah, data kecil, bukan "I/O berat").
-        Spacer(modifier = Modifier.height(20.dp))
+        if (settingsTab == 3) {
         SectionLabel(text = stringResource(R.string.settings_backup_section_title))
         val exportEmptyMsg = stringResource(R.string.settings_export_preset_empty)
         val exportFailedMsg = stringResource(R.string.settings_export_preset_failed)
@@ -876,6 +934,8 @@ fun SettingsScreen(
                     Text(stringResource(R.string.settings_stats_reset))
                 }
             }
+        }
+        }
         }
     }
 }
