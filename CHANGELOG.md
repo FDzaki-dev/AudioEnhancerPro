@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 368: Modular 3D Relief Engine — Fase 2/6 (kartu, banner status, dan soket ikon memakai mesin relief)
+
+Atas permintaan user (lanjutkan fase 2 setelah pembaruan senyap B367 terpasang; pembuktiannya menyusul). Kartu `SkeuCard`, banner `SkeuTintedCard` dan kotak ikon (soket) di SEMUA tema berkedalaman kini digambar mesin relief (lempeng timbul/sumur cekung padat tanpa blur); komponen lain tetap mesin lama. 3 berkas kode (2 rencana fase + 1 tes penjaga yang kontraknya ikut berubah).
+
+- **`Theme.kt`**: `AudioEnhancerTheme` menyuntik `LocalReliefTokens` (`rememberReliefTokens(themeStyle)`) di samping `LocalSkeuTokens`.
+- **`SkeuomorphicComponents.kt`**: `SkeuCard` = Box `reliefRaised` (ekstrusi 5 dp digambar DI LUAR kanan-bawah, tidak di-clip) + Column ber-clip/layer luring; `SkeuTintedCard` sama + lapisan tint status alpha 0,16; `DepthSocket` diganti `ReliefSocket` (`reliefRecessed`). Bentuk per-tema (`cardShape`, `cardCorners`, `tintedCardCorners`) tetap dibawa ke mesin baru. `DepthParts.bevel` baru (false = tanpa facet bevel mesin lama) + `DepthPartsOrnament`: ornamen Cosmic Orange SEMENTARA dipertahankan di atas permukaan relief (nasib ornamen/butiran/alur ukir = keputusan user sebelum Fase 6). Cabang `depth == null` tak berubah.
+- **`SpaceBackdropTest.kt`**: penjaga "bayangan di Box luar layer" -> "lempeng relief (`reliefRaised`) di Box luar layer" (kontrak yang sama, penggambarnya berganti).
+- **Ukur latar vs tangga relief (lightness HSL, timbul = 15,5 %)**: Neumorphism 11,2 % (+4,3), Old Money 7,6-10,4 % (+5,1..+7,9), Serene 7,5-13,1 % (+2,4..+8,0), Cosmic Orange 2,7-7,3 % (+8,2..+12,8), Midnight Glass 2,7-14,5 % (+1,0..+12,8), Aurora Glass 2,7-19,2 % (-3,7..+12,8), Studio Equalizer 9,6-18,6 % (-3,1..+5,9). Bagian ATAS layar Aurora/Studio EQ/Midnight Glass selisihnya < 4 %: tepi kartu di sana dibaca dari bibir terang + dinding ekstrusi gelap, bukan dari selisih permukaan. Butuh screenshot HP sebelum menyetel.
+- **Validasi**: sintaks kotlinc PASS (0 galat parse; paren -3 sudah ada sejak v366). Kompilasi/lint/detekt/tes/uji HP NOT VERIFIED (tanpa Gradle di sandbox).
+
 ## Batch 367: pembaruan otomatis senyap (Shizuku) — unduh sendiri, pasang saat UI tertutup, tanpa konfirmasi
 
 Atas permintaan user (fase 2 relief DITUNDA; fokus silent update otomatis pasca instalasi paket, tanpa konfirmasi lagi). Rilis baru yang terdeteksi kini diunduh dan dipasang sendiri bila Shizuku hidup dan Boomly sudah diberi izin Shizuku; selain itu perilaku lama (banner + tombol) tidak berubah. 2 berkas kode.

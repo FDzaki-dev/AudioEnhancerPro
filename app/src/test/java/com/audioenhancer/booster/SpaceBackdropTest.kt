@@ -168,7 +168,7 @@ class SpaceBackdropTest {
             val fn = bodyOf(src, marker)
             assertTrue("$marker: layer hanya bila ada ornamen", fn.contains("if (depth.ornament != null) remember(shape) { depthPlateLayer(shape) } else null"))
             assertTrue("$marker: tema lain tetap clip(shape)", fn.contains("Modifier.graphicsLayer(plateLayer) else Modifier.clip(shape)"))
-            assertTrue("$marker: bayangan di Box luar layer", fn.indexOf("depthCastShadow") in 0 until fn.indexOf("Modifier.graphicsLayer(plateLayer)"))
+            assertTrue("$marker: lempeng relief (ekstrusi) di Box luar layer", fn.indexOf("reliefRaised") in 0 until fn.indexOf("Modifier.graphicsLayer(plateLayer)"))
         }
     }
 

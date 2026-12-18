@@ -2068,10 +2068,13 @@ fun AudioEnhancerTheme(
         AppThemeStyle.SPACE -> SpaceTypography
         else -> AppTypography
     }
+    // Batch 368 (Fase 2 relief): token mesin relief per tema disuntik di samping `LocalSkeuTokens` (kartu/soket sudah memakainya).
+    val reliefTokens = rememberReliefTokens(themeStyle)
     CompositionLocalProvider(
         LocalIsDarkTheme provides true,
         LocalAppThemeStyle provides themeStyle,
-        LocalSkeuTokens provides skeuTokens
+        LocalSkeuTokens provides skeuTokens,
+        LocalReliefTokens provides reliefTokens
     ) {
         MaterialTheme(
             colorScheme = colors,

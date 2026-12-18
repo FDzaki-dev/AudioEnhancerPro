@@ -386,9 +386,19 @@ private val DepthKeyShadow = DepthShadowSpec(
 /** Bagian dekorasi pelat yang digambar: [face] permukaan ter-bake, [grain] butiran, [frame] alur
  *  ukir; [front] = digambar DI ATAS konten (overlay dialog), bukan di belakang. [ornament] (Batch 348) = ornamen
  *  kartu `DepthStyle.ornament`; hanya pelat kartu (kunci/tab dan dialog tidak). */
-private class DepthParts(val face: Boolean, val grain: Boolean, val frame: Boolean, val front: Boolean, val ornament: Boolean = false)
+private class DepthParts(
+    val face: Boolean,
+    val grain: Boolean,
+    val frame: Boolean,
+    val front: Boolean,
+    val ornament: Boolean = false,
+    // Batch 368: false = tanpa bevel facet mesin lama (kartu yang sudah memakai mesin relief tidak boleh mencampur dua mesin).
+    val bevel: Boolean = true
+)
 
 private val DepthPartsPlate = DepthParts(face = true, grain = true, frame = true, front = false, ornament = true)
+/** Batch 368 (Fase 2 relief): kartu memakai permukaan + bibir + ekstrusi mesin relief; dari mesin lama HANYA ornamen tema berornamen yang tinggal (keputusan nasib ornamen = Fase 6). */
+private val DepthPartsOrnament = DepthParts(face = false, grain = false, frame = false, front = false, ornament = true, bevel = false)
 private val DepthPartsKey = DepthParts(face = false, grain = false, frame = false, front = false)
 private val DepthPartsDialog = DepthParts(face = false, grain = true, frame = true, front = true)
 
@@ -1275,12 +1285,13 @@ private fun Modifier.depthPlateSurface(
         } else {
             null
         }
+    val bevelOn = parts.bevel && w >= 4f && h >= 4f
     val facets = ArrayList<Pair<Path, Color>>(if (round) 4 + 4 * DepthCornerSteps else 8)
-    if (w >= 4f && h >= 4f && round && cornerPx != null) {
+    if (bevelOn && round && cornerPx != null) {
         depthCornerFacets(facets, w, h, cornerPx, b, lit, style)
-    } else if (w >= 4f && h >= 4f && round) {
+    } else if (bevelOn && round) {
         depthRoundFacets(facets, w, h, c, b, lit, style)
-    } else if (w >= 4f && h >= 4f) {
+    } else if (bevelOn) {
         // Segi-8 luar (O) & dalam (I, inset b). Facet i = O[i] -> O[i+1] -> I[i+1] -> I[i].
         val ox = floatArrayOf(c, w - c, w, w, w - c, c, 0f, 0f)
         val oy = floatArrayOf(0f, 0f, c, h - c, h, h, h - c, c)
@@ -2207,21 +2218,21 @@ internal fun skeuFieldColors(): TextFieldColors {
     }
 }
 
-/** Soket cekung (kotak ikon Old Money): lantai gelap + bayangan dalam + bibir luar; [content]
- *  duduk DI ATAS lantai & bayangan. */
+/** Soket cekung (kotak ikon tema berkedalaman): sumur mesin relief (lantai + bibir + bayangan dalam padat, tanpa blur); [content] duduk DI ATAS lantai.
+ *  Batch 368 (Fase 2): menggantikan `DepthSocket` mesin lama. */
 @Composable
-private fun DepthSocket(
+private fun ReliefSocket(
     modifier: Modifier,
     shape: Shape,
-    style: DepthStyle,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Box(modifier = Modifier.depthWellLip(shape, style)) {
-        Box(Modifier.matchParentSize().clip(shape).background(style.wellFloor))
-        Box(Modifier.matchParentSize().depthWellInner(shape, style))
+    Box(modifier = Modifier.reliefRecessed(LocalReliefTokens.current, shape)) {
         Column(modifier = modifier, content = content)
     }
 }
+
+/** Batch 368: kekuatan tint status di atas permukaan timbul relief (kartu banner). */
+private const val RELIEF_TINT_ALPHA = 0.16f
 
 /** Batch 352 (keluhan user: "Beban render masih sangat besar sehingga memicu stuttering"; log B333 = GPU-bound): pelat kartu tema berornamen
  *  (Cosmic Orange) memuat ±50 operasi gambar (permukaan, butiran, ornamen, alur ukir, 20 facet bevel) PLUS seluruh isi kartu; GPU menjalankan semuanya
@@ -2274,13 +2285,15 @@ internal fun SkeuCard(
         // Batch 352: tema berornamen = pelat di-cache sebagai satu tekstur GPU (lihat [depthPlateLayer]); tema lain tak berubah.
         val plateLayer = if (depth.ornament != null) remember(shape) { depthPlateLayer(shape) } else null
         if (radius != tokens.cardRadius) {
-            DepthSocket(modifier, shape, depth, content)
+            ReliefSocket(modifier, shape, content)
         } else {
-            Box(modifier = Modifier.depthCastShadow(shape, depth, DepthPlateShadow, slice = true)) {
+            // Batch 368 (Fase 2 relief): pelat = lempeng timbul mesin relief (ekstrusi padat 5 dp DI LUAR kanan-bawah, tidak di-clip);
+            // klip/layer hanya membungkus ISI (ornamen tema berornamen tetap di atas permukaan relief).
+            Box(modifier = Modifier.reliefRaised(LocalReliefTokens.current, shape)) {
                 Column(
                     modifier = modifier
                         .then(if (plateLayer != null) Modifier.graphicsLayer(plateLayer) else Modifier.clip(shape))
-                        .depthPlateSurface(depth, tokens.cardRadius, corners = leaf),
+                        .then(if (depth.ornament != null) Modifier.depthPlateSurface(depth, tokens.cardRadius, DepthPartsOrnament, corners = leaf) else Modifier),
                     content = content
                 )
             }
@@ -2336,11 +2349,13 @@ internal fun SkeuTintedCard(
     if (depth != null) {
         // Batch 352: sama seperti [SkeuCard] — tema berornamen = pelat di-cache sebagai satu tekstur GPU.
         val plateLayer = if (depth.ornament != null) remember(shape) { depthPlateLayer(shape) } else null
-        Box(modifier = Modifier.depthCastShadow(shape, depth, DepthPlateShadow, slice = true)) {
+        // Batch 368 (Fase 2 relief): lempeng timbul mesin relief + lapisan tint status (alpha rendah, tangga luminansi tetap terbaca).
+        Box(modifier = Modifier.reliefRaised(LocalReliefTokens.current, shape)) {
             Column(
                 modifier = modifier
                     .then(if (plateLayer != null) Modifier.graphicsLayer(plateLayer) else Modifier.clip(shape))
-                    .depthPlateSurface(depth, tokens.cardRadius, DepthPartsPlate, tint, corners = leaf),
+                    .background(tint.copy(alpha = RELIEF_TINT_ALPHA))
+                    .then(if (depth.ornament != null) Modifier.depthPlateSurface(depth, tokens.cardRadius, DepthPartsOrnament, tint, corners = leaf) else Modifier),
                 content = content
             )
         }
