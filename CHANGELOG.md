@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 367: pembaruan otomatis senyap (Shizuku) — unduh sendiri, pasang saat UI tertutup, tanpa konfirmasi
+
+Atas permintaan user (fase 2 relief DITUNDA; fokus silent update otomatis pasca instalasi paket, tanpa konfirmasi lagi). Rilis baru yang terdeteksi kini diunduh dan dipasang sendiri bila Shizuku hidup dan Boomly sudah diberi izin Shizuku; selain itu perilaku lama (banner + tombol) tidak berubah. 2 berkas kode.
+
+- **`ShizukuInstaller.kt`**: `SilentUpdatePolicy` baru (murni: `shouldStart` = hanya rilis lebih baru dari percobaan terakhir, `mayInstallNow` = hanya saat UI tak terlihat). `install(..., promptForPermission)` (bawaan true = perilaku B344); `false` = izin belum ada langsung `DENIED` tanpa dialog. `readyWithoutPrompt()` = server hidup + izin sudah diberikan.
+- **`BoosterViewModel.kt`**: `recordUpdateCheck` memanggil `startSilentUpdate` saat hasil `Available` (cek otomatis maupun manual). Alur: cek `readyWithoutPrompt` di IO -> unduh (progres tampil di banner, gagal = diam + log) -> tunggu `uiActive == false` -> `pm install -r` lewat Shizuku. TANPA dialog izin, TANPA installer sistem, TANPA snackbar gagal. Tiap rilis dicoba sekali per proses (`silentTriedRun`, companion) agar gagal tak mengunduh ulang tiap cek. Ketukan manual (`downloadAndInstallUpdate`/`reinstallDownloadedUpdate`) membatalkan job yang masih menunggu; diabaikan selagi pemasangan senyap berjalan. Setelah terpasang, `BootReceiver` (MY_PACKAGE_REPLACED, B344) menghidupkan service lagi bila user terakhir memilih menyala.
+- **Tes**: tes B344 `ShizukuInstallerTest` (teks sumber) tidak diubah dan tetap berlaku (`installUpdateApk` + cadangan installer sistem utuh). Tes `SilentUpdatePolicy` BELUM ditulis (batas 2 berkas kode).
+- **Validasi**: sintaks kotlinc PASS (0 galat parse; galat resolusi Android/coroutines wajar di sandbox), kurung seimbang. Kompilasi/lint/detekt/tes/uji HP NOT VERIFIED (tanpa Gradle di sandbox).
+
 ## Batch 366: Modular 3D Relief Engine — Fase 1/6 (mesin baru berdiri sendiri)
 
 Atas permintaan user (adopsi penuh `Modular_3D_Relief_Engine_Spec.txt`, dipecah per fase pergiliran, menggantikan mesin kedalaman bersama lama). Fase ini hanya menanam mesin baru; belum ada komponen yang memakainya, jadi tampilan aplikasi tidak berubah. 2 berkas kode.

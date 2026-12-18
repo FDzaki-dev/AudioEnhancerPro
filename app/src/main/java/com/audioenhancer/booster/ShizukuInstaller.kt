@@ -68,6 +68,22 @@ internal object SilentInstallPolicy {
 }
 
 /**
+ * Batch 367 (request user: "silent update otomatis pasca instalasi paket, tanpa konfirmasi"): aturan murni pembaruan otomatis senyap
+ * (JVM murni). Unduh begitu rilis baru terdeteksi; pasang HANYA saat UI tak terlihat (app tak tertutup tiba-tiba di depan user) dan
+ * HANYA lewat Shizuku yang sudah diberi izin (tanpa dialog izin, tanpa installer sistem). Tiap rilis dicoba SEKALI per proses.
+ */
+internal object SilentUpdatePolicy {
+    /** Tag logcat (ikut Ekspor Log Debug). */
+    const val LOG_TAG = "SilentUpdate"
+
+    /** Mulai hanya untuk rilis yang lebih baru dari percobaan terakhir (0 = belum pernah): gagal tak berulang tiap cek 30 dtk. */
+    fun shouldStart(runNumber: Int, lastTriedRun: Int): Boolean = runNumber > lastTriedRun
+
+    /** Pasang hanya selagi UI tak terlihat: proses app dimatikan sistem saat `pm install -r`. */
+    fun mayInstallNow(uiVisible: Boolean): Boolean = !uiVisible
+}
+
+/**
  * Memasang APK update Boomly lewat Shizuku tanpa dialog pemasangan sistem: minta izin Shizuku (bila perlu) -> ikat UserService yang SAMA
  * dengan tombol izin DUMP ([ShizukuGrantService]) -> kirim APK sebagai ParcelFileDescriptor + ukuran (`CODE_INSTALL`) -> baca keluaran
  * `pm install`. Byte APK tak pernah dimuat ke memori aplikasi maupun proses shell (alirkan berkas -> stdin `pm` lewat buffer Okio).
@@ -82,7 +98,8 @@ internal object ShizukuInstaller {
 
     private class Connected(val binder: IBinder, val connection: ServiceConnection)
 
-    suspend fun install(context: Context, apk: File): SilentInstallResult = withContext(Dispatchers.IO) {
+    /** `promptForPermission = false` (jalur otomatis): izin Shizuku yang belum diberikan = [SilentInstallResult.DENIED] tanpa memunculkan dialog. */
+    suspend fun install(context: Context, apk: File, promptForPermission: Boolean = true): SilentInstallResult = withContext(Dispatchers.IO) {
         val app = context.applicationContext
         val size = apk.length()
         if (SilentInstallPolicy.installCommand(size) == null || !isOwnPackageArchive(app, apk)) {
@@ -93,7 +110,7 @@ internal object ShizukuInstaller {
             Log.i(TAG, "Shizuku dilewati: server Shizuku tidak berjalan, memakai installer sistem")
             return@withContext SilentInstallResult.UNAVAILABLE
         }
-        if (!ensurePermission()) {
+        if (!ensurePermission(promptForPermission)) {
             Log.i(TAG, "Shizuku dilewati: izin Shizuku untuk Boomly tidak diberikan")
             return@withContext SilentInstallResult.DENIED
         }
@@ -118,6 +135,9 @@ internal object ShizukuInstaller {
         }
     }
 
+    /** Batch 367: true bila server Shizuku hidup DAN izin untuk Boomly sudah ada (tanpa dialog apa pun). Panggil dari thread IO (IPC binder). */
+    fun readyWithoutPrompt(): Boolean = shizukuAlive() && shizukuPermissionGranted()
+
     private fun shizukuAlive(): Boolean = try {
         Shizuku.pingBinder()
     } catch (e: Exception) {
@@ -140,9 +160,9 @@ internal object ShizukuInstaller {
     }
 
     /** true bila izin Shizuku sudah ada atau baru diberikan lewat dialog; "Tolak dan jangan tanya lagi" = false tanpa memunculkan dialog. */
-    private suspend fun ensurePermission(): Boolean {
+    private suspend fun ensurePermission(allowPrompt: Boolean): Boolean {
         if (shizukuPermissionGranted()) return true
-        if (permissionBlocked()) return false
+        if (!allowPrompt || permissionBlocked()) return false
         return withTimeoutOrNull(SilentInstallPolicy.PERMISSION_TIMEOUT_MS) { requestPermission() } ?: false
     }
 

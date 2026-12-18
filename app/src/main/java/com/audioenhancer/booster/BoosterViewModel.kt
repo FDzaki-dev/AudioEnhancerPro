@@ -21,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
@@ -251,6 +252,11 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
     private var lastUpdateCheckFailed = false
     private var updateBackoffUntilMs = 0L // Batch 301: cek otomatis ditahan sampai jam monoton ini (rate-limit GitHub)
 
+    // Batch 367: bookkeeping pembaruan otomatis senyap (kebijakan: `SilentUpdatePolicy`). WAJIB dideklarasi SEBELUM `init`
+    // (cek update pertama bisa selesai dan memanggil `startSilentUpdate` dari coroutine Main.immediate).
+    private var silentUpdateJob: Job? = null
+    private var silentInstalling = false
+
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             service = (binder as AudioEnhancerService.LocalBinder).getService()
@@ -358,6 +364,7 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
         val now = SystemClock.elapsedRealtime()
         val failed = result is UpdateManager.CheckResult.Failed || result is UpdateManager.CheckResult.RateLimited
         if (!failed) adoptUpdateResult((result as? UpdateManager.CheckResult.Available)?.info)
+        if (result is UpdateManager.CheckResult.Available) startSilentUpdate(result.info)
         if (result is UpdateManager.CheckResult.RateLimited) updateBackoffUntilMs = now + result.waitMs
         lastUpdateCheckFailed = failed
         lastUpdateCheckAtMs = now
@@ -552,7 +559,8 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
      *  dipicu eksplisit oleh tap user, jadi kegagalannya WAJIB kelihatan). */
     fun downloadAndInstallUpdate() {
         val info = updateInfo ?: return
-        if (updateDownloadProgress != null) return // sudah jalan, jangan dobel
+        if (updateDownloadProgress != null || silentInstalling) return // sudah jalan, jangan dobel
+        silentUpdateJob?.cancel() // Batch 367: ketukan user menang atas pembaruan senyap yang masih menunggu UI tertutup
         viewModelScope.launch {
             updateDownloadFailed = false
             updateDownloadProgress = 0f
@@ -578,6 +586,8 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
      *  sudah ada di cache. */
     fun reinstallDownloadedUpdate() {
         val file = downloadedApkFile ?: return
+        if (silentInstalling) return
+        silentUpdateJob?.cancel()
         viewModelScope.launch { installUpdateApk(file) }
     }
 
@@ -592,6 +602,53 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
 
     fun dismissUpdateDownloadFailed() {
         updateDownloadFailed = false
+    }
+
+    /** Batch 367 (request user: "silent update otomatis pasca instalasi paket, tanpa konfirmasi lagi"): rilis baru terdeteksi (cek otomatis
+     *  maupun manual) -> bila Shizuku hidup DAN sudah diberi izin, APK diunduh sendiri, lalu dipasang `pm install -r` begitu UI tak terlihat
+     *  (proses app dimatikan sistem saat pemasangan; `BootReceiver` MY_PACKAGE_REPLACED menghidupkan service lagi). TANPA dialog izin,
+     *  TANPA installer sistem, TANPA snackbar gagal: gagal = diam + log (tag `SilentUpdate`), banner/tombol manual tetap tersedia.
+     *  Tiap rilis dicoba SEKALI per proses (`silentTriedRun`), jadi pemasangan yang terus gagal tak mengunduh ulang tiap cek. */
+    private fun startSilentUpdate(info: UpdateManager.UpdateInfo) {
+        if (silentInstalling || silentUpdateJob?.isActive == true || updateDownloadProgress != null) return
+        if (!SilentUpdatePolicy.shouldStart(info.runNumber, silentTriedRun)) return
+        silentUpdateJob = viewModelScope.launch {
+            if (!withContext(Dispatchers.IO) { ShizukuInstaller.readyWithoutPrompt() }) {
+                android.util.Log.i(SilentUpdatePolicy.LOG_TAG, "run ${info.runNumber}: Shizuku tak siap (mati/belum diberi izin), pembaruan senyap dilewati")
+                return@launch
+            }
+            silentTriedRun = info.runNumber
+            val file = downloadSilently(info) ?: return@launch
+            if (updateInfo?.runNumber == info.runNumber) downloadedApkFile = file
+            android.util.Log.i(SilentUpdatePolicy.LOG_TAG, "run ${info.runNumber}: terunduh, menunggu UI tertutup untuk memasang")
+            uiActive.first { SilentUpdatePolicy.mayInstallNow(it) }
+            installSilently(info, file)
+        }
+    }
+
+    /** Unduh tanpa memunculkan galat ke user (beda dari `downloadAndInstallUpdate`); progres tetap tampil di banner. null = gagal (dicatat). */
+    private suspend fun downloadSilently(info: UpdateManager.UpdateInfo): File? {
+        updateDownloadProgress = 0f
+        return try {
+            UpdateManager.downloadApk(getApplication(), info) { progress -> updateDownloadProgress = progress }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w(SilentUpdatePolicy.LOG_TAG, "run ${info.runNumber}: unduhan senyap gagal", e)
+            null
+        } finally {
+            updateDownloadProgress = null
+        }
+    }
+
+    private suspend fun installSilently(info: UpdateManager.UpdateInfo, file: File) {
+        silentInstalling = true
+        try {
+            val result = ShizukuInstaller.install(getApplication(), file, promptForPermission = false)
+            android.util.Log.i(SilentUpdatePolicy.LOG_TAG, "run ${info.runNumber}: pemasangan senyap = $result")
+        } finally {
+            silentInstalling = false
+        }
     }
 
     /** Tombol "Cek Update Sekarang" di SettingsScreen (Batch 73). Guard dobel-tap:
@@ -640,5 +697,11 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
         bound = false
         service = null
         super.onCleared()
+    }
+
+    private companion object {
+        /** Batch 367: rilis terakhir yang sudah dicoba dipasang senyap; milik PROSES (bertahan walau ViewModel dibuat ulang). */
+        @Volatile
+        var silentTriedRun = 0
     }
 }
