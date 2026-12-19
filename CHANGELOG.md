@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 384: CI — warning Node 20 hilang, lini masa diciutkan
+
+Permintaan user: "Warning masih ada dan rekap lini masa nya kepanjangan. Ciutkan!!". Laporan run 179: kode bersih (semua alat LULUS); 5 warning tersisa hanya anotasi GitHub "Node.js 20 is deprecated" di job `analisis`. Hanya workflow + skrip; kode aplikasi tidak berubah. NOT VERIFIED: belum ada run CI.
+
+- **`android-artifact.yml`, `build.yml`**: `actions/cache`, `cache/restore`, `cache/save` `@v4` -> `@v5` (runtime Node 24; input sama). Action lain sudah Node 24.
+- **`ci-timeline.sh`**: tabel per langkah (puluhan baris) diganti 1 baris per job: total detik + 3 langkah terlama, langkah dilewati tak dihitung; batas keluaran 8000 -> 2500 byte. Tetap non-blocking.
+
 ## Batch 383: beresin temuan CI run 178 — 4 error lint API 26, 1 SpotBugs, 3 warning lint
 
 Permintaan user: "beresin temuan warning & spotbugs". Sumber: laporan CI run 178 (commit cc237e0). Dikerjakan dalam satu batch (4 berkas) karena user meminta seluruh temuan dibereskan sekaligus. NOT VERIFIED: kompilasi/CI/HP.

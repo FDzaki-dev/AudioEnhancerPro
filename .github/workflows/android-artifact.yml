@@ -97,7 +97,7 @@ jobs:
 
       - name: Pulihkan cache Gradle
         id: gradle_cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: |
             ~/.gradle/caches
@@ -121,7 +121,7 @@ jobs:
       # Robolectric android-all HANYA dibutuhkan bagian `test` (ArchUnit = JUnit polos).
       - name: Cache Robolectric android-all
         if: matrix.part == 'test'
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.robolectric-android-all
           key: robolectric-android-all-${{ env.ROBO_ANDROID_ALL }}
@@ -150,7 +150,7 @@ jobs:
       - name: Simpan cache Gradle (unggah)
         if: always() && !cancelled() && steps.gradle_cache.outcome == 'success' && steps.gradle_cache.outputs.cache-hit != 'true' && steps.bootstrap.outcome != 'skipped'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: |
             ~/.gradle/caches
