@@ -87,13 +87,43 @@ class SpaceBackdropTest {
     }
 
     @Test
-    fun `only cosmic orange enables the card ornament`() {
+    fun `only cosmic orange and aurora borealis enable the card ornament`() {
         val theme = code(themeSource)
         val assignments = Regex("""\bornament\s*=\s*""").findAll(theme).count()
-        assertEquals("hanya SpaceDepth yang mengaktifkan ornamen", 1, assignments)
+        assertEquals("hanya SpaceDepth dan BorealDepth yang mengaktifkan ornamen", 2, assignments)
         val spaceDepth = theme.substringAfter("val SpaceDepth = DepthStyle(").substringBefore("\n)\n")
         assertTrue(spaceDepth.contains("ornament = SpaceCardOrnament"))
         assertTrue("SpaceCardOrnament wajib di atas SpaceDepth", theme.indexOf("val SpaceCardOrnament") in 0 until theme.indexOf("val SpaceDepth = DepthStyle("))
+        // B393: Aurora Borealis memakai ornamen HUD (bukan orbit Space); Space tetap jenis bawaan (orbit).
+        val borealDepth = theme.substringAfter("val BorealDepth = DepthStyle(").substringBefore("\n)\n")
+        assertTrue(borealDepth.contains("ornament = BorealCardOrnament"))
+        assertTrue("BorealCardOrnament wajib di atas BorealDepth", theme.indexOf("val BorealCardOrnament") in 0 until theme.indexOf("val BorealDepth = DepthStyle("))
+        val borealSpec = theme.substringAfter("val BorealCardOrnament = DepthOrnament(").substringBefore("\n)\n")
+        assertTrue(borealSpec.contains("kind = DepthOrnamentKind.HUD"))
+        assertFalse("Space tetap orbit", theme.substringAfter("val SpaceCardOrnament = DepthOrnament(").substringBefore("\n)\n").contains("kind ="))
+    }
+
+    @Test
+    fun `hud ornament is baked with the plate as three static draw calls`() {
+        val src = code(componentsSource)
+        val draw = bodyOf(src, "private fun DrawScope.drawHudOrnament(")
+        val calls = Regex("""\bdraw(Arc|Path|Circle|Line|Rect|Image|Oval|Points)\(""").findAll(draw).count()
+        assertEquals("panggilan gambar ornamen HUD", 3, calls)
+        val region = bodyOf(src, "private fun buildHudOrnament(") + draw
+        listOf("InfiniteTransition", "withFrameNanos", "animate", "BlurMaskFilter", "graphicsLayer", "saveLayer", "for (", "while (").forEach {
+            assertFalse("ornamen HUD tidak boleh memuat $it", region.contains(it))
+        }
+        assertTrue("pelat kecil dilewati", region.contains("if (w < 150f * d || h < 64f * d) return null"))
+        // Jenis menentukan jalur: orbit hanya untuk ORBIT, HUD hanya untuk HUD; HUD ikut dipanggang bersama pelat.
+        assertTrue(src.contains("ornamentSpec.kind == DepthOrnamentKind.ORBIT"))
+        assertTrue(src.contains("ornamentSpec.kind == DepthOrnamentKind.HUD"))
+        assertTrue(src.contains("val worthBaking = ornament != null || hud != null"))
+        val ops = src.substringAfter("val ops: DrawScope.() -> Unit = {").substringBefore("if (parts.front) {")
+        assertTrue(ops.indexOf("drawCardOrnament(ornament)") in 0 until ops.indexOf("drawHudOrnament(hud)"))
+        assertTrue(ops.indexOf("drawHudOrnament(hud)") in 0 until ops.indexOf("drawPath(framePath"))
+        // Knob daya tanpa orbit pada HUD; divider label seksi berornamen.
+        assertTrue(src.contains("if (spec.kind != DepthOrnamentKind.ORBIT) this else drawWithCache"))
+        assertTrue(bodyOf(src, "private fun SectionFlourish(").contains("DepthOrnamentKind.HUD"))
     }
 
     @Test

@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 393: tema Aurora Borealis Fase 3 — ornamen HUD kartu (siku, strip atas, silang, divider)
+
+CI run 188 untuk B392 bersih (semua alat 0, tes 413/413). Fase 3 menambah ornamen kartu spesifikasi bagian C + D, statis dan dipanggang bersama pelat.
+
+- **`Theme.kt`**: `DepthOrnament` +`kind` (`DepthOrnamentKind.ORBIT` bawaan, jadi Cosmic Orange tidak berubah) +`rail`; `BorealCardOrnament` (jenis HUD) dipasang di `BorealDepth.ornament`.
+- **`SkeuomorphicComponents.kt`**: `buildHudOrnament`/`drawHudOrnament` = 3 panggilan gambar per kartu — strip atas 3 dp gradien `active-1 -> active-2 -> active-3`, siku 10 dp kiri-atas + kanan-bawah `active-2`, silang mikro kanan-atas. Ikut dipanggang ke bitmap pelat. Divider label seksi (`SectionFlourish`) varian HUD: garis `#2D3B55` memudar dengan titik pusat `active-1`. Knob daya tanpa orbit pada HUD.
+- **Efek samping**: kartu Aurora kini memakai layer luring `plateLayer` (syarat `depth.ornament != null`, sama dengan Space).
+- **Tes**: `SpaceBackdropTest` — ornamen aktif di dua tema (Space dan Aurora) dan +1 tes (3 panggilan gambar, tanpa animasi/loop/blur, urutan lapis, jalur per jenis).
+- **Belum**: glyph teks (F4, perlu cek font HP), siklus warna (F5, butuh keputusan). NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 392: tes latar datar disesuaikan dengan Aurora Borealis (CI run 187 kembali hijau)
 
 CI run 187 (B391) bersih di semua alat (ArchUnit 12/0, SpotBugs 0, detekt 0, typed 0, lint 0, kompilator 0) dengan satu tes gagal dari 413. Kode app tidak berubah.

@@ -815,8 +815,16 @@ data class DepthOrnament(
     val limb: Color,
     val limbAlpha: Float,
     val star: Color,
-    val starAlpha: Float
+    val starAlpha: Float,
+    // Batch 393 (Aurora Borealis Fase 3): jenis ornamen. ORBIT (default) = Cosmic Orange B348-B351, TIDAK berubah. HUD = siku instrumen +
+    // strip atas + tanda silang + divider titik pusat; pada HUD `ring` = active-1 (strip kiri, silang, titik divider), `limb` = active-2
+    // (strip tengah, siku sudut), `star` = active-3 (strip kanan), `ringAlpha` = alpha strip/titik, `limbAlpha` = alpha siku; `rail` = warna garis divider.
+    val kind: DepthOrnamentKind = DepthOrnamentKind.ORBIT,
+    val rail: Color = Color.Transparent
 )
+
+/** Batch 393: jenis ornamen pelat kartu. ORBIT = cincin orbit + satelit + rasi (Cosmic Orange); HUD = siku instrumen + strip atas (Aurora Borealis). */
+enum class DepthOrnamentKind { ORBIT, HUD }
 
 // Batch 187 (request user "terapkan konfigurasi ini ke semua theme yang masih flat"): profil
 // kedalaman fisik untuk 5 tema lain. Mesin & aturan SAMA dgn Old Money (permukaan pelat LEBIH
@@ -1084,6 +1092,20 @@ val BorealKnobShape: Shape = RoundedCornerShape(6.dp)
 val BorealChipShape: Shape = RoundedCornerShape(8.dp)
 val BorealTrackShape: Shape = RoundedCornerShape(3.dp)
 
+/** Batch 393 (Aurora Borealis Fase 3, spesifikasi bagian C + D): ornamen HUD kartu — siku sudut 10 dp kiri-atas + kanan-bawah `active-2` (sian),
+ *  strip atas gradien `active-1 -> active-2 -> active-3`, tanda silang mikro di header, divider `#2D3B55` dgn titik pusat `active-1`.
+ *  Statis, dipanggang sekali bersama pelat. WAJIB di atas `BorealDepth` (inisialisasi top-level berurutan). */
+val BorealCardOrnament = DepthOrnament(
+    ring = BorealAccent,
+    ringAlpha = 0.90f,
+    limb = BorealSecondary,
+    limbAlpha = 0.85f,
+    star = BorealTertiary,
+    starAlpha = 0.90f,
+    kind = DepthOrnamentKind.HUD,
+    rail = BorealBorderDefault
+)
+
 /** Batch 390: profil kedalaman Aurora Borealis — mesin SAMA dgn tema lain (lihat [DepthStyle]). Sorot = putih kebiruan (`text-primary` alpha rendah),
  *  bayangan = biru-hitam spesifikasi (rgba 4,7,15), lantai sumur = `bg-well`. Tanpa ornamen/alur ukir di Fase 1. */
 val BorealDepth = DepthStyle(
@@ -1109,7 +1131,8 @@ val BorealDepth = DepthStyle(
     tintedCardCorners = BorealCardCorners,
     knobShape = BorealKnobShape,
     chipShape = BorealChipShape,
-    trackShape = BorealTrackShape
+    trackShape = BorealTrackShape,
+    ornament = BorealCardOrnament // Batch 393: ornamen HUD (siku + strip + silang + divider); bukan orbit Space
 )
 
 /** Batch 324: satu bintang latar Space (posisi 0..1 relatif layar, radius dp, alpha, bara/krem, berkilau silang). */

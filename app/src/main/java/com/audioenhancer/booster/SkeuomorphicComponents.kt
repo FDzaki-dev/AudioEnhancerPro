@@ -943,9 +943,77 @@ private fun DrawScope.drawCardOrnament(o: CardOrnament) {
     drawPath(o.stars, spec.star.copy(alpha = spec.starAlpha))
 }
 
+/** Batch 393 (Aurora Borealis Fase 3): geometri ornamen HUD kartu hasil [buildHudOrnament]. Brush dan path dibuat SEKALI di cache gambar. */
+private class HudOrnament(
+    val strip: Brush,
+    val stripOffset: Offset,
+    val stripSize: Size,
+    val brackets: Path,
+    val bracketColor: Color,
+    val bracketStyle: Stroke,
+    val cross: Path,
+    val crossColor: Color,
+    val crossStyle: Stroke
+)
+
+/** Batch 393: susun ornamen HUD pelat [w] x [h] px ([d] = px per dp): strip atas 3 dp gradien 3 warna (diinset 10 dp supaya pojok membulat bersih),
+ *  siku sudut 10 dp (goresan 2 dp, jarak 5 dp dari tepi) di kiri-atas + kanan-bawah, tanda silang mikro di kanan-atas (header). Pelat kecil
+ *  (snackbar, baris pendek) = null, sama dgn ornamen orbit. */
+private fun buildHudOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float): HudOrnament? {
+    if (w < 150f * d || h < 64f * d) return null
+    val inset = 10f * d
+    val edge = 5f * d
+    val arm = 10f * d
+    val strip = Brush.horizontalGradient(
+        colors = listOf(
+            spec.ring.copy(alpha = spec.ringAlpha),
+            spec.limb.copy(alpha = spec.ringAlpha),
+            spec.star.copy(alpha = spec.ringAlpha)
+        ),
+        startX = inset,
+        endX = w - inset
+    )
+    val brackets = Path().apply {
+        moveTo(edge, edge + arm)
+        lineTo(edge, edge)
+        lineTo(edge + arm, edge)
+        moveTo(w - edge, h - edge - arm)
+        lineTo(w - edge, h - edge)
+        lineTo(w - edge - arm, h - edge)
+    }
+    val cx = w - 16f * d
+    val cy = 16f * d
+    val half = 3.5f * d
+    val cross = Path().apply {
+        moveTo(cx - half, cy)
+        lineTo(cx + half, cy)
+        moveTo(cx, cy - half)
+        lineTo(cx, cy + half)
+    }
+    return HudOrnament(
+        strip = strip,
+        stripOffset = Offset(inset, 0f),
+        stripSize = Size(w - 2f * inset, 3f * d),
+        brackets = brackets,
+        bracketColor = spec.limb.copy(alpha = spec.limbAlpha),
+        bracketStyle = Stroke(width = 2f * d),
+        cross = cross,
+        crossColor = spec.ring.copy(alpha = spec.ringAlpha * 0.6f),
+        crossStyle = Stroke(width = 1f * d)
+    )
+}
+
+/** Batch 393: gambar ornamen HUD — 3 panggilan gambar TETAP (strip, siku, silang); tanpa loop, animasi, layer, atau blur. Dipanggil dari
+ *  `depthPlateSurface` tepat sesudah ornamen orbit (tema HUD tidak punya orbit), di belakang konten. */
+private fun DrawScope.drawHudOrnament(o: HudOrnament) {
+    drawRect(brush = o.strip, topLeft = o.stripOffset, size = o.stripSize)
+    drawPath(o.brackets, o.bracketColor, style = o.bracketStyle)
+    drawPath(o.cross, o.crossColor, style = o.crossStyle)
+}
+
 /** Batch 349: orbit tipis di dalam knob daya — cincin, 4 titik penanda, satu satelit berhalo; hanya dipakai bila `DepthStyle.ornament` ada.
  *  Geometri dibuat sekali di cache gambar, 4 panggilan gambar, tanpa animasi. */
-private fun Modifier.depthKnobOrbit(spec: DepthOrnament): Modifier = drawWithCache {
+private fun Modifier.depthKnobOrbit(spec: DepthOrnament): Modifier = if (spec.kind != DepthOrnamentKind.ORBIT) this else drawWithCache {
     val d = density
     val c = Offset(size.width / 2f, size.height / 2f)
     val r = size.minDimension / 2f - 6f * d
@@ -976,17 +1044,35 @@ private fun SectionFlourish(spec: DepthOrnament, modifier: Modifier = Modifier) 
         modifier.drawWithCache {
             val d = density
             val midY = size.height / 2f
-            val line = Brush.horizontalGradient(
-                colors = listOf(spec.ring.copy(alpha = 0.9f), spec.ring.copy(alpha = 0f)),
-                startX = 0f,
-                endX = size.width
-            )
-            val spark = Path()
-            spark.addSparkle(5f * d, midY, 5f * d, 1.1f * d)
-            val star = spec.star.copy(alpha = spec.starAlpha)
-            onDrawBehind {
-                drawLine(brush = line, start = Offset(12f * d, midY), end = Offset(size.width, midY), strokeWidth = 1f * d)
-                drawPath(spark, star)
+            if (spec.kind == DepthOrnamentKind.HUD) {
+                // Batch 393: divider berornamen Aurora Borealis — garis `rail` memudar ke transparan di kedua ujung, titik pusat `active-1`.
+                val rail = Brush.horizontalGradient(
+                    0f to Color.Transparent,
+                    0.2f to spec.rail,
+                    0.5f to spec.ring,
+                    0.8f to spec.rail,
+                    1f to Color.Transparent,
+                    startX = 0f,
+                    endX = size.width
+                )
+                val dot = spec.ring.copy(alpha = spec.ringAlpha)
+                onDrawBehind {
+                    drawLine(brush = rail, start = Offset(0f, midY), end = Offset(size.width, midY), strokeWidth = 1f * d)
+                    drawCircle(dot, radius = 2f * d, center = Offset(size.width / 2f, midY))
+                }
+            } else {
+                val line = Brush.horizontalGradient(
+                    colors = listOf(spec.ring.copy(alpha = 0.9f), spec.ring.copy(alpha = 0f)),
+                    startX = 0f,
+                    endX = size.width
+                )
+                val spark = Path()
+                spark.addSparkle(5f * d, midY, 5f * d, 1.1f * d)
+                val star = spec.star.copy(alpha = spec.starAlpha)
+                onDrawBehind {
+                    drawLine(brush = line, start = Offset(12f * d, midY), end = Offset(size.width, midY), strokeWidth = 1f * d)
+                    drawPath(spark, star)
+                }
             }
         }
     )
@@ -1076,9 +1162,16 @@ private fun Modifier.depthPlateSurface(
     }
     val ornamentSpec = style.ornament
     val ornament: CardOrnament? =
-        if (parts.ornament && ornamentSpec != null) {
+        if (parts.ornament && ornamentSpec != null && ornamentSpec.kind == DepthOrnamentKind.ORBIT) {
             val mirror = corners != null && corners == style.tintedCardCorners
             buildCardOrnament(ornamentSpec, w, h, density, mirror, cornerPx?.get(if (mirror) 2 else 0) ?: 0f, b)
+        } else {
+            null
+        }
+    // Batch 393 (Aurora Borealis Fase 3): ornamen HUD = jenis lain dari ornamen orbit; dibangun di cache gambar, dipanggang bersama pelat.
+    val hud: HudOrnament? =
+        if (parts.ornament && ornamentSpec != null && ornamentSpec.kind == DepthOrnamentKind.HUD) {
+            buildHudOrnament(ornamentSpec, w, h, density)
         } else {
             null
         }
@@ -1088,6 +1181,7 @@ private fun Modifier.depthPlateSurface(
         if (face != null) drawImage(face, dstSize = IntSize(wi, hi))
         if (parts.grain) drawRect(brush = DepthGrainBrush, alpha = style.grainAlpha)
         if (ornament != null) drawCardOrnament(ornament)
+        if (hud != null) drawHudOrnament(hud)
         if (framePath != null) {
             drawPath(framePath, style.rimShade.copy(alpha = 0.40f), style = Stroke(width = frameStroke))
             translate(left = frameShiftX, top = frameShiftY) {
@@ -1100,7 +1194,7 @@ private fun Modifier.depthPlateSurface(
     // dirender SEKALI ke bitmap seukuran pelat lewat `ops` yang sama (urutan lapis identik), dipakai ulang lintas rekomposisi/tab lewat cache
     // global; per frame hanya 1 `drawImage`. Ukuran nol/terlalu besar = gambar langsung (fallback). Overlay depan (`front`) tak dipanggang.
     // Butiran saja = 1 operasi gambar (kotak ber-shader) -> tak ada yang dihemat dari bitmap; dipanggang hanya bila ada ornamen/alur ukir/facet/permukaan.
-    val worthBaking = ornament != null || framePath != null || facets.isNotEmpty() || face != null
+    val worthBaking = ornament != null || hud != null || framePath != null || facets.isNotEmpty() || face != null
     val bakedWidth = ceil(w).toInt()
     val bakedHeight = ceil(h).toInt()
     val baked: ImageBitmap? =
