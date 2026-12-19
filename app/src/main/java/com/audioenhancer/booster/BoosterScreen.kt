@@ -664,19 +664,37 @@ private fun tabSwipeDelta(totalDragPx: Float, thresholdPx: Float): Int = when {
     else -> 0
 }
 
+/** Batch 377 (anti-jank): level preset yang SAMA PERSIS dengan nilai slider (`clarity.toInt()`), atau -1 bila tak ada. Dipakai sebagai parameter
+ *  `Int` stabil untuk [ClarityPresetRow], sehingga baris chip hanya direkomposisi saat chip terpilih berubah, bukan tiap tick slider. */
+private fun clarityPresetLevelOrNone(clarity: Float): Int {
+    val level = clarity.toInt()
+    return if (level == 0 ||
+        level == ClarityCurve.PRESET_NATURAL ||
+        level == ClarityCurve.PRESET_CRYSTAL ||
+        level == ClarityCurve.PRESET_ULTRA
+    ) level else -1
+}
+
 /** Batch 282: chip cepat di bawah slider Clarity (Mati / Natural / Crystal / Ultra Immersive). Murni pintasan nilai slider
  *  (`ClarityCurve.PRESET_*`): terpilih = nilai slider PERSIS sama dengan tangga itu; geser slider ke nilai lain = tak ada chip terpilih.
  *  Pola tampilan sama dengan pil Preset Cepat (`SkeuPresetPill` + FilterChip untuk tema tanpa kedalaman). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ClarityPresetRow(clarity: Float, onSelect: (Int) -> Unit) {
+private fun ClarityPresetRow(selectedLevel: Int, onSelect: (Int) -> Unit) {
     val haptics = rememberAppHaptics()
-    val tiers = listOf(
-        stringResource(R.string.clarity_preset_off) to 0,
-        stringResource(R.string.clarity_preset_natural) to ClarityCurve.PRESET_NATURAL,
-        stringResource(R.string.clarity_preset_crystal) to ClarityCurve.PRESET_CRYSTAL,
-        stringResource(R.string.clarity_preset_ultra) to ClarityCurve.PRESET_ULTRA
-    )
+    // Batch 377 (anti-jank): daftar label dibuat ulang hanya bila teksnya berubah (ganti bahasa), bukan tiap tick slider.
+    val labelOff = stringResource(R.string.clarity_preset_off)
+    val labelNatural = stringResource(R.string.clarity_preset_natural)
+    val labelCrystal = stringResource(R.string.clarity_preset_crystal)
+    val labelUltra = stringResource(R.string.clarity_preset_ultra)
+    val tiers = remember(labelOff, labelNatural, labelCrystal, labelUltra) {
+        listOf(
+            labelOff to 0,
+            labelNatural to ClarityCurve.PRESET_NATURAL,
+            labelCrystal to ClarityCurve.PRESET_CRYSTAL,
+            labelUltra to ClarityCurve.PRESET_ULTRA
+        )
+    }
     // Batch 360 (anti-scrolling): `FlowRow` menggantikan Row + horizontalScroll + bleedHorizontally (B289) — chip membungkus ke baris berikut.
     FlowRow(
         modifier = Modifier
@@ -687,7 +705,7 @@ private fun ClarityPresetRow(clarity: Float, onSelect: (Int) -> Unit) {
     ) {
         CompositionLocalProvider(LocalIndication provides NoRippleIndication) {
             tiers.forEach { (label, level) ->
-                val selected = clarity.toInt() == level
+                val selected = selectedLevel == level
                 val pick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     onSelect(level)
@@ -1552,7 +1570,7 @@ fun BoosterScreen(
                         )
                         if (compressorSupported && compressorReach == CompressorReach.FULL) {
                             Spacer(modifier = Modifier.height(8.dp))
-                            ClarityPresetRow(clarity = clarity, onSelect = { level -> clarity = level.toFloat(); onClarity(level) })
+                            ClarityPresetRow(selectedLevel = clarityPresetLevelOrNone(clarity), onSelect = { level -> clarity = level.toFloat(); onClarity(level) })
                         }
                     }
                     CONTROL_SHEET_EQ -> {

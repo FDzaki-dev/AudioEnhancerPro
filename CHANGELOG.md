@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 377: alokasi kecil di baris chip Clarity, switch relief, dan slider dihilangkan
+
+Lanjutan audit anti-jank v374, temuan 5 (dipilih user, opsi 1 setelah CI run 172 hijau). Hanya tampilan internal; perilaku dan tampilan tidak berubah.
+
+- **`ClarityPresetRow`** (`BoosterScreen.kt`): menerima `selectedLevel: Int` (level preset yang sama persis dengan nilai slider, atau -1) sebagai ganti `clarity: Float`, sehingga baris chip hanya direkomposisi saat chip terpilih berubah, bukan tiap tick slider. Daftar label di-`remember`.
+- **`ReliefSwitch`** (`SkeuomorphicComponents.kt`): bentuk lintasan menjadi konstanta berkas, dan jalur tint dibangun sekali per ukuran/bentuk/warna lewat `depthDraw` (nilai alpha animasi tetap dibaca di fase gambar), tidak lagi `Path` baru tiap frame animasi.
+- **`FeatureControl`**: lambda `dragEndHandler` di-`remember`, bukan objek baru tiap rekomposisi.
+- **Validasi**: sandbox tanpa `kotlinc`/Gradle; kurung dan kurawal dicek seimbang, sisanya dibaca manual. NOT VERIFIED: kompilasi, CI, HP.
+
 ## Batch 376: bayangan elevasi beranimasi dibaca di fase gambar (tombol daya, switch lama)
 
 Lanjutan audit anti-jank v374, temuan 3. Hanya `SkeuomorphicComponents.kt`; bentuk dan warna bayangan tidak berubah.

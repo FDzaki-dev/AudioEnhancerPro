@@ -2842,7 +2842,8 @@ internal fun FeatureControl(
     // dalamnya, jadi handler cukup meneruskan nilai & memberi haptic di akhir drag.
     val latestStep = rememberUpdatedState(step)
     val latestOnDrag = rememberUpdatedState(onValueChange)
-    val dragEndHandler: () -> Unit = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+    // Batch 377 (anti-jank): lambda dibuat sekali per `haptics`, bukan objek baru tiap rekomposisi (tiap tick slider).
+    val dragEndHandler: () -> Unit = remember<() -> Unit>(haptics) { { haptics.performHapticFeedback(HapticFeedbackType.LongPress) } }
     val latestOnDragEnd = rememberUpdatedState(dragEndHandler)
     // Batch 303: true selama jari menyentuh slider (diisi `thumbOnlyDrag`); dibaca HANYA di callback, tanpa rekomposisi.
     val touching = remember { mutableStateOf(false) }
@@ -3028,18 +3029,24 @@ private fun ReliefSwitch(
     val relief = LocalReliefTokens.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed = interactionSource.collectIsPressedAsState()
-    val trackShape = RoundedCornerShape(50)
+    // Batch 377 (anti-jank): bentuk lintasan = konstanta berkas (bukan objek baru per rekomposisi); `tintAlpha` dibiarkan sebagai State
+    // (bukan delegasi) supaya bisa jadi kunci cache gambar di bawah dan tetap dibaca di fase gambar.
+    val trackShape = RELIEF_SWITCH_TRACK_SHAPE
     val thumbShape: Shape = tokens.depth?.knobShape ?: CircleShape
-    val tintAlpha by animateFloatAsState(if (checked && enabled) 0.55f else 0f, label = "reliefSwitchTint")
+    val tintAlpha = animateFloatAsState(if (checked && enabled) 0.55f else 0f, label = "reliefSwitchTint")
     val thumbOffset by animateDpAsState(if (checked) RELIEF_SWITCH_TRAVEL else 0.dp, label = "reliefSwitchThumbOffset")
     Box(
         modifier = modifier
             .width(46.dp)
             .height(26.dp)
             .reliefRecessed(relief, trackShape, insetDp = RELIEF_SWITCH_INSET_DP)
-            .drawBehind {
-                val a = tintAlpha
-                if (a > 0f) drawPath(trackShape.createOutline(size, layoutDirection, this).toDepthPath(), accentColor.copy(alpha = a))
+            // Batch 377: jalur tint dibangun SEKALI per ukuran/bentuk/warna (cache gambar), bukan tiap frame animasi tint.
+            .depthDraw("reliefSwitchTint", trackShape, accentColor, tintAlpha) {
+                val tintPath = trackShape.createOutline(size, layoutDirection, this).toDepthPath()
+                onDrawBehind {
+                    val a = tintAlpha.value
+                    if (a > 0f) drawPath(tintPath, accentColor.copy(alpha = a))
+                }
             }
             .then(
                 if (onCheckedChange != null) {
@@ -3067,6 +3074,7 @@ private fun ReliefSwitch(
 }
 
 private val RELIEF_SWITCH_THUMB = 16.dp
+private val RELIEF_SWITCH_TRACK_SHAPE = RoundedCornerShape(50)
 private val RELIEF_SWITCH_TRAVEL = 23.dp
 private const val RELIEF_SWITCH_INSET_DP = 3
 
