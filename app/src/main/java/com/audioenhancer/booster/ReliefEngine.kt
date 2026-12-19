@@ -366,13 +366,19 @@ internal fun Modifier.reliefRaised(tokens: ReliefTokens, shape: Shape, accent: B
         onDrawBehind { drawSlab(slab) }
     }
 
-/** (3) RECESSED WELL (-Z) dan (4) ACCENT WELL: lantai cekung + bibir kiri-atas gelap + bibir kanan-bawah terang + bayangan dalam 5 dp padat. */
-internal fun Modifier.reliefRecessed(tokens: ReliefTokens, shape: Shape, accent: Boolean = false): Modifier =
-    reliefDraw("recessed", tokens, shape, accent) {
+/** (3) RECESSED WELL (-Z) dan (4) ACCENT WELL: lantai cekung + bibir kiri-atas gelap + bibir kanan-bawah terang + bayangan dalam padat
+ *  ([insetDp], bawaan 5 dp; Batch 373: trek slider dan lintasan switch yang tipis memakai 2-3 dp supaya sumurnya tidak tertelan bayangan dalam). */
+internal fun Modifier.reliefRecessed(
+    tokens: ReliefTokens,
+    shape: Shape,
+    accent: Boolean = false,
+    insetDp: Int = WELL_INSET_DP
+): Modifier =
+    reliefDraw("recessed", tokens, shape, accent, insetDp) {
         val well = if (accent) {
-            buildWell(reliefPath(shape), tokens.accent, tokens.accentWall, tokens.accentWall, tokens.accentRim, 2.5f, 1.5f, WELL_INSET_DP)
+            buildWell(reliefPath(shape), tokens.accent, tokens.accentWall, tokens.accentWall, tokens.accentRim, 2.5f, 1.5f, insetDp)
         } else {
-            buildWell(reliefPath(shape), tokens.recessedBg, tokens.cavityDeep, tokens.cavityDeep, tokens.rimSeparator, 2f, 1.5f, WELL_INSET_DP)
+            buildWell(reliefPath(shape), tokens.recessedBg, tokens.cavityDeep, tokens.cavityDeep, tokens.rimSeparator, 2f, 1.5f, insetDp)
         }
         onDrawBehind { drawWell(well) }
     }

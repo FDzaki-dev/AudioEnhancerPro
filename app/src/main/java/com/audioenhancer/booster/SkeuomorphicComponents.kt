@@ -119,6 +119,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
@@ -2525,6 +2526,12 @@ private fun fillOriginFraction(state: SliderState, origin: Float?): Float {
     return if (range != 0f) ((origin - state.valueRange.start) / range).coerceIn(0f, 1f) else 0f
 }
 
+/** Batch 373: ukuran bibir sumur trek (atas 2 dp, bawah 1,5 dp, sama dengan `reliefRecessed`), bayangan dalam trek (2 dp) dan pita bayangan isian. */
+private const val RELIEF_TRACK_INSET_DP = 2
+private const val RELIEF_TRACK_LIP_TOP_DP = 2f
+private const val RELIEF_TRACK_LIP_BOTTOM_DP = 1.5f
+private const val RELIEF_TRACK_SHADE_DP = 2f
+
 /** Track slider flat/minimal buat 3 varian (guide poin 3), TAPI Batch 52: track
  *  yang belum terisi (`bgColor`) sekarang dapat inset shadow cekung KHUSUS
  *  Neumorphism (`SkeuDualDirectionalShadow(invert=true)`, 0 efek 3 varian lain)
@@ -2551,75 +2558,38 @@ private fun SkeuSliderTrack(
     // ATAS bagian terisi, jadi isian pun terlihat tenggelam di alur).
     val depth = tokens.depth
     if (depth != null) {
-        // Batch 189: warna lantai & gradien isian di-`remember` (sebelumnya dihitung ulang tiap
-        // rekomposisi), dan isian digambar di fase GAMBAR (`drawBehind` membaca `sliderState.value`)
-        // — SEBELUMNYA `fillMaxWidth(fraction)` membaca nilai di komposisi sehingga track + 2 Box
-        // anak rekomposisi & re-layout di SETIAP tick drag. Kini 0 rekomposisi track per tick.
-        val floor = remember(depth, inactiveColor, enabled) {
-            lerp(depth.wellFloor, inactiveColor.copy(alpha = 1f), if (enabled) 0.14f else 0.05f)
-        }
-        // B182: isian = enamel bulat (atas lebih terang, bawah lebih gelap), bukan warna datar.
-        // B226: garis tepi isian (digambar DI ATAS bayangan dalam) = siluet isian tajam, tak lagi kabur tertelan alur.
-        val fillEdge = remember(depth, trackColor) { lerp(trackColor, depth.rimLight, 0.6f).copy(alpha = 0.9f) }
-        val fillBrush = remember(depth, trackColor) {
-            Brush.verticalGradient(
-                listOf(
-                    lerp(trackColor, depth.rimLight, 0.18f),
-                    trackColor,
-                    lerp(trackColor, Color.Black, 0.25f)
-                )
-            )
-        }
+        // Batch 373 (Fase 4 relief): trek = SUMUR cekung mesin relief (`reliefRecessed`, bayangan dalam 2 dp agar trek 14 dp tidak tertelan),
+        // isian = lantai berwarna aksen fitur (`activeColor`; aksen per-fitur TETAP independen dari tema) yang digambar DI ATAS sumur di dalam
+        // bibirnya, dengan pita bayangan dalam 2 dp di sisi atas agar isian tetap tampak tenggelam. Nilai dibaca di fase GAMBAR (B189): 0
+        // rekomposisi trek per tick drag. Tanpa blur/gradien.
+        val relief = LocalReliefTokens.current
+        val fillWall = remember(trackColor) { lerp(trackColor, Color.Black, 0.45f) }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 // B226: trek 10 -> 14dp supaya siluet khas tema (pojok besar-kecil) terbaca; thumb 22dp tetap lebih tinggi.
                 .height(14.dp)
-                .depthWellLip(shape, depth)
-                .background(floor, shape)
+                .reliefRecessed(relief, shape, insetDp = RELIEF_TRACK_INSET_DP)
                 .drawBehind {
-                    // B296: isian dari [asal] ke thumb. `fillOrigin == null` -> x0 = 0 dan fillW = lebar*fraksi = PERSIS
-                    // perilaku lama (translate 0 = no-op).
+                    // B296: isian dari [asal] ke thumb. `fillOrigin == null` -> x0 = 0 (isian dari tepi kiri).
                     val frac = sliderFraction(sliderState)
                     val origin = fillOriginFraction(sliderState, fillOrigin)
                     val x0 = size.width * min(origin, frac)
                     val fillW = size.width * max(origin, frac) - x0
-                    if (fillW > 0f) {
-                        translate(left = x0) {
-                            if (depth.trackShape != null) {
-                                // B225: isian mengikuti bentuk trek (pojok kiri sama, ujung kanan = pojok kanan trek).
-                                val fillPath = shape.createOutline(Size(fillW, size.height), layoutDirection, this).toDepthPath()
-                                drawPath(fillPath, brush = fillBrush)
-                            } else {
-                                drawRoundRect(
-                                    brush = fillBrush,
-                                    size = Size(fillW, size.height),
-                                    cornerRadius = CornerRadius(5.dp.toPx())
-                                )
+                    val lipTop = RELIEF_TRACK_LIP_TOP_DP.dp.toPx()
+                    val lipBottom = RELIEF_TRACK_LIP_BOTTOM_DP.dp.toPx()
+                    val fillH = size.height - lipTop - lipBottom
+                    if (fillW > 0f && fillH > 0f) {
+                        translate(left = x0, top = lipTop) {
+                            val fillPath = shape.createOutline(Size(fillW, fillH), layoutDirection, this).toDepthPath()
+                            clipPath(fillPath) {
+                                drawPath(fillPath, trackColor)
+                                drawRect(fillWall, topLeft = Offset.Zero, size = Size(fillW, min(fillH, RELIEF_TRACK_SHADE_DP.dp.toPx())))
                             }
                         }
                     }
                 }
-        ) {
-            Box(Modifier.matchParentSize().depthWellInner(shape, depth))
-            Box(
-                Modifier.matchParentSize().drawBehind {
-                    val frac = sliderFraction(sliderState)
-                    val origin = fillOriginFraction(sliderState, fillOrigin)
-                    val x0 = size.width * min(origin, frac)
-                    val fillW = size.width * max(origin, frac) - x0
-                    if (fillW > 0f) {
-                        translate(left = x0) {
-                            val edge = shape.createOutline(Size(fillW, size.height), layoutDirection, this).toDepthPath()
-                            drawPath(edge, color = fillEdge, style = Stroke(width = 1.dp.toPx()))
-                        }
-                    }
-                    // B297: penanda garis titik asal (B296) DIHAPUS. Di HP (screenshot v296) garis itu tampak menonjol di
-                    // sebelah ujung isian bulat sebagai "takik", dan tak pernah informatif: ada isian = ujung isian sudah
-                    // menandai titik asal; tak ada isian (nilai 0) = thumb menutupinya.
-                }
-            )
-        }
+        )
         return
     }
     val fraction = sliderFraction(sliderState)
@@ -2663,21 +2633,22 @@ private fun SkeuSliderThumb(accentColor: Color, enabled: Boolean) {
     val tokens = LocalSkeuTokens.current
     val shape: Shape = tokens.depth?.knobShape ?: CircleShape
     val ringAlpha = if (enabled) 1f else 0.4f
-    // Batch 180: knob fisik Old Money — bayangan jatuh + kubah sorot champagne (tanpa emas) +
-    // cincin tepi terang/gelap menurut arah cahaya; cincin aksen tipis tetap (a11y aktif/nonaktif).
+    // Batch 373 (Fase 4 relief): thumb = lempeng timbul mesin relief (`reliefRaised`, ekstrusi padat ke kanan-bawah, bibir kiri-atas terang)
+    // dengan titik aksen fitur di tengah (isyarat aktif/nonaktif a11y tetap warna + posisi). Bentuk knob tema (`knobShape`) dipertahankan.
     val depth = tokens.depth
     if (depth != null) {
-        val lo = lerp(depth.knobShade, accentColor, if (enabled) 0.25f else 0.06f)
         Box(
             modifier = Modifier
                 .size(SkeuSliderThumbSize)
-                .depthCastShadow(shape, depth, DepthKnobShadow)
-                .depthKnobFace(depth, tokens.sliderKnobHighlight, lo, depth.knobShape)
-                // Cincin aksen DI DALAM cincin tepi bevel (padding = lebar rim) supaya sorot/bayangan
-                // tepi tidak tertutup cincin aksen.
-                .padding(1.4.dp)
-                .border(1.2.dp, accentColor.copy(alpha = ringAlpha), shape)
-        )
+                .reliefRaised(LocalReliefTokens.current, shape),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .background(accentColor.copy(alpha = ringAlpha), CircleShape)
+            )
+        }
         return
     }
     val dialBrush = Brush.radialGradient(
@@ -2987,12 +2958,10 @@ internal fun FeatureControl(
 internal fun SkeuGroupDivider(startIndent: Dp = 50.dp) {
     // Batch 180: Old Money = alur UKIR (garis gelap + garis sorot gading 1px tepat di bawahnya),
     // bukan garis alpha tipis datar.
+    // Batch 373 (Fase 4 relief): tema berkedalaman = alur ukir mesin relief (`ReliefGroove`: parit 2 dp + bibir bawah 1 dp, padat tanpa blur).
     val depth = LocalSkeuTokens.current.depth
     if (depth != null) {
-        Column(modifier = Modifier.padding(start = startIndent, top = 14.dp, bottom = 14.dp)) {
-            HorizontalDivider(thickness = 1.dp, color = depth.rimShade.copy(alpha = 0.55f))
-            HorizontalDivider(thickness = 1.dp, color = depth.rimLight.copy(alpha = 0.07f))
-        }
+        ReliefGroove(LocalReliefTokens.current, Modifier.padding(start = startIndent, top = 14.dp, bottom = 14.dp))
         return
     }
     HorizontalDivider(
@@ -3020,6 +2989,80 @@ internal fun SkeuSwitch(
     modifier: Modifier = Modifier,
     accentColor: Color = MaterialTheme.colorScheme.primary,
     enabled: Boolean = true
+) {
+    // Batch 373 (Fase 4 relief): tema berkedalaman (semua 7 tema saat ini) memakai mesin relief; jalur lama ([LegacySkeuSwitch]) tetap
+    // sebagai cadangan tema tanpa kedalaman sampai mesin lama dihapus (Fase 6).
+    if (LocalSkeuTokens.current.depth != null) {
+        ReliefSwitch(checked, onCheckedChange, modifier, accentColor, enabled)
+    } else {
+        LegacySkeuSwitch(checked, onCheckedChange, modifier, accentColor, enabled)
+    }
+}
+
+/** Batch 373 (Fase 4 relief): lintasan = sumur cekung (`reliefRecessed`, bayangan dalam 3 dp), ON = lintasan bertint aksen fitur (alpha 0,55, dibaca
+ *  di fase gambar) + thumb bergeser ke kanan; thumb = elemen tekan relief (`reliefPush`: diam timbul 3 dp, ditekan = bergeser dan cekung; menggantikan
+ *  skala 0,88). Isyarat aktif tetap dua: warna lintasan + posisi thumb. Tanpa glow/blur/ripple; lintasan TIDAK di-clip supaya ekstrusi thumb utuh. */
+@Composable
+private fun ReliefSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier,
+    accentColor: Color,
+    enabled: Boolean
+) {
+    val tokens = LocalSkeuTokens.current
+    val relief = LocalReliefTokens.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed = interactionSource.collectIsPressedAsState()
+    val trackShape = RoundedCornerShape(50)
+    val thumbShape: Shape = tokens.depth?.knobShape ?: CircleShape
+    val tintAlpha by animateFloatAsState(if (checked && enabled) 0.55f else 0f, label = "reliefSwitchTint")
+    val thumbOffset by animateDpAsState(if (checked) RELIEF_SWITCH_TRAVEL else 0.dp, label = "reliefSwitchThumbOffset")
+    Box(
+        modifier = modifier
+            .width(46.dp)
+            .height(26.dp)
+            .reliefRecessed(relief, trackShape, insetDp = RELIEF_SWITCH_INSET_DP)
+            .drawBehind {
+                val a = tintAlpha
+                if (a > 0f) drawOutline(trackShape.createOutline(size, layoutDirection, this), accentColor.copy(alpha = a))
+            }
+            .then(
+                if (onCheckedChange != null) {
+                    Modifier.toggleable(
+                        value = checked,
+                        enabled = enabled,
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.Switch,
+                        onValueChange = onCheckedChange
+                    )
+                } else Modifier
+            )
+            .padding(3.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(thumbOffset.roundToPx(), 0) }
+                .size(RELIEF_SWITCH_THUMB)
+                .reliefPush(relief, thumbShape, pressed)
+                .alpha(if (enabled) 1f else 0.5f)
+        )
+    }
+}
+
+private val RELIEF_SWITCH_THUMB = 16.dp
+private val RELIEF_SWITCH_TRAVEL = 23.dp
+private const val RELIEF_SWITCH_INSET_DP = 3
+
+@Composable
+private fun LegacySkeuSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier,
+    accentColor: Color,
+    enabled: Boolean
 ) {
     val tokens = LocalSkeuTokens.current
     val interactionSource = remember { MutableInteractionSource() }

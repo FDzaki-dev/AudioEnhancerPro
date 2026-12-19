@@ -1,5 +1,16 @@
 # Changelog
 
+## Batch 373: Fase 4 mesin relief — slider, switch, dan pemisah grup bergaya timbul/cekung
+
+Lanjutan migrasi Mesin Relief (fase tertunda di `[RESUME POINT]` B372). Hanya tampilan; perilaku slider/switch (drag dari thumb, snap, haptic, toggle) tidak diubah.
+
+- **Pemisah grup** (`SkeuGroupDivider`): tema berkedalaman memakai `ReliefGroove` (parit 2 dp + bibir terang 1 dp, padat tanpa blur) menggantikan dua garis alpha tipis.
+- **Slider** (`SkeuSliderTrack`, `SkeuSliderThumb`): trek = sumur cekung relief dengan bayangan dalam 2 dp (agar trek 14 dp tidak tertelan); isian tetap berwarna aksen fitur (bukan aksen tema), digambar di atas sumur dan mengikuti bentuk trek tema, dengan pita bayangan dalam 2 dp; thumb = lempeng timbul (`reliefRaised`, bentuk knob khas tema) dengan titik aksen 8 dp. Nilai tetap dibaca di fase gambar.
+- **Switch** (`SkeuSwitch`): menjadi dispatcher; tema berkedalaman -> `ReliefSwitch` (lintasan sumur cekung, ON = tint aksen, thumb 16 dp `reliefPush` yang cekung saat ditekan, tanpa glow); jalur lama dipindah utuh ke `LegacySkeuSwitch` (dihapus di Fase 6).
+- **`ReliefEngine.kt`**: `reliefRecessed` menerima `insetDp` (bawaan 5 = pemakai lama tidak berubah).
+- **Akar masalah pasang senyap (catatan)**: user menyatakan akar masalah sebenarnya = Shizuku mati sesudah HP restart (dasar B372). Belum diuji di HP.
+- **Validasi**: sintaks dicek `kotlinc` 1.9.25 (daftar galat identik dengan B372; sisanya referensi Android yang wajar tak ter-resolve tanpa SDK). NOT VERIFIED: kompilasi penuh, tes, CI, tampilan di 7 tema.
+
 ## Batch 372: APK terunduh ditahan saat Shizuku belum aktif (mis. sesudah HP restart) dan dilanjutkan otomatis, tanpa unduh ulang
 
 Atas hipotesis user: sesudah HP restart Shizuku harus diaktifkan manual sekali; selama belum aktif, pemasangan senyap gagal total dan app jatuh ke dialog installer sistem. Kini bila aplikasi Shizuku terpasang tetapi server mati (atau izin Boomly belum ada), APK yang sudah terunduh DITAHAN (tanpa dialog sistem) dan dipasang otomatis dari berkas yang sama begitu Shizuku hidup atau user kembali ke Boomly. 3 berkas kode + 2 `strings.xml` (pendengar Shizuku = kontrak antarmuka baru, teks Toast i18n).
