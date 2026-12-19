@@ -15,8 +15,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas as GfxCanvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -25,6 +29,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
 
 // Batch 366 (Fase 1 dari 5): MODULAR 3D RELIEF ENGINE (spesifikasi user `Modular_3D_Relief_Engine_Spec.txt`,
 // edisi dark-mode anti-kamuflase) menggantikan mesin kedalaman bersama lama (`DepthStyle` di Theme.kt +
@@ -318,6 +323,126 @@ private fun DrawScope.drawWell(wl: ReliefWell) {
     }
 }
 
+/** Batch 378 (keluhan user: app lag parah saat bernavigasi; log 19 Des 2026 = GPU-bound: gpu p50 43,4 ms, gambar UI thread 0,4 ms): tiap elemen
+ *  relief menggambar 5-9 path anti-alias + `clipPath` di TIAP frame (kartu, ubin, trek, switch, tab). Hasil gambar itu statis selama ukuran/token
+ *  sama, jadi dipanggang SEKALI ke bitmap perangkat lunak lalu ditempel 1 `drawImage` per frame (pola `DepthBitmapStore`). Piksel identik dgn
+ *  jalur path langsung (urutan operasi sama persis). Di atas [RELIEF_MAX_BITMAP_PIXELS] atau ukuran nol -> jalur path langsung (fallback). */
+private const val RELIEF_MAX_BITMAP_PIXELS = 1_200_000L
+private const val RELIEF_STORE_MAX_ENTRIES = 96
+private const val RELIEF_STORE_MAX_BYTES = 40L * 1024L * 1024L
+private const val RELIEF_BYTES_PER_PIXEL = 4L
+private const val RELIEF_KIND_SLAB = 1
+private const val RELIEF_KIND_WELL = 2
+private const val RELIEF_KIND_PUSH_REST = 3
+private const val RELIEF_KIND_PUSH_DOWN = 4
+
+private data class ReliefBitmapKey(
+    val kind: Int,
+    val widthPx: Int,
+    val heightPx: Int,
+    val density: Float,
+    val layoutDirection: Any,
+    val shape: Shape,
+    val tokens: ReliefTokens,
+    val accent: Boolean,
+    val variant: Int
+)
+
+/** Cache GLOBAL bitmap relief (LRU, dibatasi jumlah entri DAN total byte): elemen berukuran/bentuk/token sama berbagi 1 bitmap, dipakai ulang lintas
+ *  rekomposisi dan lintas pindah tab. Diakses dari thread UI (blok cache gambar), tetap disinkronkan. */
+private object ReliefBitmapStore {
+    private val map = LinkedHashMap<ReliefBitmapKey, ImageBitmap>(128, 0.75f, true)
+
+    fun get(key: ReliefBitmapKey, build: () -> ImageBitmap): ImageBitmap = synchronized(map) {
+        val hit = map[key]
+        if (hit != null) {
+            hit
+        } else {
+            val fresh = build()
+            map[key] = fresh
+            var total = 0L
+            for (image in map.values) total += image.width.toLong() * image.height.toLong() * RELIEF_BYTES_PER_PIXEL
+            val iterator = map.entries.iterator()
+            while ((map.size > RELIEF_STORE_MAX_ENTRIES || total > RELIEF_STORE_MAX_BYTES) && map.size > 1 && iterator.hasNext()) {
+                val eldest = iterator.next()
+                total -= eldest.value.width.toLong() * eldest.value.height.toLong() * RELIEF_BYTES_PER_PIXEL
+                iterator.remove()
+            }
+            fresh
+        }
+    }
+}
+
+/** Ambil/buat bitmap relief seukuran ([widthPx] x [heightPx]) px; null bila ukuran tak wajar (pemanggil jatuh ke gambar path langsung). */
+private fun bakeRelief(
+    kind: Int,
+    shape: Shape,
+    tokens: ReliefTokens,
+    accent: Boolean,
+    variant: Int,
+    density: Float,
+    layoutDirection: Any,
+    widthPx: Float,
+    heightPx: Float,
+    render: (Int, Int) -> ImageBitmap
+): ImageBitmap? {
+    val bw = ceil(widthPx).toInt()
+    val bh = ceil(heightPx).toInt()
+    if (bw <= 0 || bh <= 0 || bw.toLong() * bh.toLong() > RELIEF_MAX_BITMAP_PIXELS) return null
+    return ReliefBitmapStore.get(ReliefBitmapKey(kind, bw, bh, density, layoutDirection, shape, tokens, accent, variant)) { render(bw, bh) }
+}
+
+/** Setara [drawSlab] (urutan operasi identik) ke bitmap: ekstrusi, permukaan, bibir terklip bentuk. */
+private fun renderSlabBitmap(s: ReliefSlab, bw: Int, bh: Int): ImageBitmap {
+    val bmp = ImageBitmap(bw, bh, ImageBitmapConfig.Argb8888)
+    val canvas = GfxCanvas(bmp)
+    val paint = Paint().apply { isAntiAlias = true }
+    for (i in s.steps downTo 1) {
+        paint.color = if (i == s.steps) s.rim else s.wall
+        canvas.save()
+        canvas.translate(i * s.stepPx, i * s.stepPx)
+        canvas.drawPath(s.path, paint)
+        canvas.restore()
+    }
+    paint.color = s.fill
+    canvas.drawPath(s.path, paint)
+    canvas.save()
+    canvas.clipPath(s.path)
+    paint.color = s.tlColor
+    canvas.drawPath(s.tlPath, paint)
+    paint.color = s.brColor
+    canvas.drawPath(s.brPath, paint)
+    canvas.restore()
+    return bmp
+}
+
+/** Setara [drawWell] (urutan operasi identik) ke bitmap: lantai, bibir terklip bentuk, bayangan dalam padat. */
+private fun renderWellBitmap(wl: ReliefWell, bw: Int, bh: Int): ImageBitmap {
+    val bmp = ImageBitmap(bw, bh, ImageBitmapConfig.Argb8888)
+    val canvas = GfxCanvas(bmp)
+    val paint = Paint().apply { isAntiAlias = true }
+    paint.color = wl.floor
+    canvas.drawPath(wl.path, paint)
+    canvas.save()
+    canvas.clipPath(wl.path)
+    paint.color = wl.tlColor
+    canvas.drawPath(wl.tlPath, paint)
+    paint.color = wl.brColor
+    canvas.drawPath(wl.brPath, paint)
+    canvas.restore()
+    canvas.save()
+    canvas.translate(wl.left, wl.top)
+    canvas.scale(wl.scaleX, wl.scaleY)
+    canvas.clipPath(wl.path)
+    paint.color = wl.shade
+    canvas.drawPath(wl.path, paint)
+    canvas.translate(wl.insetPx / wl.scaleX, wl.insetPx / wl.scaleY)
+    paint.color = wl.floor
+    canvas.drawPath(wl.path, paint)
+    canvas.restore()
+    return bmp
+}
+
 private fun CacheDrawScope.reliefPath(shape: Shape): Path =
     shape.createOutline(Size(size.width, size.height), layoutDirection, this).toReliefPath()
 
@@ -363,7 +488,12 @@ internal fun Modifier.reliefRaised(tokens: ReliefTokens, shape: Shape, accent: B
         } else {
             buildSlab(reliefPath(shape), tokens.raisedBg, tokens.bevelLight, tokens.cavityDeep, tokens.extrudeWall, tokens.rimSeparator, RELIEF_SLAB_STEPS)
         }
-        onDrawBehind { drawSlab(slab) }
+        // Batch 378: dipanggang ke 1 bitmap (+ ruang ekstrusi di kanan-bawah); fallback = gambar path langsung.
+        val image = bakeRelief(
+            RELIEF_KIND_SLAB, shape, tokens, accent, 0, density, layoutDirection,
+            size.width + slab.steps * slab.stepPx + 1f, size.height + slab.steps * slab.stepPx + 1f
+        ) { bw, bh -> renderSlabBitmap(slab, bw, bh) }
+        if (image != null) onDrawBehind { drawImage(image) } else onDrawBehind { drawSlab(slab) }
     }
 
 /** (3) RECESSED WELL (-Z) dan (4) ACCENT WELL: lantai cekung + bibir kiri-atas gelap + bibir kanan-bawah terang + bayangan dalam padat
@@ -380,7 +510,11 @@ internal fun Modifier.reliefRecessed(
         } else {
             buildWell(reliefPath(shape), tokens.recessedBg, tokens.cavityDeep, tokens.cavityDeep, tokens.rimSeparator, 2f, 1.5f, insetDp)
         }
-        onDrawBehind { drawWell(well) }
+        // Batch 378: dipanggang ke 1 bitmap seukuran elemen; fallback = gambar path langsung.
+        val image = bakeRelief(
+            RELIEF_KIND_WELL, shape, tokens, accent, insetDp, density, layoutDirection, size.width, size.height
+        ) { bw, bh -> renderWellBitmap(well, bw, bh) }
+        if (image != null) onDrawBehind { drawImage(image) } else onDrawBehind { drawWell(well) }
     }
 
 /** (5) TACTILE PUSH ELEMENT (+Z <-> -Z): diam = timbul dgn ekstrusi 3 dp; ditekan = bergeser (3,3) dp lalu cekung dgn bayangan dalam 3 dp
@@ -407,14 +541,33 @@ internal fun Modifier.reliefPush(
             buildWell(path, tokens.recessedBg, tokens.cavityDeep, tokens.cavityDeep, tokens.rimSeparator, 2f, 1.5f, PUSH_INSET_DP)
         }
         val shift = PUSH_SHIFT_DP.dp.toPx()
+        // Batch 378: keadaan diam dipanggang di blok cache; keadaan DITEKAN dipanggang malas saat pertama kali dipakai (hemat render di tab
+        // yang belum disentuh). Fallback tiap keadaan = gambar path langsung.
+        val widthPx = size.width
+        val heightPx = size.height
+        val densityPx = density
+        val direction: Any = layoutDirection
+        val restImage = bakeRelief(
+            RELIEF_KIND_PUSH_REST, shape, tokens, accent, 0, densityPx, direction,
+            widthPx + rest.steps * rest.stepPx + 1f, heightPx + rest.steps * rest.stepPx + 1f
+        ) { bw, bh -> renderSlabBitmap(rest, bw, bh) }
+        val downHolder = arrayOfNulls<ImageBitmap>(1)
+        val downTried = BooleanArray(1)
         onDrawWithContent {
             if (held || pressed.value) {
+                if (!downTried[0]) {
+                    downTried[0] = true
+                    downHolder[0] = bakeRelief(
+                        RELIEF_KIND_PUSH_DOWN, shape, tokens, accent, PUSH_INSET_DP, densityPx, direction, widthPx, heightPx
+                    ) { bw, bh -> renderWellBitmap(down, bw, bh) }
+                }
+                val downImage = downHolder[0]
                 translate(shift, shift) {
-                    drawWell(down)
+                    if (downImage != null) drawImage(downImage) else drawWell(down)
                     this@onDrawWithContent.drawContent()
                 }
             } else {
-                drawSlab(rest)
+                if (restImage != null) drawImage(restImage) else drawSlab(rest)
                 drawContent()
             }
         }

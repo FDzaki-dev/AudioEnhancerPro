@@ -88,4 +88,23 @@ class ReliefEngineTest {
         assertTrue(body.contains("pressed.value"))
         assertFalse(body.contains("collectIsPressedAsState"))
     }
+
+    /** Batch 378: log GPU-bound (gpu p50 43,4 ms) -> dekorasi relief dipanggang ke bitmap, bukan 5-9 path + clip per frame. */
+    @Test
+    fun `dekorasi relief dipanggang ke bitmap dengan cadangan gambar path langsung`() {
+        val raised = source.indexOf("internal fun Modifier.reliefRaised(")
+        val recessed = source.indexOf("internal fun Modifier.reliefRecessed(")
+        val push = source.indexOf("internal fun Modifier.reliefPush(")
+        val groove = source.indexOf("internal fun ReliefGroove(")
+        assertTrue(raised in 0 until recessed && recessed < push && push < groove)
+        val raisedBody = source.substring(raised, recessed)
+        val recessedBody = source.substring(recessed, push)
+        val pushBody = source.substring(push, groove)
+        assertTrue(raisedBody.contains("bakeRelief(") && raisedBody.contains("drawImage(image)") && raisedBody.contains("drawSlab(slab)"))
+        assertTrue(recessedBody.contains("bakeRelief(") && recessedBody.contains("drawImage(image)") && recessedBody.contains("drawWell(well)"))
+        assertTrue(pushBody.contains("bakeRelief(") && pushBody.contains("drawSlab(rest)") && pushBody.contains("drawWell(down)"))
+        assertTrue(source.contains("private object ReliefBitmapStore"))
+        assertTrue(source.contains("RELIEF_MAX_BITMAP_PIXELS"))
+        assertTrue(source.contains("RELIEF_STORE_MAX_BYTES"))
+    }
 }

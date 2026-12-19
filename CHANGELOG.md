@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 378: lag saat navigasi diatasi, dekorasi relief dipanggang ke bitmap
+
+Keluhan user: app lag parah saat bernavigasi. Log debug 19 Des 2026 (tema Old Money, layar 60 Hz) menunjukkan GPU-bound: waktu GPU p50 43,4 ms per frame, gambar UI thread hanya 0,4 ms, 99% frame di atas 16,7 ms. Pembanding B333 (tema Space, sebelum mesin relief): gpu p50 14,9 ms. Hanya `ReliefEngine.kt` dan satu tes; tampilan tidak berubah.
+
+- **Akar masalah**: sejak mesin relief (B366-B373) tiap elemen (kartu, ubin, trek slider, switch, tombol) menggambar 5-9 path anti-alias ditambah `clipPath` di TIAP frame. Hasilnya statis selama ukuran dan token sama, tetapi GPU mengulangnya semua saat tab berpindah atau halaman digulir.
+- **Perbaikan**: `reliefRaised`, `reliefRecessed`, dan `reliefPush` memanggang hasil gambar sekali ke bitmap perangkat lunak (urutan operasi sama persis dengan `drawSlab`/`drawWell`), lalu menempelnya dengan satu `drawImage` per frame. Bitmap dibagi lewat cache global `ReliefBitmapStore` (LRU 96 entri, maksimal 40 MB), jadi elemen berukuran sama dan perpindahan tab memakai ulang bitmap yang sama.
+- **Fallback**: ukuran nol atau lebih dari 1,2 juta piksel (kartu sangat tinggi) tetap memakai gambar path langsung seperti sebelumnya. Keadaan ditekan `reliefPush` dipanggang malas saat pertama kali dipakai.
+- **Tes**: `ReliefEngineTest` +1 tes penjaga (bake + fallback di ketiga modifier, batas ukuran dan memori).
+- **Validasi**: sandbox tanpa `kotlinc`/Gradle; kurung dan kurawal dicek seimbang, sisanya dibaca manual. NOT VERIFIED: kompilasi, CI, HP. Ekspor Log Debug baru diperlukan untuk membandingkan gpu p50 dengan 43,4 ms.
+
 ## Batch 377: alokasi kecil di baris chip Clarity, switch relief, dan slider dihilangkan
 
 Lanjutan audit anti-jank v374, temuan 5 (dipilih user, opsi 1 setelah CI run 172 hijau). Hanya tampilan internal; perilaku dan tampilan tidak berubah.
