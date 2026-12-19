@@ -111,7 +111,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -319,7 +318,6 @@ private fun BoxScope.SkeuDualDirectionalShadow(
 // =====================================================================================
 
 private const val DepthWellBitmapScale = 0.75f
-private const val DepthFallbackScale = 0.3333f
 private const val DepthTemplateScale = 0.5f
 private const val DepthSqrt2 = 1.4142135f
 
@@ -341,43 +339,11 @@ private class DepthShadowLayer(val dx: Float, val dy: Float, val blur: Float, va
 /** Kumpulan lapis + margin bleed seragam (dp) + skala bitmap untuk jalur bitmap-per-ukuran. */
 private class DepthShadowSpec(val layers: List<DepthShadowLayer>, val bleedDp: Float, val scale: Float)
 
-// Pelat/kartu: kontak tajam + tengah + ambient lebar.
-private val DepthPlateShadow = DepthShadowSpec(
-    listOf(
-        DepthShadowLayer(1.0f, 1.5f, 2.0f, 0.85f),
-        DepthShadowLayer(4.0f, 6.0f, 8.0f, 0.62f),
-        DepthShadowLayer(10.0f, 15.0f, 18.0f, 0.50f)
-    ),
-    34f,
-    DepthFallbackScale
-)
-
 // Knob kecil (thumb slider/switch).
 private val DepthKnobShadow = DepthShadowSpec(
     listOf(
         DepthShadowLayer(0.6f, 1.0f, 1.4f, 0.85f),
         DepthShadowLayer(1.8f, 3.0f, 4.0f, 0.55f)
-    ),
-    10f,
-    DepthWellBitmapScale
-)
-
-// Power button.
-private val DepthButtonShadow = DepthShadowSpec(
-    listOf(
-        DepthShadowLayer(0.8f, 1.2f, 2.0f, 0.85f),
-        DepthShadowLayer(2.5f, 4.0f, 6.0f, 0.60f),
-        DepthShadowLayer(6.0f, 9.0f, 12.0f, 0.45f)
-    ),
-    24f,
-    DepthWellBitmapScale
-)
-
-// Tombol/pil/tab (kunci).
-private val DepthKeyShadow = DepthShadowSpec(
-    listOf(
-        DepthShadowLayer(0.5f, 0.9f, 1.2f, 0.85f),
-        DepthShadowLayer(1.8f, 3.0f, 4.5f, 0.55f)
     ),
     10f,
     DepthWellBitmapScale
@@ -399,8 +365,6 @@ private class DepthParts(
 private val DepthPartsPlate = DepthParts(face = true, grain = true, frame = true, front = false, ornament = true)
 /** Batch 368 (Fase 2 relief): kartu memakai permukaan + bibir + ekstrusi mesin relief; dari mesin lama HANYA ornamen tema berornamen yang tinggal (keputusan nasib ornamen = Fase 6). */
 private val DepthPartsOrnament = DepthParts(face = false, grain = false, frame = false, front = false, ornament = true, bevel = false)
-private val DepthPartsKey = DepthParts(face = false, grain = false, frame = false, front = false)
-private val DepthPartsDialog = DepthParts(face = false, grain = true, frame = true, front = true)
 
 /** `BlurMaskFilter.radius` → sigma = 0.57735 * radius + 0.5 (konversi Skia). Dibalik di sini
  *  supaya parameter layer = sigma yang diinginkan (px bitmap), minimal radius 0.5 (radius <= 0
@@ -1923,15 +1887,15 @@ internal fun SkeuTabBar(
             position.animateTo(selectedIndex.toFloat(), tween<Float>(durationMillis = ms, easing = DepthTabEasing))
         }
     }
-    val keyFace = remember(depth) { Brush.verticalGradient(listOf(depth.faceTop, depth.faceBottom)) }
+    // Batch 383 (Fase 5 relief): palung = sumur relief; pil = lempeng timbul relief (ekstrusi 5 dp kanan-bawah dipotong palung).
+    // Kontrak gestur/glide B191-B195 TIDAK berubah, hanya lapisan visual.
+    val relief = LocalReliefTokens.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .depthWellLip(trough, depth)
+            .reliefRecessed(relief, trough)
             .clip(trough)
-            .background(depth.wellFloor)
     ) {
-        Box(Modifier.matchParentSize().depthWellInner(trough, depth))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2014,10 +1978,7 @@ internal fun SkeuTabBar(
                         .fillMaxWidth(1f / count)
                         .fillMaxHeight()
                         .graphicsLayer { translationX = position.value * size.width }
-                        .depthCastShadow(keyShape, depth, DepthKeyShadow)
-                        .clip(keyShape)
-                        .background(keyFace)
-                        .depthPlateSurface(depth, depth.keyCorner, DepthPartsKey, null, 1.2.dp)
+                        .reliefRaised(relief, keyShape)
                 )
             }
             // 2) label redup, digambar HANYA di luar pill.
@@ -2042,8 +2003,8 @@ internal fun SkeuTabBar(
     }
 }
 
-/** Dialog fisik: `depth == null` → `AlertDialog` Material lama persis; `depth != null` → pelat
- *  bersudut tema (chamfer/membulat, B187) dgn bayangan jatuh di belakang + bevel/grain/alur ukir di atas permukaan. */
+/** Dialog fisik: `depth == null` → `AlertDialog` Material lama persis; `depth != null` → lempeng timbul mesin relief
+ *  (bentuk sudut tema, B187; Batch 383 Fase 5: bibir terang + ekstrusi padat, tanpa bayangan jatuh/butiran/alur ukir). */
 @Composable
 internal fun SkeuAlertDialog(
     onDismissRequest: () -> Unit,
@@ -2063,18 +2024,20 @@ internal fun SkeuAlertDialog(
         )
         return
     }
+    // Batch 383 (Fase 5 relief): lempeng timbul relief. Jendela dialog seukuran isi, jadi ekstrusi 5 dp kanan-bawah diberi ruang lewat
+    // padding (di luar jendela akan terpotong) dan permukaan Material dibuat transparan supaya muka lempeng relief yang terlihat.
     val dialogShape = depthCornerShape(depth, depth.panelCorner)
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
         modifier = Modifier
-            .depthCastShadow(dialogShape, depth, DepthPlateShadow, slice = true)
-            .depthPlateSurface(depth, depth.panelCorner, DepthPartsDialog),
+            .padding(end = 5.dp, bottom = 5.dp)
+            .reliefRaised(LocalReliefTokens.current, dialogShape),
         dismissButton = dismissButton,
         title = title,
         text = text,
         shape = dialogShape,
-        containerColor = lerp(depth.faceTop, depth.faceBottom, 0.5f)
+        containerColor = Color.Transparent
     )
 }
 
@@ -2148,7 +2111,7 @@ internal fun SkeuTile(
 }
 
 /** Batch 362: `ModalBottomSheet` bertema (padanan [SkeuAlertDialog]): `depth == null` -> warna wadah bawaan Material; `depth != null` ->
- *  warna pelat tema (sama dgn dialog). Selalu terbuka penuh sesuai isi (tanpa keadaan setengah). Isi dibungkus kolom ber-padding 22dp
+ *  warna kanvas tangga relief (Batch 383 Fase 5; kartu isi = timbul di atasnya). Selalu terbuka penuh sesuai isi (tanpa keadaan setengah). Isi dibungkus kolom ber-padding 22dp
  *  (sama dgn tepi layar utama) dan hanya bisa digulir bila isi lebih tinggi dari layar (fontScale besar / banyak band EQ). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -2160,7 +2123,7 @@ internal fun SkeuBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = if (depth != null) lerp(depth.faceTop, depth.faceBottom, 0.5f) else BottomSheetDefaults.ContainerColor
+        containerColor = if (depth != null) LocalReliefTokens.current.canvasBg else BottomSheetDefaults.ContainerColor
     ) {
         Column(
             modifier = Modifier
@@ -2433,12 +2396,13 @@ internal fun SkeuPowerButton(
     val shape: Shape = tokens.depth?.knobShape ?: CircleShape
 
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressedNow by interactionSource.collectIsPressedAsState()
+    val isPressedState = interactionSource.collectIsPressedAsState()
+    val isPressedNow by isPressedState
     val scale by animateFloatAsState(if (isPressedNow) 0.97f else 1f, label = "powerBtnScale")
     val elevation by animateDpAsState(if (pressed || isPressedNow) 0.dp else 6.dp, label = "powerBtnElevation")
     // Batch 180: depth != null (Old Money) = timbul saat diam, CEKUNG saat ON/ditekan (sumur).
+    // Batch 383 (Fase 5 relief): tema berkedalaman = elemen dorong relief (`reliefPush`); ON = `held` cekung, ditekan = cekung sesaat.
     val depth = tokens.depth
-    val isDown = pressed || isPressedNow
 
     Box(
         modifier = Modifier
@@ -2452,7 +2416,7 @@ internal fun SkeuPowerButton(
             // butuh bleed KELUAR lingkaran (kesan extruded, sama seperti
             // SkeuCard), shadow invert/pressed justru harus KEPOTONG di dalam
             // lingkaran biar kebaca cekung (bukan cuma halo warna kebalik).
-            .then(if (pressed || isPressedNow) Modifier.clip(shape) else Modifier)
+            .then(if (depth == null && (pressed || isPressedNow)) Modifier.clip(shape) else Modifier)
     ) {
         // Batch 52: dual-shadow KHUSUS Neumorphism (0 efek 3 varian lain — tokens
         // Transparent, `SkeuDualDirectionalShadow` no-op). Raised default, INVERT
@@ -2460,12 +2424,6 @@ internal fun SkeuPowerButton(
         // dari shadow terbalik, bukan cuma elevation->0dp+ring seperti sebelumnya.
         if (depth == null) {
             SkeuDualDirectionalShadow(tokens, shape, depth = 10.dp, invert = pressed || isPressedNow, steps = 5)
-        } else if (!isDown) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .depthCastShadow(shape, depth, DepthButtonShadow)
-            )
         }
         // Batch 376 (anti-jank, beban GPU): `Modifier.shadow` di Compose 1.7 = `graphicsLayer { shadowElevation/shape/clip }` dengan warna
         // bayangan bawaan yang sama, jadi bentuk bayangan IDENTIK. Bedanya `elevation` (State animasi) kini dibaca di fase GAMBAR,
@@ -2487,16 +2445,15 @@ internal fun SkeuPowerButton(
                         Modifier
                     }
                 )
-                .clip(shape)
-                .background(if (depth != null && isDown) SolidColor(depth.wellFloor) else tokens.bevelBrush)
-                .background(tokens.specularBrush)
                 .then(
                     if (depth == null) {
-                        Modifier.border(1.5.dp, tokens.bevelBorderBrush, shape)
-                    } else if (!isDown) {
-                        Modifier.depthRingRim(depth, 1.6.dp, depth.knobShape)
-                    } else {
                         Modifier
+                            .clip(shape)
+                            .background(tokens.bevelBrush)
+                            .background(tokens.specularBrush)
+                            .border(1.5.dp, tokens.bevelBorderBrush, shape)
+                    } else {
+                        Modifier.reliefPush(LocalReliefTokens.current, shape, isPressedState, held = pressed)
                     }
                 )
                 .then(
@@ -2513,9 +2470,6 @@ internal fun SkeuPowerButton(
             contentAlignment = Alignment.Center,
             content = content
         )
-        if (depth != null && isDown) {
-            Box(Modifier.matchParentSize().depthWellInner(shape, depth))
-        }
         // Batch 349: orbit tipis di dalam knob (hanya tema berornamen); tanpa pointer input, klik tetap lewat ke tombol.
         val knobOrnament = depth?.ornament
         if (knobOrnament != null) {

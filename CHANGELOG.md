@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 385: mesin relief Fase 5 — bilah tab, tombol daya, dialog, bottom sheet
+
+Permintaan user: "Lanjut resume point!!" (CI run 180 bersih; item tak-terblokir berikutnya = Fase 5). Hanya lapisan visual komponen tema berkedalaman; tema tanpa kedalaman, gestur tab (B191-B195) dan logika tidak berubah. NOT VERIFIED: kompilasi/CI/HP.
+
+- **`SkeuTabBar`**: palung = `reliefRecessed`, pil meluncur = `reliefRaised` (ekstrusi kanan-bawah dipotong palung).
+- **`SkeuPowerButton`**: `reliefPush` (ON = `held` cekung, ditekan = cekung sesaat); tanpa clip/bayangan/cincin lama di tema berkedalaman.
+- **`SkeuAlertDialog`**: `reliefRaised` + padding 5 dp kanan-bawah untuk ruang ekstrusi, permukaan Material transparan. **`SkeuBottomSheet`**: wadah = `canvasBg` relief. Snackbar sudah relief (Fase 2).
+- **Dibuang**: `DepthPlateShadow`, `DepthButtonShadow`, `DepthKeyShadow`, `DepthPartsKey`, `DepthPartsDialog`, `DepthFallbackScale`, impor `SolidColor`; `SpaceBackdropTest` -2 asersi konstanta itu.
+
 ## Batch 384: CI — warning Node 20 hilang, lini masa diciutkan
 
 Permintaan user: "Warning masih ada dan rekap lini masa nya kepanjangan. Ciutkan!!". Laporan run 179: kode bersih (semua alat LULUS); 5 warning tersisa hanya anotasi GitHub "Node.js 20 is deprecated" di job `analisis`. Hanya workflow + skrip; kode aplikasi tidak berubah. NOT VERIFIED: belum ada run CI.

@@ -100,8 +100,6 @@ class SpaceBackdropTest {
     fun `card ornament is drawn only on plates and behind the content`() {
         val code = code(componentsSource)
         assertTrue(code.contains("DepthPartsPlate = DepthParts(face = true, grain = true, frame = true, front = false, ornament = true)"))
-        assertTrue(code.contains("DepthPartsKey = DepthParts(face = false, grain = false, frame = false, front = false)"))
-        assertTrue(code.contains("DepthPartsDialog = DepthParts(face = false, grain = true, frame = true, front = true)"))
         val ops = code.substringAfter("val ops: DrawScope.() -> Unit = {").substringBefore("if (parts.front) {")
         val order = listOf("drawImage(face", "drawRect(brush = DepthGrainBrush", "drawCardOrnament(ornament)", "drawPath(framePath", "for (f in facets)").map { ops.indexOf(it) }
         assertTrue("urutan lapisan pelat: $order", order.all { it >= 0 } && order == order.sorted())
