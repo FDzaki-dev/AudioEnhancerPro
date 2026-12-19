@@ -71,7 +71,7 @@ class KontrolNavigationTest {
         val src = code(boosterSource)
         assertTrue(src.contains("var kontrolPage by rememberSaveable { mutableIntStateOf(KONTROL_PAGE_HUB) }"))
         assertTrue(src.contains("BackHandler(enabled = kontrolPage != KONTROL_PAGE_HUB) { kontrolPage = KONTROL_PAGE_HUB }"))
-        assertTrue(src.contains("if (kontrolPage != KONTROL_PAGE_HUB) {\n        KontrolDestination()\n        } else {"))
+        assertTrue(src.contains("if (kontrolPage != KONTROL_PAGE_HUB) {\n        KontrolDestination()\n        } else if (tampilanPage != TAMPILAN_PAGE_HUB) {"))
     }
 
     @Test

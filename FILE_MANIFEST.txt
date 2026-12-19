@@ -100,6 +100,7 @@ app/src/test/java/com/audioenhancer/booster/ForegroundServiceManifestTest.kt
 app/src/test/java/com/audioenhancer/booster/FormatFreqLabelTest.kt
 app/src/test/java/com/audioenhancer/booster/IdleBypassPolicyTest.kt
 app/src/test/java/com/audioenhancer/booster/KontrolNavigationTest.kt
+app/src/test/java/com/audioenhancer/booster/TampilanNavigationTest.kt
 app/src/test/java/com/audioenhancer/booster/OrphanEffectsTest.kt
 app/src/test/java/com/audioenhancer/booster/OutputGainGuardTest.kt
 app/src/test/java/com/audioenhancer/booster/OutputRouteLabelTest.kt
@@ -127,6 +128,7 @@ docs/archive/PROJECT_STATE_FULL_B352.md
 docs/archive/PROJECT_STATE_LOG_B1-B142.md
 docs/archive/PROJECT_STATE_LOG_B353-B372.md
 docs/archive/PROJECT_STATE_STATUS_B372-B385.md
+docs/archive/PROJECT_STATE_STATUS_B386-B399.md
 docs/archive/roadmap.md
 docs/preset_loudness_check.py
 docs/preview/current.html

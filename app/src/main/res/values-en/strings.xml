@@ -377,4 +377,9 @@
     <string name="kontrol_nav_presets_active">Active: %1$s</string>
     <string name="kontrol_nav_presets_count">%1$d presets ready</string>
     <string name="kontrol_nav_controls_summary">Bass %1$s · Virtualizer %2$s</string>
+    <string name="tampilan_style_title">Display Style</string>
+    <string name="tampilan_nav_style_active">Active: %1$s</string>
+    <string name="tampilan_nav_style_default">Midnight Glass (default)</string>
+    <string name="tampilan_toggle_on">On</string>
+    <string name="tampilan_toggle_off">Off</string>
 </resources>

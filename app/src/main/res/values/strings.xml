@@ -378,4 +378,9 @@
     <string name="kontrol_nav_presets_active">Aktif: %1$s</string>
     <string name="kontrol_nav_presets_count">%1$d preset siap pakai</string>
     <string name="kontrol_nav_controls_summary">Bass %1$s · Virtualizer %2$s</string>
+    <string name="tampilan_style_title">Gaya Tampilan</string>
+    <string name="tampilan_nav_style_active">Aktif: %1$s</string>
+    <string name="tampilan_nav_style_default">Midnight Glass (bawaan)</string>
+    <string name="tampilan_toggle_on">Aktif</string>
+    <string name="tampilan_toggle_off">Nonaktif</string>
 </resources>

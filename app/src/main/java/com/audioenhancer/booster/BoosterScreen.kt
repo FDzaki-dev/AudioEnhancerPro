@@ -75,6 +75,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -709,6 +711,10 @@ private const val CONTROL_SHEET_NONE = -1
 private const val KONTROL_PAGE_HUB = 0
 private const val KONTROL_PAGE_PRESETS = 1
 private const val KONTROL_PAGE_CONTROLS = 2
+
+// Batch 400: halaman tab Tampilan (disimpan lewat rememberSaveable): 0 = ubin navigasi (tab), 1 = halaman Gaya Tampilan (grid ubin gaya + sheet).
+private const val TAMPILAN_PAGE_HUB = 0
+private const val TAMPILAN_PAGE_STYLE = 1
 private const val CONTROL_SHEET_BASS = 0
 private const val CONTROL_SHEET_VIRT = 1
 private const val CONTROL_SHEET_LOUD = 2
@@ -1152,13 +1158,17 @@ fun BoosterScreen(
     var kontrolPage by rememberSaveable { mutableIntStateOf(KONTROL_PAGE_HUB) }
     // Batch 399: Kembali dari halaman Preset Cepat/Kontrol -> ubin navigasi (sheet kontrol menangani Kembali-nya sendiri lebih dulu).
     BackHandler(enabled = kontrolPage != KONTROL_PAGE_HUB) { kontrolPage = KONTROL_PAGE_HUB }
+    // Batch 400: tab Tampilan = 2 ubin (Warna ikut wallpaper, Gaya Tampilan); grid gaya dipindah ke halaman penuh. Kembali -> ubin navigasi (sheet gaya menutup dulu).
+    var tampilanPage by rememberSaveable { mutableIntStateOf(TAMPILAN_PAGE_HUB) }
+    BackHandler(enabled = tampilanPage != TAMPILAN_PAGE_HUB) { tampilanPage = TAMPILAN_PAGE_HUB }
     // Batch 399: gulir layar utama MATI selama isi muat di layar (tab Kontrol = 2 ubin): tanpa gulir, tanpa efek regang ujung; aktif lagi bila isi lebih tinggi
     // dari layar (fontScale besar / layar pendek / tab lain). `maxValue` hanya berubah saat tata letak berubah, bukan tiap piksel gulir.
     val mainScrollState = rememberScrollState()
     var themeSheet by rememberSaveable { mutableIntStateOf(THEME_SHEET_NONE) }
     val onSwipeTab: (Int) -> Unit = { delta ->
         val target = (selectedTabIndex + delta).coerceIn(0, HORIZONTAL_TAB_LAST_INDEX)
-        if (target != selectedTabIndex) {
+        // Batch 400: halaman penuh (Kontrol/Gaya Tampilan) menggantikan layar utama: gestur geser tab tak boleh memindahkan tab di baliknya.
+        if (target != selectedTabIndex && kontrolPage == KONTROL_PAGE_HUB && tampilanPage == TAMPILAN_PAGE_HUB) {
             selectedTabIndex = target
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
@@ -1755,50 +1765,52 @@ fun BoosterScreen(
 
 
     @Composable
-    fun TabPageContent(page: Int) {
-        when (page) {
-        0 -> {
-            KontrolHub()
-        }
-
-        1 -> {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            SkeuCard {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = useDynamicColor,
-                            onValueChange = {
-                                onUseDynamicColorChange(it)
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val messageRes = if (it) {
-                                    R.string.dynamic_color_on_message
-                                } else {
-                                    R.string.dynamic_color_off_message
-                                }
-                                showSnackbar(context.getString(messageRes))
-                            },
-                            role = Role.Switch
-                        )
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+    fun TampilanHub() {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                val stateText = stringResource(if (useDynamicColor) R.string.tampilan_toggle_on else R.string.tampilan_toggle_off)
+                KontrolNavTile(
+                    stringResource(R.string.dynamic_color_title),
+                    stringResource(R.string.dynamic_color_desc),
+                    Icons.Filled.Palette,
+                    MaterialTheme.colorScheme.primary,
+                    stateText = stateText,
+                    trailing = { SkeuSwitch(checked = useDynamicColor, onCheckedChange = null) }
                 ) {
-                    Icon(Icons.Filled.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                    Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
-                        Text(stringResource(R.string.dynamic_color_title), fontWeight = FontWeight.Bold)
-                        Text(
-                            stringResource(R.string.dynamic_color_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = LocalSkeuTokens.current.mutedText
-                        )
-                    }
-                    SkeuSwitch(checked = useDynamicColor, onCheckedChange = null)
+                    val on = !useDynamicColor
+                    onUseDynamicColorChange(on)
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    showSnackbar(context.getString(if (on) R.string.dynamic_color_on_message else R.string.dynamic_color_off_message))
                 }
             }
+            val activeOption = THEME_OPTIONS.firstOrNull { it.key == appThemeStyleKey }
+            KontrolNavTile(
+                stringResource(R.string.tampilan_style_title),
+                if (activeOption != null) {
+                    stringResource(R.string.tampilan_nav_style_active, stringResource(activeOption.titleRes))
+                } else {
+                    stringResource(R.string.tampilan_nav_style_default)
+                },
+                activeOption?.icon ?: Icons.Filled.Palette,
+                MaterialTheme.colorScheme.primary
+            ) {
+                tampilanPage = TAMPILAN_PAGE_STYLE
+            }
         }
+    }
 
+    @Composable
+    fun TampilanDestination() {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SkeuIconButton(onClick = { tampilanPage = TAMPILAN_PAGE_HUB }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+            }
+            Text(
+                stringResource(R.string.tampilan_style_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
         // Batch 365 (anti-scrolling + tampilan premium): 6 kartu toggle gaya (satu scroll panjang) -> grid 2 kolom ubin gaya; ubin aktif = cekung
         // berbingkai aksen + centang. Ketuk ubin -> `ModalBottomSheet` berisi baris toggle PERSIS lama (judul, deskripsi, `SkeuSwitch`); logika
         // tetap: `appThemeStyleKey` = 1 nilai String (pilihan saling eksklusif), toggle ON = pilih gaya itu, OFF = kembali ke Midnight Glass
@@ -1869,6 +1881,17 @@ fun BoosterScreen(
                 }
             }
         }
+    }
+
+    @Composable
+    fun TabPageContent(page: Int) {
+        when (page) {
+        0 -> {
+            KontrolHub()
+        }
+
+        1 -> {
+            TampilanHub()
         }
 
         2 -> {
@@ -2046,6 +2069,8 @@ fun BoosterScreen(
         ) {
         if (kontrolPage != KONTROL_PAGE_HUB) {
         KontrolDestination()
+        } else if (tampilanPage != TAMPILAN_PAGE_HUB) {
+        TampilanDestination()
         } else {
         // Batch 220: Column judul diberi weight(1f) + jarak 8dp ke ikon. Sebelumnya Column tanpa weight diukur
         // lebih dulu dgn lebar penuh, jadi subjudul panjang (ID: "Efek berlaku ke seluruh audio sistem", apalagi
@@ -2410,14 +2435,25 @@ fun BoosterScreen(
     }
 }
 
-/** Batch 399: ubin navigasi tab Kontrol — pintu ke halaman penuh (Preset Cepat / Kontrol). Lencana ikon bergradasi statis (dibuat sekali per aksen),
+/** Batch 399 (dipakai ulang tab Tampilan B400, +[trailing]/[stateText] untuk ubin sakelar): ubin navigasi tab Kontrol — pintu ke halaman penuh (Preset Cepat / Kontrol). Lencana ikon bergradasi statis (dibuat sekali per aksen),
  *  judul + ringkasan keadaan langsung, panah di kanan; umpan balik sentuh = [SkeuTile] (cekung langsung). Tanpa animasi, tanpa elipsis. */
 @Composable
-private fun KontrolNavTile(title: String, subtitle: String, icon: ImageVector, accent: Color, onClick: () -> Unit) {
+private fun KontrolNavTile(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    accent: Color,
+    stateText: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit
+) {
     val badge = remember(accent) { Brush.linearGradient(listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.10f))) }
     SkeuTile(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { if (stateText != null) stateDescription = stateText }
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -2431,7 +2467,12 @@ private fun KontrolNavTile(title: String, subtitle: String, icon: ImageVector, a
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = LocalSkeuTokens.current.mutedText)
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
+            // Batch 400: ubin sakelar (Warna ikut wallpaper) memakai [trailing] = SkeuSwitch; ubin navigasi tetap panah.
+            if (trailing != null) {
+                trailing()
+            } else {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
+            }
         }
     }
 }

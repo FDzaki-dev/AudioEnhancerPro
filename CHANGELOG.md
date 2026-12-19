@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 400: tab Tampilan tanpa gulir vertikal — ubin sakelar dan ubin navigasi Gaya Tampilan
+
+Permintaan user (lanjutan B399, video HP: tab Kontrol sudah 2 ubin, tab Tampilan masih kartu Warna ikut wallpaper + 7 ubin gaya = layar panjang): tab Tampilan juga tidak boleh gulir vertikal.
+
+- **Tab Tampilan** kini `TampilanHub`: (1) ubin sakelar Warna ikut wallpaper (hanya Android 12+; ubin yang sama dengan ubin navigasi tetapi bertanda `SkeuSwitch`, ketuk = ganti langsung + snackbar seperti kartu lama, TalkBack membaca keadaan Aktif/Nonaktif); (2) ubin navigasi Gaya Tampilan (ikon + nama gaya aktif, atau "Midnight Glass (bawaan)").
+- **Halaman penuh** `TampilanDestination`: tombol kembali + judul + grid 7 ubin gaya + sheet toggle, dipindah UTUH dari tab lama (logika pilih gaya tidak berubah). `tampilanPage` tersimpan lewat `rememberSaveable`; Kembali sistem menutup sheet dulu, lalu halaman. Geser horizontal tak memindah tab selagi halaman penuh (Kontrol/Gaya) terbuka.
+- `KontrolNavTile` dipakai ulang (+ parameter `trailing` dan `stateText`); animasi tetap tidak ada. Pengaman gulir B399 (`enabled = maxValue > 0`) tetap berlaku.
+- **String** baru ID + EN (5); **tes** baru `TampilanNavigationTest` (5) dan 1 asersi `KontrolNavigationTest` disesuaikan.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 399: tab Kontrol tanpa gulir vertikal — ubin navigasi premium ke halaman Preset Cepat dan Kontrol
 
 Permintaan user (screenshot tab Kontrol: chip preset + 8 ubin kontrol membuat layar panjang): tab Kontrol tidak boleh gulir vertikal sama sekali.
