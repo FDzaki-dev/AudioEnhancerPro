@@ -643,7 +643,8 @@ private val THEME_OPTIONS = listOf(
     ThemeOption(PrefsHelper.APP_THEME_STUDIO_EQ, R.string.theme_style_studioeq_title, R.string.theme_style_studioeq_desc, Icons.Filled.Equalizer),
     ThemeOption(PrefsHelper.APP_THEME_SERENE_M3, R.string.theme_style_serene_title, R.string.theme_style_serene_desc, Icons.Filled.Spa),
     ThemeOption(PrefsHelper.APP_THEME_OLD_MONEY, R.string.theme_style_oldmoney_title, R.string.theme_style_oldmoney_desc, Icons.Filled.WorkspacePremium),
-    ThemeOption(PrefsHelper.APP_THEME_SPACE, R.string.theme_style_space_title, R.string.theme_style_space_desc, Icons.Filled.Stars)
+    ThemeOption(PrefsHelper.APP_THEME_SPACE, R.string.theme_style_space_title, R.string.theme_style_space_desc, Icons.Filled.Stars),
+    ThemeOption(PrefsHelper.APP_THEME_AURORA_BOREALIS, R.string.theme_style_boreal_title, R.string.theme_style_boreal_desc, Icons.Filled.GraphicEq)
 )
 
 // Batch 158: default `spectrumLevels` BoosterScreen — 1 instance dipakai ulang, bukan array baru per frame.
@@ -1661,20 +1662,25 @@ fun BoosterScreen(
         // tetap: `appThemeStyleKey` = 1 nilai String (pilihan saling eksklusif), toggle ON = pilih gaya itu, OFF = kembali ke Midnight Glass
         // (APP_THEME_AMOLED_GLASS). Sheet ditutup setelah toggle supaya snackbar terlihat. Data gaya = `THEME_OPTIONS` (konstanta top-level).
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            repeat(THEME_OPTIONS.size / 2) { row ->
+            // Batch 390: jumlah gaya kini 7 (ganjil) -> baris terakhir diisi `Spacer` agar ubin tetap 1/2 lebar (dulu `size / 2` membuang gaya ke-7).
+            repeat((THEME_OPTIONS.size + 1) / 2) { row ->
                 ControlTileRow {
                     for (col in 0..1) {
                         val index = row * 2 + col
-                        val option = THEME_OPTIONS[index]
-                        ControlTile(
-                            stringResource(option.titleRes),
-                            option.icon,
-                            MaterialTheme.colorScheme.primary,
-                            null,
-                            true,
-                            Modifier.weight(1f).fillMaxHeight(),
-                            selected = appThemeStyleKey == option.key
-                        ) { themeSheet = index }
+                        if (index < THEME_OPTIONS.size) {
+                            val option = THEME_OPTIONS[index]
+                            ControlTile(
+                                stringResource(option.titleRes),
+                                option.icon,
+                                MaterialTheme.colorScheme.primary,
+                                null,
+                                true,
+                                Modifier.weight(1f).fillMaxHeight(),
+                                selected = appThemeStyleKey == option.key
+                            ) { themeSheet = index }
+                        } else {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }

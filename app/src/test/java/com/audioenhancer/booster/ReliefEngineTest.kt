@@ -58,12 +58,12 @@ class ReliefEngineTest {
     }
 
     @Test
-    fun `pemetaan tema mencakup ketujuh gaya`() {
+    fun `pemetaan tema mencakup kedelapan gaya`() {
         val start = source.indexOf("internal fun reliefTokensFor(")
         val end = source.indexOf("internal val LocalReliefTokens")
         assertTrue(start in 0 until end)
         val body = source.substring(start, end)
-        for (name in listOf("AMOLED_GLASS", "RADICAL_SKEUO", "SKEUOMORPHISM", "STUDIO_EQ", "SERENE_M3", "OLD_MONEY", "SPACE")) {
+        for (name in listOf("AMOLED_GLASS", "RADICAL_SKEUO", "SKEUOMORPHISM", "STUDIO_EQ", "SERENE_M3", "OLD_MONEY", "SPACE", "AURORA_BOREALIS")) {
             assertTrue("gaya $name belum dipetakan", body.contains("AppThemeStyle.$name ->"))
         }
     }
@@ -106,5 +106,38 @@ class ReliefEngineTest {
         assertTrue(source.contains("private object ReliefBitmapStore"))
         assertTrue(source.contains("RELIEF_MAX_BITMAP_PIXELS"))
         assertTrue(source.contains("RELIEF_STORE_MAX_BYTES"))
+    }
+
+    // ---- Batch 390: Aurora Borealis Fase 1 (adopsi `docs/Aurora_Borealis_Theme_Config.txt`) ----
+
+    @Test
+    fun `aurora borealis fase 1 terdaftar penuh memakai palet spesifikasi dan tanpa animasi`() {
+        assertEquals("aurora_borealis", PrefsHelper.APP_THEME_AURORA_BOREALIS)
+        val themeSource = checkNotNull(
+            listOf("src/main/java/com/audioenhancer/booster/Theme.kt", "app/src/main/java/com/audioenhancer/booster/Theme.kt")
+                .map { File(it) }.firstOrNull { it.isFile }?.readText()
+        ) { "Theme.kt tidak ditemukan" }
+        val start = themeSource.indexOf("val BorealVoid")
+        val end = themeSource.indexOf("val BorealSkeuTokens = SkeuTokens(")
+        assertTrue(start in 0 until end)
+        val block = themeSource.substring(start, end).lines().filterNot { it.trim().startsWith("//") || it.trim().startsWith("*") || it.trim().startsWith("/*") }.joinToString("\n")
+        for (hex in listOf(
+            "0xFF050811", "0xFF090E1A", "0xFF0F172A", "0xFF16213A", "0xFF060A14", "0xFF1E2C4D",
+            "0xFF00F5A0", "0xFF00D9F5", "0xFF0ABFBC", "0xFFE6F1FF", "0xFF94A3B8", "0xFF64748B",
+            "0xFF041019", "0xFF1E293B", "0xFF2D3B55", "0xFFF43F5E"
+        )) {
+            assertTrue("warna spesifikasi $hex hilang", block.contains(hex))
+        }
+        for (banned in listOf("animate", "InfiniteTransition", "BlurMaskFilter", "RenderEffect", ".blur(")) {
+            assertFalse("dilarang di tema Aurora Borealis: $banned", block.contains(banned))
+        }
+        assertTrue("BorealDepth harus di atas BorealSkeuTokens (inisialisasi berurutan)", themeSource.indexOf("val BorealDepth = DepthStyle(") in 0 until end)
+        for (wired in listOf(
+            "themeStyle == AppThemeStyle.AURORA_BOREALIS -> BorealDarkColors",
+            "AppThemeStyle.AURORA_BOREALIS -> BorealSkeuTokens",
+            "AppThemeStyle.AURORA_BOREALIS -> BorealShapes"
+        )) {
+            assertTrue("kabel tema hilang: $wired", themeSource.contains(wired))
+        }
     }
 }

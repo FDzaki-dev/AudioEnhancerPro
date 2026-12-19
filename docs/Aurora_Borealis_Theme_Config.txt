@@ -1,0 +1,345 @@
+================================================================================
+PANDUAN LENGKAP KONFIGURASI TEMA: AURORA BOREALIS (AGNOSTIC - DARK MODE ONLY)
+================================================================================
+Versi      : 2.0.0 (Edisi Kaya Ornamen & Siklus Warna Berkala Zero-GPU Load)
+Mode       : Dark Mode Only (Strictly Enforced)
+Sifat      : Framework-Agnostic (Web/CSS, React, Vue, Tailwind, Flutter,
+             React Native, Terminal, IDE, dll.)
+Arsitektur : Zero-GPU-Load Periodic Color Cycle (Pergantian warna berkala berbasis
+             CSS Custom Properties / JS Timer interval panjang tanpa animasi
+             60fps, tanpa repaints berat, dan tanpa backdrop-filter/blur live).
+================================================================================
+
+1. FILOSOFI & ARSITEKTUR ZERO-GPU LOAD (RAMAI TAPI RINGAN MUTLAK)
+--------------------------------------------------------------------------------
+Agar tampilan terasa kaya ornamen ("ramai" secara visual) sekaligus dapat
+berganti-ganti spektrum warna aurora secara berkala tanpa membebani GPU perangkat
+(0% continuous GPU shader/compositor load), konfigurasi ini memakai 4 aturan:
+
+1. Discrete State Switching (Bukan Animasi 60fps):
+   Warna aksen utama, aksen kedua, dan pita cahaya berpindah setiap 15–30 detik
+   (atau per sesi/waktu) hanya dengan menukar nilai variabel token (`--aurora-active-1`,
+   `--aurora-active-2`) menggunakan transisi CSS `color`/`border-color` sangat
+   singkat (0.6s ease) lalu kembali diam total (0% idle GPU).
+2. No Live Blur / No Animated Gradients:
+   Hindari `backdrop-filter: blur()`, `filter: drop-shadow()`, atau `@keyframes`
+   yang menggerakkan `background-position` / `transform` secara terus-menerus.
+3. Static Pre-Composited Patterns:
+   Ornamen ramai dibentuk dari pola geometris CSS statis (`radial-gradient` &
+   `repeating-linear-gradient` ukuran kecil yang di-cache browser sebagai 1 tile
+   tekstur statis di memori) serta karakter simbol Unicode/ASCII.
+4. Respect Reduced Motion:
+   Otomatis mengunci ke fase warna statis pertama jika perangkat mengaktifkan
+   `prefers-reduced-motion: reduce` atau mode hemat baterai.
+
+
+2. PALET WARNA INTI & 4 FASE SIKLUS SPEKTRUM AURORA (PERIODIC PHASES)
+--------------------------------------------------------------------------------
+A. Latar Belakang & Permukaan (Tetap Gelap Pekat di Semua Fase)
+   - bg-void         : #050811  (Kanvas dasar terdalam)
+   - bg-primary      : #090E1A  (Latar utama halaman / aplikasi)
+   - bg-secondary    : #0F172A  (Panel sekunder, sidebar, kartu utama)
+   - bg-elevated     : #16213A  (Kartu timbul, modal, popover)
+   - bg-well         : #060A14  (Permukaan cekung untuk input & blok kode)
+   - bg-hover        : #1E2C4D  (Status hover interaktif)
+
+B. Empat Fase Pergantian Warna Berkala (Periodic Aurora Phases)
+   Sistem berpindah dari Fase 1 -> 2 -> 3 -> 4 secara berkala (misal tiap 20 detik):
+
+   [FASE 1: BOREAL EMERALD - Langit Kutub Klasik]
+   - active-primary   : #00F5A0  (Zamrud Neon)
+   - active-secondary : #00D9F5  (Sian Kutub)
+   - active-tertiary  : #0ABFBC  (Teal Arktik)
+   - active-tint      : rgba(0, 245, 160, 0.14)
+
+   [FASE 2: GLACIAL CYAN - Badai Magnetik Biru]
+   - active-primary   : #00D9F5  (Sian Elektrik)
+   - active-secondary : #38BDF8  (Biru Glasier)
+   - active-tertiary  : #818CF8  (Indigo Malam)
+   - active-tint      : rgba(0, 217, 245, 0.14)
+
+   [FASE 3: COSMIC VIOLET - Puncak Ionosfer Ungu]
+   - active-primary   : #A855F7  (Ungu Kosmik)
+   - active-secondary : #00D9F5  (Sian Kontras)
+   - active-tertiary  : #EC4899  (Magenta Pendar)
+   - active-tint      : rgba(168, 85, 247, 0.15)
+
+   [FASE 4: SOLAR MAGENTA - Suar Kutub Langka]
+   - active-primary   : #F472B6  (Magenta Cerah)
+   - active-secondary : #00F5A0  (Zamrud Kontras)
+   - active-tertiary  : #8B5CF6  (Violet Dalam)
+   - active-tint      : rgba(244, 114, 182, 0.14)
+
+C. Teks, Garis Batas & Status Semantik (Konstan & Kontras Tinggi)
+   - text-primary    : #E6F1FF  (Teks utama - Kontras > 14:1)
+   - text-secondary  : #94A3B8  (Deskripsi & label)
+   - text-muted      : #64748B  (Metadata & placeholder)
+   - text-on-accent  : #041019  (Teks gelap di atas tombol aksen terang)
+   - border-subtle   : #1E293B  (Garis pemisah dasar)
+   - border-default  : #2D3B55  (Garis kartu & input)
+   - status-success  : #10B981
+   - status-info     : #00D9F5
+   - status-warning  : #F59E0B
+   - status-danger   : #F43F5E
+
+
+3. ORNAMEN RAMAI, RELIEF & TEKSTUR MULTI-LAPIS (STATIC GPU-FREE)
+--------------------------------------------------------------------------------
+Kombinasikan lapisan-lapisan statis berikut agar tampilan kaya detail tanpa
+membebani GPU:
+
+A. Latar Kanvas Multi-Tekstur (Starfield + Polar Grid + Diagonal Hatch)
+   Menumpuk 3 pola statis ringan yang di-cache satu kali oleh browser:
+   - Layer 1 (Bintang Mikro)  : radial-gradient(rgba(230,241,255,0.11) 1px, transparent 1px) [22px x 22px]
+   - Layer 2 (Bintang Sedang) : radial-gradient(rgba(0,217,245,0.14) 1.2px, transparent 1.2px) [58px x 58px]
+   - Layer 3 (Kisi Topografi) : linear-gradient(to right, rgba(30,41,59,0.38) 1px, transparent 1px),
+                                linear-gradient(to bottom, rgba(30,41,59,0.38) 1px, transparent 1px) [44px x 44px]
+
+B. Relief Ukir & Bevel Ganda (Double-Bevel Carved Relief)
+   - Kartu Utama (Timbul Berbingkai):
+     box-shadow:
+       inset 0 1px 0 0 rgba(230, 241, 255, 0.12),
+       inset 0 -1px 0 0 rgba(4, 7, 15, 0.85),
+       0 6px 16px rgba(3, 6, 14, 0.75);
+   - Panel Cekung / Slot Data (Carved Inset Well):
+     background: #060A14;
+     box-shadow:
+       inset 0 2px 4px rgba(2, 4, 10, 0.9),
+       inset 0 0 0 1px rgba(15, 23, 42, 0.9),
+       0 1px 0 rgba(230, 241, 255, 0.05);
+
+C. Ornamen Sudut Instrumen Kutub (HUD Corner Brackets & Crosshairs)
+   - Gunakan pseudo-element `::before` dan `::after` pada kartu utama untuk
+     menampilkan siku sudut 10px berwarna `var(--aurora-active-1)` di pojok kiri
+     atas dan kanan bawah, ditambah tanda silang mikro (`+`) di bagian header.
+
+D. Pita Garis Horizon & Strip Pendar Statis (Static Aurora Ribbons)
+   - Top Bar Accent Strip (Garis 3px di puncak kartu/halaman):
+     background: linear-gradient(90deg,
+       var(--aurora-active-1) 0%,
+       var(--aurora-active-2) 50%,
+       var(--aurora-active-3) 100%);
+   - Divider Berornamen (Garis pemisah dengan titik pusat bercahaya):
+     background: linear-gradient(90deg, transparent, #2D3B55 20%, var(--aurora-active-1) 50%, #2D3B55 80%, transparent);
+
+E. Paket Ornamen Tekstual & Simbol Dekoratif (Unicode / ASCII Art Kit)
+   Siap ditempelkan pada header aplikasi, terminal, sidebar, atau footer:
+   - Mahkota Header : ╭─ ✦ ◈ ❖ ─── [ AURORA BOREALIS SYSTEM ] ─── ❖ ◈ ✦ ─╮
+   - Pembatas Ramai : ◈═══❖═══✦═══❖═══◈═══❖═══✦═══❖═══◈═══❖═══✦═══❖═══◈
+   - Garis Kompas   : ┼───────✧───────◈───────✧───────┼
+   - Penanda Item   : ◈ (Primer) | ❖ (Sekunder) | ✦ (Sorotan) | ▸ (Aksi) | ⬡ (Modul)
+   - Lencana Sudut  : 「 ✦ POLAR-DARK // v2.0 」
+
+
+4. IMPLEMENTASI KONFIGURASI SIAP PAKAI (ZERO-GPU PERIODIC ENGINE)
+--------------------------------------------------------------------------------
+
+--- A. CSS TOKENS + ORNAMEN RAMAI + TRANSISI RINGAN (style.css) ---
+:root,
+[data-aurora-phase="0"] {
+  color-scheme: dark;
+
+  /* Permukaan Statis */
+  --aurora-bg-void: #050811;
+  --aurora-bg-primary: #090E1A;
+  --aurora-bg-secondary: #0F172A;
+  --aurora-bg-elevated: #16213A;
+  --aurora-bg-well: #060A14;
+  --aurora-bg-hover: #1E2C4D;
+
+  /* Fase 0: Boreal Emerald */
+  --aurora-active-1: #00F5A0;
+  --aurora-active-2: #00D9F5;
+  --aurora-active-3: #0ABFBC;
+  --aurora-active-tint: rgba(0, 245, 160, 0.14);
+
+  /* Tipografi & Border */
+  --aurora-text-primary: #E6F1FF;
+  --aurora-text-secondary: #94A3B8;
+  --aurora-text-muted: #64748B;
+  --aurora-text-on-accent: #041019;
+  --aurora-border-subtle: #1E293B;
+  --aurora-border-default: #2D3B55;
+}
+
+[data-aurora-phase="1"] {
+  /* Fase 1: Glacial Cyan */
+  --aurora-active-1: #00D9F5;
+  --aurora-active-2: #38BDF8;
+  --aurora-active-3: #818CF8;
+  --aurora-active-tint: rgba(0, 217, 245, 0.14);
+}
+
+[data-aurora-phase="2"] {
+  /* Fase 2: Cosmic Violet */
+  --aurora-active-1: #A855F7;
+  --aurora-active-2: #00D9F5;
+  --aurora-active-3: #EC4899;
+  --aurora-active-tint: rgba(168, 85, 247, 0.15);
+}
+
+[data-aurora-phase="3"] {
+  /* Fase 3: Solar Magenta */
+  --aurora-active-1: #F472B6;
+  --aurora-active-2: #00F5A0;
+  --aurora-active-3: #8B5CF6;
+  --aurora-active-tint: rgba(244, 114, 182, 0.14);
+}
+
+/* Transisi hanya aktif 0.7 detik saat fase berganti, lalu 0% GPU saat diam */
+.aurora-sync,
+.aurora-sync * {
+  transition:
+    color 0.7s ease,
+    background-color 0.7s ease,
+    border-color 0.7s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-sync,
+  .aurora-sync * {
+    transition: none !important;
+  }
+}
+
+/* Kanvas Ramai Statis (Starfield Ganda + Kisi Topografi) */
+.aurora-rich-canvas {
+  background-color: var(--aurora-bg-primary);
+  background-image:
+    radial-gradient(rgba(230, 241, 255, 0.11) 1px, transparent 1px),
+    radial-gradient(rgba(0, 217, 245, 0.15) 1.2px, transparent 1.2px),
+    linear-gradient(to right, rgba(30, 41, 59, 0.36) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 41, 59, 0.36) 1px, transparent 1px);
+  background-size: 22px 22px, 58px 58px, 44px 44px, 44px 44px;
+  background-position: 0 0, 11px 17px, 0 0, 0 0;
+}
+
+/* Kartu Ber relief + Siku Sudut Instrumen Kutub */
+.aurora-ornate-card {
+  position: relative;
+  background-color: var(--aurora-bg-secondary);
+  border: 1px solid var(--aurora-border-default);
+  border-top: 2px solid var(--aurora-active-1);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 0 rgba(230, 241, 255, 0.1),
+    inset 0 -1px 0 0 rgba(4, 7, 15, 0.8),
+    0 8px 20px rgba(3, 6, 14, 0.7);
+}
+
+/* Ornamen Siku Sudut Kiri-Atas & Kanan-Bawah (Tanpa GPU Cost) */
+.aurora-ornate-card::before,
+.aurora-ornate-card::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  border-color: var(--aurora-active-2);
+  border-style: solid;
+}
+
+.aurora-ornate-card::before {
+  top: 5px;
+  left: 5px;
+  border-width: 2px 0 0 2px;
+}
+
+.aurora-ornate-card::after {
+  bottom: 5px;
+  right: 5px;
+  border-width: 0 2px 2px 0;
+}
+
+--- B. SCRIPT PENGATUR SIKLUS BERKALA ZERO-GPU (VANILLA JS / AGNOSTIC) ---
+/*
+  Skrip ini hanya berjalan 1x setiap 20.000 ms (20 detik), dan otomatis berhenti
+  saat tab tidak aktif (document.hidden) sehingga penggunaan CPU/GPU = 0%.
+*/
+(function initAuroraPeriodicCycle(intervalMs = 20000) {
+  const totalPhases = 4;
+  let currentPhase = 0;
+  const root = document.documentElement;
+  root.classList.add("aurora-sync");
+
+  setInterval(() => {
+    if (document.hidden) return; // Hemat daya penuh saat tab tersembunyi
+    currentPhase = (currentPhase + 1) % totalPhases;
+    root.setAttribute("data-aurora-phase", String(currentPhase));
+  }, intervalMs);
+})();
+
+--- C. DESIGN TOKENS JSON (MULTI-PHASE & ORNAMENTS) ---
+{
+  "theme": "Aurora Borealis",
+  "version": "2.0.0",
+  "mode": "dark-only",
+  "gpuLoadProfile": "zero-idle-discrete-cycle",
+  "cycleIntervalMs": 20000,
+  "surfaces": {
+    "void": "#050811",
+    "primary": "#090E1A",
+    "secondary": "#0F172A",
+    "elevated": "#16213A",
+    "well": "#060A14",
+    "hover": "#1E2C4D"
+  },
+  "phases": [
+    {
+      "id": 0,
+      "name": "Boreal Emerald",
+      "primary": "#00F5A0",
+      "secondary": "#00D9F5",
+      "tertiary": "#0ABFBC",
+      "tint": "rgba(0, 245, 160, 0.14)"
+    },
+    {
+      "id": 1,
+      "name": "Glacial Cyan",
+      "primary": "#00D9F5",
+      "secondary": "#38BDF8",
+      "tertiary": "#818CF8",
+      "tint": "rgba(0, 217, 245, 0.14)"
+    },
+    {
+      "id": 2,
+      "name": "Cosmic Violet",
+      "primary": "#A855F7",
+      "secondary": "#00D9F5",
+      "tertiary": "#EC4899",
+      "tint": "rgba(168, 85, 247, 0.15)"
+    },
+    {
+      "id": 3,
+      "name": "Solar Magenta",
+      "primary": "#F472B6",
+      "secondary": "#00F5A0",
+      "tertiary": "#8B5CF6",
+      "tint": "rgba(244, 114, 182, 0.14)"
+    }
+  ],
+  "ornaments": {
+    "patterns": {
+      "microStars": "radial-gradient(rgba(230, 241, 255, 0.11) 1px, transparent 1px)",
+      "cyanStars": "radial-gradient(rgba(0, 217, 245, 0.15) 1.2px, transparent 1.2px)",
+      "topographyGrid": "linear-gradient(to right, rgba(30, 41, 59, 0.36) 1px, transparent 1px), linear-gradient(to bottom, rgba(30, 41, 59, 0.36) 1px, transparent 1px)"
+    },
+    "glyphs": {
+      "crown": "╭─ ✦ ◈ ❖ ─── [ AURORA BOREALIS ] ─── ❖ ◈ ✦ ─╮",
+      "divider": "◈═══❖═══✦═══❖═══◈═══❖═══✦═══❖═══◈",
+      "bullets": ["◈", "❖", "✦", "▸", "⬡"]
+    }
+  }
+}
+
+
+5. CHECKLIST PERFORMA ZERO-GPU & KUALITAS VISUAL
+--------------------------------------------------------------------------------
+[x] Tidak menggunakan `backdrop-filter: blur()` yang memicu offscreen GPU pass.
+[x] Tidak menggunakan `@keyframes` berulang (60fps) pada gradien atau bayangan.
+[x] Pergantian warna hanya memperbarui CSS Custom Properties setiap 20 detik
+    dan otomatis pause ketika `document.hidden === true`.
+[x] Seluruh pola latar (bintang mikro + bintang sian + kisi topografi) bersifat
+    statis dan hanya di-rasterisasi 1x oleh mesin layout.
+[x] Kontras teks utama (#E6F1FF) tetap > 14:1 di keempat fase warna aurora.
+================================================================================

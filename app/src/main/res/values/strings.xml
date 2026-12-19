@@ -120,6 +120,8 @@
     <string name="theme_style_oldmoney_desc">Aktifkan Old Money — tipografi serif klasik yang berkelas, sudut bersiku halus ala bingkai berlapis emas, dengan aksen burgundy dalam berpadu emas antik dan gading hangat. Nonaktif = Midnight Glass (bawaan).</string>
     <string name="theme_style_space_title">Cosmic Orange</string>
     <string name="theme_style_space_desc">Aktifkan Cosmic Orange — kosmos jingga membara yang megah: nebula amber dan merah bara, pita galaksi miring, gerhana planet berkorona di cakrawala, medan bintang bara, serta cincin orbit dengan satelit emas; kartu bersapuan orbit raksasa (satu sudut membulat besar, tiga sudut tajam), tepi bercahaya jingga dan emas, tipografi lebar berjarak. Ornamen digambar sekali ke bitmap kecil tanpa animasi: ringan untuk GPU, CPU, dan baterai. Nonaktif = Midnight Glass (bawaan).</string>
+    <string name="theme_style_boreal_title">Aurora Borealis</string>
+    <string name="theme_style_boreal_desc">Aktifkan Aurora Borealis — langit kutub biru-malam dengan aksen zamrud neon dan sian kutub, kartu timbul bertepi tipis berbingkai instrumen, kontras teks tinggi. Nonaktif = Midnight Glass (bawaan).</string>
 
     <!-- Kartu baterai -->
     <string name="battery_card_title">Kenapa perlu izin baterai &amp; autostart?</string>

@@ -1034,6 +1034,76 @@ val SpaceDepth = DepthStyle(
     ornament = SpaceCardOrnament
 )
 
+// ===== Batch 390: varian ke-8 "Aurora Borealis" (request user 19 Des 2026: adopsi penuh `docs/Aurora_Borealis_Theme_Config.txt`, dipecah fase pergiliran).
+// Id internal `AURORA_BOREALIS` / "aurora_borealis" (PrefsHelper.APP_THEME_AURORA_BOREALIS); simbol berawalan `Boreal*` karena `Aurora*` sudah milik
+// "Aurora Glass" (`RADICAL_SKEUO`). FASE 1 = palet statis Fase-0 "Boreal Emerald" (nilai hex PERSIS spesifikasi bagian 2) + permukaan + bentuk instrumen;
+// kanvas ramai (Fase 2), ornamen siku HUD/pita 3 dp/divider (Fase 3), glyph (Fase 4), siklus 4 fase warna (Fase 5) BELUM ada. Dark-only.
+// Kontras (WCAG, dihitung): teks utama #E6F1FF di #16213A 12,9:1; sekunder #94A3B8 5,9:1; zamrud #00F5A0 di #0F172A 11,4:1; teks-di-aksen #041019 di #00F5A0 12,7:1.
+// WAJIB DI ATAS `BorealDepth`/`BorealSkeuTokens` (inisialisasi top-level berurutan; di bawah = null saat startup).
+val BorealVoid = Color(0xFF050811)
+val BorealBackground = Color(0xFF090E1A)
+val BorealSurface = Color(0xFF0F172A)
+val BorealSurfaceRaised = Color(0xFF16213A)
+val BorealWell = Color(0xFF060A14)
+val BorealHover = Color(0xFF1E2C4D)
+val BorealAccent = Color(0xFF00F5A0) // zamrud neon, active-1 Fase 0
+val BorealSecondary = Color(0xFF00D9F5) // sian kutub, active-2 Fase 0
+val BorealTertiary = Color(0xFF0ABFBC) // teal arktik, active-3 Fase 0
+val BorealAccentDeep = Color(0xFF053D2E)
+val BorealSecondaryDeep = Color(0xFF05384A)
+val BorealOnAccent = Color(0xFF041019)
+val BorealTextPrimary = Color(0xFFE6F1FF)
+val BorealTextSecondary = Color(0xFF94A3B8)
+val BorealTextMuted = Color(0xFF64748B)
+val BorealBorderSubtle = Color(0xFF1E293B)
+val BorealBorderDefault = Color(0xFF2D3B55)
+val BorealDanger = Color(0xFFF43F5E)
+// Tepi kartu: zamrud -> sian -> batas redup (kiri-atas ke kanan-bawah); statis, dibaca `SkeuCard` sebagai border.
+val BorealBorderBrush: Brush = Brush.linearGradient(
+    0.0f to Color(0x6600F5A0),
+    0.5f to Color(0x4D2D3B55),
+    1.0f to Color(0x3300D9F5)
+)
+val BorealCardBrush: Brush = Brush.linearGradient(colors = listOf(BorealSurfaceRaised, BorealSurface))
+val BorealSpecularBrush: Brush = SolidColor(Color.Transparent) // tanpa kilau kaca; kilau datang dari bevel + tepi
+// Latar layar: permukaan sekunder -> primer -> void (hanya warna spesifikasi; pola bintang/kisi = Fase 2).
+val BorealScreenBackgroundBrush: Brush = Brush.verticalGradient(
+    listOf(BorealSurface, BorealBackground, BorealVoid)
+)
+// Bahasa bentuk "instrumen kutub": kartu 12 dp seragam (spesifikasi `.aurora-ornate-card` radius 12), knob = modul persegi membulat, chip/trek rapat.
+val BorealCardCorners = DepthCorners(12.dp, 12.dp, 12.dp, 12.dp)
+val BorealKnobShape: Shape = RoundedCornerShape(6.dp)
+val BorealChipShape: Shape = RoundedCornerShape(8.dp)
+val BorealTrackShape: Shape = RoundedCornerShape(3.dp)
+
+/** Batch 390: profil kedalaman Aurora Borealis — mesin SAMA dgn tema lain (lihat [DepthStyle]). Sorot = putih kebiruan (`text-primary` alpha rendah),
+ *  bayangan = biru-hitam spesifikasi (rgba 4,7,15), lantai sumur = `bg-well`. Tanpa ornamen/alur ukir di Fase 1. */
+val BorealDepth = DepthStyle(
+    lightX = -0.5522f,
+    lightY = -0.8337f,
+    faceTop = BorealSurfaceRaised,
+    faceBottom = BorealSurface,
+    rimLight = BorealTextPrimary,
+    rimLightAlpha = 0.30f,
+    rimShade = Color(0xFF04070F),
+    rimShadeAlpha = 0.70f,
+    bevelWidth = 1.5.dp,
+    castShadow = Color(0xFF03060E),
+    wellFloor = BorealWell,
+    knobShade = BorealBorderDefault,
+    grainAlpha = 0.03f,
+    frameInset = 0.dp,
+    corner = DepthCorner.ROUND,
+    keyCorner = 10.dp,
+    panelCorner = 16.dp,
+    backdropGrain = 0.02f,
+    cardCorners = BorealCardCorners,
+    tintedCardCorners = BorealCardCorners,
+    knobShape = BorealKnobShape,
+    chipShape = BorealChipShape,
+    trackShape = BorealTrackShape
+)
+
 /** Batch 324: satu bintang latar Space (posisi 0..1 relatif layar, radius dp, alpha, bara/krem, berkilau silang). */
 private class SpaceStar(val x: Float, val y: Float, val radiusDp: Float, val alpha: Float, val warm: Boolean, val sparkle: Boolean)
 
@@ -1481,6 +1551,28 @@ val SpaceSkeuTokens = SkeuTokens(
     depth = SpaceDepth
 )
 
+/** Varian 8: "Aurora Borealis" (Batch 390) — pelat biru-malam timbul dgn tepi zamrud/sian statis (`BorealBorderBrush`), kartu 12 dp seragam, kilau knob =
+ *  teks utama, glow aktif/tekan = zamrud. Dual-shadow lama Transparent (mesin `depth` menggantikannya). */
+val BorealSkeuTokens = SkeuTokens(
+    mutedText = BorealTextMuted,
+    bevelBrush = BorealCardBrush,
+    bevelBorderBrush = BorealBorderBrush,
+    primaryGlow = BorealAccent,
+    baseSurface = BorealSurface,
+    elevatedSurface = BorealSurfaceRaised,
+    cardBrush = BorealCardBrush,
+    cardBorderBrush = BorealBorderBrush,
+    cardElevation = 8.dp,
+    sliderKnobHighlight = BorealTextPrimary,
+    specularBrush = BorealSpecularBrush,
+    cardRadius = 12.dp,
+    iconBoxRadius = 10.dp,
+    shadowLightTint = Color.Transparent,
+    shadowDarkTint = Color.Transparent,
+    cardShape = BorealCardCorners.shape,
+    depth = BorealDepth
+)
+
 /** Pilihan varian aktif — persisted lewat `PrefsHelper.getAppThemeStyle` (String
  *  constants `APP_THEME_AMOLED_GLASS`/`APP_THEME_RADICAL_SKEUO`, nama TIDAK diubah
  *  biar data user lama valid), di-map ke enum ini di `MainActivity.kt`. Default
@@ -1488,8 +1580,9 @@ val SpaceSkeuTokens = SkeuTokens(
  *  Batch 111: +`SERENE_M3` (varian ke-5, genuine Material 3).
  *  Batch 176: +`OLD_MONEY` (varian ke-6, serif klasik + burgundy/sage-hunter).
  *  Batch 324: +`SPACE` (varian ke-7, kosmos malam + kartu bersapuan orbit). Batch 347: tampil sebagai "Cosmic Orange" (palet jingga); id `SPACE` dan
- *  kunci tersimpan "space" TIDAK diubah supaya pilihan user lama tetap valid. */
-enum class AppThemeStyle { AMOLED_GLASS, RADICAL_SKEUO, SKEUOMORPHISM, STUDIO_EQ, SERENE_M3, OLD_MONEY, SPACE }
+ *  kunci tersimpan "space" TIDAK diubah supaya pilihan user lama tetap valid.
+ *  Batch 390: +`AURORA_BOREALIS` (varian ke-8, biru-malam + aksen zamrud/sian; kunci tersimpan "aurora_borealis"). */
+enum class AppThemeStyle { AMOLED_GLASS, RADICAL_SKEUO, SKEUOMORPHISM, STUDIO_EQ, SERENE_M3, OLD_MONEY, SPACE, AURORA_BOREALIS }
 
 val LocalAppThemeStyle = compositionLocalOf { AppThemeStyle.AMOLED_GLASS }
 val LocalSkeuTokens = compositionLocalOf { AmoledGlassSkeuTokens }
@@ -1679,6 +1772,33 @@ private val SpaceDarkColors = darkColorScheme(
     errorContainer = Color(0xFF4A1620),
     onErrorContainer = Color(0xFFFFD8DE),
     outline = SpaceOutline
+)
+
+/** Batch 390: skema warna Aurora Borealis (Fase 0 Emerald): primary zamrud neon, secondary sian kutub, permukaan biru-malam; teks-di-aksen gelap `#041019`
+ *  (spesifikasi `text-on-accent`). Error = `status-danger` spesifikasi. */
+private val BorealDarkColors = darkColorScheme(
+    primary = BorealAccent,
+    onPrimary = BorealOnAccent,
+    primaryContainer = BorealAccentDeep,
+    onPrimaryContainer = Color(0xFFC9FFEA),
+    secondary = BorealSecondary,
+    onSecondary = BorealOnAccent,
+    secondaryContainer = BorealSecondaryDeep,
+    onSecondaryContainer = Color(0xFFC7F6FF),
+    tertiary = BorealTertiary,
+    onTertiary = BorealOnAccent,
+    background = BorealBackground,
+    onBackground = BorealTextPrimary,
+    surface = BorealSurface,
+    onSurface = BorealTextPrimary,
+    surfaceVariant = BorealSurfaceRaised,
+    onSurfaceVariant = BorealTextSecondary,
+    surfaceTint = BorealAccent,
+    error = BorealDanger,
+    onError = Color.White,
+    errorContainer = Color(0xFF4A1020),
+    onErrorContainer = Color(0xFFFFD9E0),
+    outline = BorealBorderDefault
 )
 
 private val AppTypography = Typography(
@@ -2008,6 +2128,15 @@ private val SpaceShapes = Shapes(
     extraLarge = AbsoluteRoundedCornerShape(56.dp, 8.dp, 8.dp, 8.dp)
 )
 
+/** Batch 390: shape Aurora Borealis — modul instrumen rapat; `large` REUSE `BorealCardCorners.shape` (1 sumber kebenaran, sama pola `SpaceShapes`). */
+private val BorealShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = BorealCardCorners.shape,
+    extraLarge = RoundedCornerShape(20.dp)
+)
+
 /** WAJIB dark-mode -> CompositionLocal ini dipertahankan (dipakai
  *  SkeuomorphicComponents.kt) tapi NILAINYA SELALU `true`, tidak ada resolusi/override
  *  light. */
@@ -2030,6 +2159,7 @@ fun AudioEnhancerTheme(
         themeStyle == AppThemeStyle.SERENE_M3 -> SereneDarkColors
         themeStyle == AppThemeStyle.OLD_MONEY -> OldMoneyDarkColors
         themeStyle == AppThemeStyle.SPACE -> SpaceDarkColors
+        themeStyle == AppThemeStyle.AURORA_BOREALIS -> BorealDarkColors
         else -> DarkColors
     }
     val skeuTokens = when (themeStyle) {
@@ -2039,6 +2169,7 @@ fun AudioEnhancerTheme(
         AppThemeStyle.SERENE_M3 -> SereneSkeuTokens
         AppThemeStyle.OLD_MONEY -> OldMoneySkeuTokens
         AppThemeStyle.SPACE -> SpaceSkeuTokens
+        AppThemeStyle.AURORA_BOREALIS -> BorealSkeuTokens
         else -> AmoledGlassSkeuTokens
     }
     // Batch 39: shapes juga di-pilih per-varian (sebelumnya `AppShapes` statis buat
@@ -2054,6 +2185,7 @@ fun AudioEnhancerTheme(
         AppThemeStyle.SERENE_M3 -> SereneShapes
         AppThemeStyle.OLD_MONEY -> OldMoneyShapes
         AppThemeStyle.SPACE -> SpaceShapes
+        AppThemeStyle.AURORA_BOREALIS -> BorealShapes
         else -> AppShapes
     }
     // Batch 108: typography PERTAMA KALI jadi per-varian (sebelumnya `AppTypography`

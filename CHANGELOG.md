@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 390: tema Aurora Borealis Fase 1 — varian ke-8 dengan palet Emerald statis
+
+Arahan user: "adopsi penuh config tema ini (pecah jadi fase pergiliran)" (`docs/Aurora_Borealis_Theme_Config.txt`). Fase 1 mendaftarkan tema baru `AURORA_BOREALIS` dan memakai palet Fase-0 Boreal Emerald apa adanya; kanvas ramai, ornamen, glyph, dan siklus warna menyusul per fase. NOT VERIFIED: kompilasi/CI/HP.
+
+- **Registrasi (kontrak enum + kunci persist + `when` eksaustif, 5 berkas kode)**: `AppThemeStyle.AURORA_BOREALIS`, `PrefsHelper.APP_THEME_AURORA_BOREALIS = "aurora_borealis"`, pemetaan di `MainActivity.kt`, `reliefTokensFor` di `ReliefEngine.kt`, ubin gaya ke-7 di `BoosterScreen.kt` (+ string id/en). Simbol berawalan `Boreal*` karena `Aurora*` sudah milik Aurora Glass.
+- **`Theme.kt`**: palet persis spesifikasi bagian 2 (void/primer/sekunder/timbul/sumur/hover, zamrud/sian/teal, teks, batas, status), `BorealDepth` (kartu 12 dp, knob modul 6 dp, chip 8 dp, trek 3 dp, tanpa ornamen), `BorealSkeuTokens`, `BorealDarkColors` (teks-di-aksen `#041019`), `BorealShapes`, gradien latar statis. Tipografi = bawaan.
+- **Grid ubin gaya**: `size / 2` membuang gaya ke-7 -> `(size + 1) / 2` baris, sel kosong diisi `Spacer` berbobot sama.
+- **Tes**: `ReliefEngineTest` pemetaan 8 gaya + 1 tes baru (kunci persist, 16 hex spesifikasi, tanpa animasi/blur di blok tema, urutan inisialisasi `BorealDepth` sebelum token, kabel `Theme.kt`).
+- **Belum (fase berikut)**: kanvas ramai terpanggang (F2), ornamen siku HUD/strip/divider (F3), kit glyph (F4), siklus 4 fase warna (F5, butuh keputusan: timer 20 dtk vs per-sesi).
+
 ## Batch 389: mesin relief Fase 6b — dekorasi dipanggang ke tombol, pil, tombol daya, dan bilah tab
 
 Lanjutan arahan user ("pertahankan seluruh kekayaan dekoratif, dipanggang sekali, zero recomposition"; CI run 184 untuk B388 bersih, 410/410). Kelompok yang bergeser saat ditekan: dekorasi dipasang DI DALAM isi `reliefPush` (setelah modifier itu di rantai), jadi ikut bergeser 3 dp bersama muka yang ditekan tanpa mengubah `ReliefEngine.kt`. NOT VERIFIED: kompilasi/CI/HP.

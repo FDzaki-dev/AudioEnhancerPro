@@ -193,7 +193,7 @@ internal fun reliefTokensFrom(base: Color, accent: Color): ReliefTokens {
     return buildReliefTokens(b.hue, b.saturation, accent)
 }
 
-/** Pemetaan 7 tema -> token relief (dasar = warna latar tema, aksen = warna utama tema). Id internal tema TIDAK berubah. */
+/** Pemetaan 8 tema -> token relief (dasar = warna latar tema, aksen = warna utama tema). Id internal tema TIDAK berubah. */
 internal fun reliefTokensFor(style: AppThemeStyle): ReliefTokens = when (style) {
     AppThemeStyle.AMOLED_GLASS -> reliefTokensFrom(GlassBase, MidnightBlueAccent)
     AppThemeStyle.RADICAL_SKEUO -> reliefTokensFrom(RadicalSurface, RadicalAccent)
@@ -202,6 +202,7 @@ internal fun reliefTokensFor(style: AppThemeStyle): ReliefTokens = when (style) 
     AppThemeStyle.SERENE_M3 -> reliefTokensFrom(SereneBackground, SereneAccent)
     AppThemeStyle.OLD_MONEY -> reliefTokensFrom(OldMoneyBackground, OldMoneyAccent)
     AppThemeStyle.SPACE -> reliefTokensFrom(SpaceBackground, SpaceAccent)
+    AppThemeStyle.AURORA_BOREALIS -> reliefTokensFrom(BorealBackground, BorealAccent)
 }
 
 internal val LocalReliefTokens = compositionLocalOf { ReliefNeutralDark }
