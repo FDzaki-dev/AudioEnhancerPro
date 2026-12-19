@@ -12,5 +12,7 @@ class AudioEnhancerApp : Application() {
         super.onCreate()
         CrashLogger.install(this)
         ServiceWatchdogWorker.schedule(this)
+        // Batch 380: kompilasi AOT otomatis lewat Shizuku, sekali per pemasangan (gulir telat = kode belum terkompilasi); tanpa Shizuku = nol perubahan.
+        ProfileCompileScheduler.start(this)
     }
 }

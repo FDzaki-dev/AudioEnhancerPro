@@ -1,5 +1,16 @@
 # Changelog
 
+## Batch 380: kompilasi AOT otomatis lewat Shizuku (perbaikan permanen gulir telat)
+
+Keluhan user: setelah Batch 379 gulir masih telat mengikuti jari. Log debug menunjukkan frame sudah muat satu vsync (gpu p50 7,4 ms, UI thread 0,6 ms) tetapi `compiledWithProfile=false`; uji user `adb shell cmd package compile -m speed-profile -f com.audioenhancer.booster` membuat lag jauh berkurang. Penyebabnya kode aplikasi belum terkompilasi setelah tiap pemasangan APK (sistem baru mengompilasi saat idle dan mengisi daya), sehingga sentuhan dan gulir berjalan di interpreter/JIT. Kini Boomly menjalankan kompilasi itu sendiri lewat Shizuku, otomatis, satu kali per pemasangan.
+
+- **Alur**: 30 dtk setelah proses mulai dan saat UI tertutup, `ProfileCompileScheduler` meminta layanan shell Shizuku menjalankan `cmd package compile -m speed -f com.audioenhancer.booster` (transaksi baru `CODE_COMPILE` = 4, tanpa argumen dari pemanggil; versi UserService 2 -> 3). Sukses dicatat per `lastUpdateTime` APK, jadi update berikutnya dikompilasi lagi dan pemasangan yang sama tidak diulang.
+- **Mulai ulang proses**: hasil kompilasi hanya dipakai proses yang mulai SESUDAHNYA, jadi setelah sukses proses dimulai ulang sekali saat UI tertutup dan tak ada audio diputar selama 20 dtk (service foreground START_STICKY dihidupkan sistem; watchdog tetap jaring pengaman). Tidak pernah memutus efek saat musik berjalan.
+- **Tanpa Shizuku**: nol perubahan. Tanpa dialog izin baru: bila izin Shizuku untuk Boomly belum ada, tidak ada yang terjadi. Gagal = diam + log (tag `ProfileCompile`), dicoba lagi hanya pada proses berikutnya.
+- **Filter `speed`** (AOT seluruh dex) dipilih karena uji B307 terasa satset dan `speed-profile` (uji user B379) masih menyisakan lag; turunkan `ProfileCompilePolicy.FILTER` bila perlu.
+- **Tes**: `ShizukuInstallerTest` +8 (perintah tetap, aturan sekali-per-pemasangan, syarat UI/pemutaran, kriteria sukses, layanan tanpa argumen, tanpa dialog, penjadwal berbasis kejadian) dan asersi versi/kode transaksi diperbarui.
+- **Validasi**: sandbox tanpa `kotlinc`/Android SDK (Maven diblokir); kurung dan kurawal dicek seimbang, sisanya dibaca manual. NOT VERIFIED: kompilasi, CI, HP. Revert = `Boomly_v379.zip`.
+
 ## Batch 379: latar layar penuh tema berkedalaman di-cache sebagai satu layer luring
 
 Keluhan user: setelah Batch 378 lag turun jauh, tetapi gulir (vertikal maupun horizontal) masih telat mengikuti jari. Log debug 19 Des 2026 (tema Old Money, layar 60 Hz, 1200 frame semuanya disentuh/scroll) menunjukkan gpu p50 turun dari 43,4 ms ke 13,1 ms, tetapi total p50 masih 18,1 ms dan 71% frame di atas 16,7 ms, dengan gambar UI thread hanya 0,5 ms: masih GPU-bound, sehingga isi tertinggal sekitar satu frame di belakang jari. Hanya `MainActivity.kt` dan satu tes; tampilan tidak berubah.

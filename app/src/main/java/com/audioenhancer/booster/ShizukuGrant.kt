@@ -72,7 +72,8 @@ internal object ReverbAccessPolicy {
     /** `tag` UserService HARUS tetap: tanpa tag Shizuku memakai nama kelas, yang tak stabil setelah R8. */
     const val SERVICE_TAG = "boomly-reverb-grant"
     // Batch 344: 1 -> 2 (layanan shell mendapat transaksi `CODE_INSTALL`); versi baru membuat Shizuku memulai ulang proses layanan lama.
-    const val SERVICE_VERSION = 2
+    // Batch 380: 2 -> 3 (transaksi `CODE_COMPILE`, kompilasi AOT Boomly sendiri).
+    const val SERVICE_VERSION = 3
     const val PROCESS_SUFFIX = "grant"
 
     const val CONNECT_TIMEOUT_MS = 8_000L
@@ -127,7 +128,8 @@ internal object DumpCardPolicy {
  * Context/Compose, hanya `Binder` mentah (tanpa AIDL). Perintah izin ([CODE_GRANT], [CODE_REVOKE]) tak menerima argumen, jadi pemegang binder
  * tak bisa memberi izin ke paket atau izin lain. Batch 344: [CODE_INSTALL] menerima SATU berkas APK (ParcelFileDescriptor) dan ukurannya,
  * lalu menjalankan `pm install -r -S <ukuran>` dengan APK dialirkan ke stdin (tanpa dimuat ke memori); perintahnya tetap, hanya angka ukuran
- * yang divalidasi `SilentInstallPolicy.installCommand`. Pemanggilnya hanya Boomly sendiri (UserService hanya bisa diikat oleh paket
+ * yang divalidasi `SilentInstallPolicy.installCommand`. Batch 380: [CODE_COMPILE] tanpa argumen menjalankan `ProfileCompilePolicy.COMPILE_COMMAND`
+ * (`cmd package compile -m speed -f <paket sendiri>`, kompilasi AOT penuh Boomly sendiri). Pemanggilnya hanya Boomly sendiri (UserService hanya bisa diikat oleh paket
  * pemilik kelas ini), dan sebelum mengirim, `ShizukuInstaller` memastikan APK berisi paket Boomly. Kelas ini dipertahankan R8 lewat
  * `proguard-rules.pro` (dibuat lewat refleksi oleh Shizuku, bukan dipanggil dari kode).
  */
@@ -139,6 +141,15 @@ class ShizukuGrantService : Binder() {
                 data.enforceInterface(DESCRIPTOR)
                 val command = if (code == CODE_GRANT) ReverbAccessPolicy.GRANT_COMMAND else ReverbAccessPolicy.REVOKE_COMMAND
                 val (exitCode, output) = runCommand(command)
+                reply?.writeNoException()
+                reply?.writeInt(exitCode)
+                reply?.writeString(output)
+                return true
+            }
+            CODE_COMPILE -> {
+                // Batch 380: tanpa argumen dari pemanggil; satu perintah tetap (`ProfileCompilePolicy.COMPILE_COMMAND`).
+                data.enforceInterface(DESCRIPTOR)
+                val (exitCode, output) = runCommand(ProfileCompilePolicy.COMPILE_COMMAND)
                 reply?.writeNoException()
                 reply?.writeInt(exitCode)
                 reply?.writeString(output)
@@ -202,6 +213,9 @@ class ShizukuGrantService : Binder() {
 
         /** Batch 344: pasang APK (ParcelFileDescriptor + ukuran) lewat `pm install`. */
         const val CODE_INSTALL = 3
+
+        /** Batch 380: kompilasi AOT Boomly sendiri (`cmd package compile -m speed -f`), tanpa argumen. */
+        const val CODE_COMPILE = 4
 
         /** Nomor transaksi "destroy" yang ditetapkan Shizuku (16777115). */
         const val CODE_DESTROY = 16_777_115
