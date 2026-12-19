@@ -1,5 +1,17 @@
 # Changelog
 
+## Batch 381: percepatan CI build.yml (build debug duplikat dilewati, cache Gradle hemat tulis)
+
+Diminta user: refactor workflow build GitHub Actions agar berakselerasi tinggi dan tetap sesuai kebijakan proyek. Hanya `.github/workflows/build.yml` + skrip baru `.github/scripts/ci-timeline.sh`; kode aplikasi tidak berubah (sama dengan B380), `android-artifact.yml` tidak disentuh. NOT VERIFIED: belum ada run CI.
+
+- **Build debug duplikat dilewati**: bila 4 secret keystore lengkap, job langsung `assembleRelease` (mengompilasi sumber yang sama, R8/shrink ikut teruji). Build debug hanya jalan bila secret tak lengkap (satu-satunya verifikasi kompilasi). Cek secret + dekode keystore dipindah ke depan build. Nama artifact log gagal: `log_fail_v*-release-run*` (jalur release) atau `-debug-` (tanpa secret).
+- **Cache Gradle manual**: `actions/cache/restore@v4` tiap run; `cache/save@v4` hanya saat tidak ada kecocokan persis (kunci = bulan UTC + hash `**/*.gradle*`, `gradle.properties`, `config/**`; jadi disegarkan tiap bulan atau saat dependensi berubah). Menggantikan `cache: 'gradle'` setup-java yang menulis cache pada tiap run berkunci baru. Daemon dihentikan sebelum simpan; simpan berjalan SETELAH publish agar rilis tak tertunda.
+- **`concurrency`** grup `build-release-<ref>` dengan cancel-in-progress: run usang berhenti lebih awal (Stale Run Guard tetap jaring kedua). Risiko sempit: pembatalan tepat di tengah publish Release.
+- **Lini masa durasi**: izin `actions: read` + langkah akhir non-blocking yang menulis durasi tiap langkah ke ringkasan run (`ci-timeline.sh`: `set +e`, `exit 0`, batas byte; tanpa data = NOT VERIFIED, bukan gagal).
+- **Tidak berubah**: nama tag/judul Release/nama APK/nama artifact (dibaca in-app updater), urutan upload artifact lalu publish + cadangan `gh`, Stale Run Guard, preflight, retry jaringan, pin `ubuntu-24.04`, timeout 45 mnt.
+- **Belum dikerjakan (BLOKER)**: "ubin dialog konfirmasi terakhir sebelum pasang senyap tak cekung saat diklik" — tidak ada dialog konfirmasi pasang senyap di kode (lihat PROJECT_STATE risiko 15); butuh layar/tombol persis dari user.
+- **Catatan temuan laporan CI run 176 (B380)**: 4 error lint `NewApi` + 1 SpotBugs di `ShizukuInstaller.kt` dicatat untuk batch kode tersendiri (risiko 14). Revert CI = `Boomly_v380.zip`.
+
 ## Batch 380: kompilasi AOT otomatis lewat Shizuku (perbaikan permanen gulir telat)
 
 Keluhan user: setelah Batch 379 gulir masih telat mengikuti jari. Log debug menunjukkan frame sudah muat satu vsync (gpu p50 7,4 ms, UI thread 0,6 ms) tetapi `compiledWithProfile=false`; uji user `adb shell cmd package compile -m speed-profile -f com.audioenhancer.booster` membuat lag jauh berkurang. Penyebabnya kode aplikasi belum terkompilasi setelah tiap pemasangan APK (sistem baru mengompilasi saat idle dan mengisi daya), sehingga sentuhan dan gulir berjalan di interpreter/JIT. Kini Boomly menjalankan kompilasi itu sendiri lewat Shizuku, otomatis, satu kali per pemasangan.

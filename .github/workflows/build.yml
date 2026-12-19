@@ -2,11 +2,24 @@ name: Build AudioEnhancerPro Release APK
 
 # Batch 199: static analysis + tes unit PINDAH ke `android-artifact.yml` (laporan ringkas untuk Claude).
 # Workflow ini = build + Release + artifact APK saja. Detail: komentar di step "Publish build summary".
+# Batch 381 (akselerasi tinggi, 5 perubahan; analisis/laporan TETAP di `android-artifact.yml`, paralel & non-blocking):
+# (1) build debug yang DUPLIKAT dilewati bila keystore lengkap (release sudah mengompilasi seluruh sumber yang sama; debug hanya
+#     jadi cadangan verifikasi saat secret tak ada); (2) cache Gradle manual: restore tiap run, SIMPAN hanya saat miss (kunci memuat
+#     bulan = penyegaran berkala, hash berkas build = ganti saat dependensi berubah) — run rutin tanpa waktu tulis cache;
+#     (3) `concurrency` cancel-in-progress (run usang tak menghabiskan menit); (4) lini masa durasi per langkah dicatat ke ringkasan
+#     run (`.github/scripts/ci-timeline.sh`, non-blocking) sebagai data untuk batch percepatan berikutnya; (5) izin `actions: read`
+#     untuk (4). Tidak berubah: nama tag/judul Release/nama APK/nama artifact, urutan publish, Stale Run Guard, preflight, retry.
 
 on:
   push:
     branches: [ "main", "master" ]
   workflow_dispatch:
+
+# Batch 381: dorongan beruntun -> run lama dibatalkan (Stale Run Guard tetap jaring kedua untuk run yang sudah lewat checkout).
+# Satu grup per ref; run `workflow_dispatch` di ref yang sama juga masuk grup ini (disengaja: satu build rilis aktif per cabang).
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: true
 
 # Batch 40: debug+release DIGABUNG jadi 1 job (sebelumnya 2 job terpisah,
 # `release: needs: build`) — kenapa ini pemangkasan waktu paling besar:
@@ -29,6 +42,8 @@ jobs:
     # Batch 11: WAJIB buat publish GitHub Release (bukan cuma Actions Artifact).
     permissions:
       contents: write
+      # Batch 381: baca daftar langkah/durasi job ini untuk `ci-timeline.sh` (`gh api .../jobs`).
+      actions: read
     # Batch 356 (anti "reconnect tanpa ujung"): batas waktu job keras. Sebelumnya tidak ada -> unduhan/koneksi yang menggantung
     # bisa menghabiskan sampai batas bawaan GitHub (6 jam). 45 mnt = jauh di atas build normal, tapi menutup kasus macet.
     timeout-minutes: 45
@@ -110,12 +125,35 @@ jobs:
       # cache otomatis invalidate sendiri kalau dependency berubah. Run PERTAMA
       # setelah workflow ini tetap full-download (gak ada cache lama buat
       # dipakai), tapi run KEDUA dst jauh lebih cepat.
+      # Batch 381: `cache: 'gradle'` bawaan setup-java MENULIS cache di akhir SETIAP run yang kuncinya berubah/tak ada (puluhan detik
+      # kompres+unggah ~300 MB). Diganti restore manual + simpan HANYA saat miss (lihat step "Simpan cache Gradle (hanya saat miss)").
+      # Cakupan jalur sama persis dengan bawaan setup-java: ~/.gradle/caches + ~/.gradle/wrapper.
       - name: Set up JDK 17
         uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '17'
-          cache: 'gradle'
+
+      - name: Kunci cache Gradle (bulanan)
+        id: cache_key
+        # Kunci dihitung SEKALI di awal (sebelum build menambah berkas ke workspace) lalu dipakai restore DAN simpan, supaya `hashFiles`
+        # tak berubah di akhir job (kunci beda = simpan berulang tiap run).
+        run: |
+          M="$(date -u +%Y-%m)"
+          echo "month=$M" >> "$GITHUB_OUTPUT"
+          echo "key=gradle-${{ runner.os }}-$M-${{ hashFiles('**/*.gradle*', 'gradle.properties', 'config/**') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Pulihkan cache Gradle
+        id: gradle_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.cache_key.outputs.key }}
+          restore-keys: |
+            gradle-${{ runner.os }}-${{ steps.cache_key.outputs.month }}-
+            gradle-${{ runner.os }}-
 
       # Batch 356: preflight koneksi — gagal CEPAT (<~3 mnt) bila host yang pasti dibutuhkan tak terjangkau, BUKAN setelah menit-menit
       # kompilasi. Wajib: services.gradle.org (bootstrap wrapper) & api.github.com (publish Release). Maven/Google/plugin portal hanya
@@ -209,34 +247,8 @@ jobs:
             chmod +x gradlew
           } 2>&1 | tee gradle-wrapper-bootstrap.log
 
-      # Job ini SELALU jalan dan tidak butuh secret apapun — build debug murni buat
-      # verifikasi cepat kalau kode-nya kompilasi dengan benar, independen dari
-      # status keystore secrets. Output di-tee ke file buat diupload sebagai
-      # artifact kalau gagal.
-      - name: Build debug APK
-        run: |
-          "$RUNNER_TEMP/gradle-retry.sh" gradle-build-debug.log assembleDebug --stacktrace
-
-      # Diminta user: artifact 'log_fail_v*' biar gampang diunduh langsung kalau CI
-      # gagal, tanpa perlu buka & scroll log mentah di tab Actions.
-      - name: Upload failure log (debug build)
-        if: failure() && steps.bootstrap.outcome != 'skipped'
-        uses: actions/upload-artifact@v7
-        with:
-          name: log_fail_v${{ steps.version.outputs.name }}-debug-run${{ github.run_number }}
-          path: |
-            gradle-wrapper-bootstrap.log
-            gradle-build-debug.log
-            **/build/reports/**
-          retention-days: 14
-          if-no-files-found: warn
-
-      # Dari sini setara job "release" lama — CUMA jalan kalau KEYSTORE_BASE64 dkk
-      # sudah diset di GitHub Secrets. Kalau belum, step-step ini di-skip (bukan
-      # gagal). Kalau "Build debug APK" di atas gagal, SEMUA step berikut ini
-      # otomatis ke-skip juga (perilaku standar GitHub Actions: job berstatus
-      # failing, step tanpa `if: failure()`/`if: always()` otomatis dilewati) —
-      # persis sama seperti sebelumnya waktu masih `needs: build` antar-job.
+      # Batch 381: cek secret + dekode keystore DIPINDAH ke sini (sebelum build) supaya build debug bisa diputuskan dari ada/tidaknya
+      # secret. Isi kedua step TIDAK berubah.
       - name: Check keystore secret availability
         id: secret_check
         env:
@@ -258,6 +270,39 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
 
+      # Job ini SELALU jalan dan tidak butuh secret apapun — build debug murni buat
+      # verifikasi cepat kalau kode-nya kompilasi dengan benar, independen dari
+      # status keystore secrets. Output di-tee ke file buat diupload sebagai
+      # artifact kalau gagal.
+      # Batch 381: DILEWATI bila keystore lengkap — `assembleRelease` di bawah mengompilasi sumber yang sama (kegagalan kompilasi tetap
+      # tertangkap + R8/shrink ikut diuji), sedangkan build debug di sini = kompilasi Kotlin+dex+paket kedua kali (menit terbesar yang
+      # terbuang). Tanpa secret lengkap: build debug jalan seperti sebelumnya sebagai satu-satunya verifikasi kompilasi.
+      - name: Build debug APK
+        id: build_debug
+        if: steps.secret_check.outputs.has_secret != 'true'
+        run: |
+          "$RUNNER_TEMP/gradle-retry.sh" gradle-build-debug.log assembleDebug --stacktrace
+
+      # Diminta user: artifact 'log_fail_v*' biar gampang diunduh langsung kalau CI
+      # gagal, tanpa perlu buka & scroll log mentah di tab Actions.
+      - name: Upload failure log (debug build)
+        if: failure() && steps.build_debug.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: log_fail_v${{ steps.version.outputs.name }}-debug-run${{ github.run_number }}
+          path: |
+            gradle-wrapper-bootstrap.log
+            gradle-build-debug.log
+            **/build/reports/**
+          retention-days: 14
+          if-no-files-found: warn
+
+      # Dari sini setara job "release" lama — CUMA jalan kalau KEYSTORE_BASE64 dkk
+      # sudah diset di GitHub Secrets. Kalau belum, step-step ini di-skip (bukan
+      # gagal). Kalau "Build debug APK" di atas gagal, SEMUA step berikut ini
+      # otomatis ke-skip juga (perilaku standar GitHub Actions: job berstatus
+      # failing, step tanpa `if: failure()`/`if: always()` otomatis dilewati) —
+      # persis sama seperti sebelumnya waktu masih `needs: build` antar-job.
       # Batch 40: daemon Gradle/Kotlin dari step "Build debug APK" di atas masih
       # panas (1 job = 1 VM = 1 daemon yang bisa dipakai ulang), jadi step ini
       # start lebih cepat dibanding dulu (job terpisah = daemon dingin dari nol).
@@ -455,6 +500,24 @@ jobs:
           fi
           echo "Release dipublish lewat jalur cadangan (tag $TAG)."
 
+      # Batch 381: simpan cache Gradle HANYA saat tidak ada kecocokan persis (miss) — run rutin dengan berkas build tak berubah = 0 detik
+      # tulis cache. Dijalankan SETELAH publish supaya rilis tak tertunda; `always()` agar unduhan dependensi dari run yang gagal di
+      # tengah tetap tersimpan (kecuali run dibatalkan). Daemon dihentikan dulu supaya berkas cache tidak sedang ditulis.
+      - name: Simpan cache Gradle (hanya saat miss)
+        if: always() && !cancelled() && steps.gradle_cache.outcome == 'success' && steps.gradle_cache.outputs.cache-hit != 'true' && steps.bootstrap.outcome != 'skipped'
+        continue-on-error: true
+        run: ./gradlew --stop >/dev/null 2>&1 || true
+
+      - name: Simpan cache Gradle (unggah)
+        if: always() && !cancelled() && steps.gradle_cache.outcome == 'success' && steps.gradle_cache.outputs.cache-hit != 'true' && steps.bootstrap.outcome != 'skipped'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.cache_key.outputs.key }}
+
       # Batch 199 — analisis statis (detekt + detektDebug + lintDebug), tes unit, dan peringatan kompilator Kotlin
       # DIPINDAH keluar dari workflow ini ke `.github/workflows/android-artifact.yml` (adaptasi template user):
       # hasilnya kini 1 berkas `laporan-untuk-claude.txt` (artifact `AEP_laporan-untuk-claude_run<N>`), bukan
@@ -481,6 +544,9 @@ jobs:
             echo "| **Versi** | \`${VERSION_NAME:-gagal ditentukan}\` |"
             echo "| **Commit** | \`$(git rev-parse --short HEAD)\` |"
             echo "| **Trigger** | ${{ github.event_name }} oleh @${{ github.actor }} |"
+            if [ "$HAS_SECRET" = "true" ]; then
+              echo "| **Build debug** | dilewati (release mengompilasi sumber yang sama; Batch 381) |"
+            fi
             echo "| **Pesan commit** | $(git log -1 --pretty=%s | cut -c1-120) |"
             if [ -n "$APK_PATH" ] && [ -f "$APK_PATH" ]; then
               if [ "$RELEASE_OUTCOME" = "success" ] || [ "$FALLBACK_OUTCOME" = "success" ]; then
@@ -495,3 +561,11 @@ jobs:
             fi
             echo "| **Laporan Claude** | workflow \"Android CI Artifact for Claude\" (paralel, artifact \`laporan-untuk-claude\`) |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Batch 381: lini masa durasi per langkah (non-blocking; data untuk batch percepatan berikutnya). Logika di skrip terpisah.
+      - name: Lini masa durasi langkah
+        if: always() && !cancelled()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/ci-timeline.sh
