@@ -235,4 +235,18 @@ class SpaceBackdropTest {
         val store = bodyOf(src, "private object DepthBitmapStore {")
         assertTrue(store.contains("MAX_ENTRIES") && store.contains("MAX_BYTES"))
     }
+
+    // ---- Batch 387 (Fase 6b): sisa mesin bayangan Gaussian lama + switch lama dibuang ----
+
+    @Test
+    fun `legacy gaussian shadow engine and legacy switch stay removed`() {
+        val src = code(componentsSource)
+        listOf(
+            "LegacySkeuSwitch", "depthCastShadow", "depthWellInner", "depthWellLip", "depthDome", "depthRingRim",
+            "depthKnobFace", "depthPillRim", "DepthKnobShadow", "renderDepthCastShadow", "renderDepthWellInner"
+        ).forEach { assertFalse("mesin lama sudah dibuang (B387): $it", src.contains(it)) }
+        val switch = bodyOf(src, "internal fun SkeuSwitch(")
+        assertTrue("SkeuSwitch langsung memanggil ReliefSwitch", switch.contains("ReliefSwitch(checked, onCheckedChange, modifier, accentColor, enabled)"))
+        assertFalse("tanpa cabang tema tanpa kedalaman", switch.contains("depth"))
+    }
 }

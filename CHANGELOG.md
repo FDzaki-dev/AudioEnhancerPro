@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 387: mesin relief Fase 6b — sisa mesin bayangan Gaussian lama dan switch lama dibuang
+
+Permintaan user: "Lanjut fase 6b!!" (CI run 182 untuk B386 bersih: semua alat LULUS, 408/408 tes). Hanya penghapusan kode mati di `SkeuomorphicComponents.kt` (+1 tes penjaga); semua 7 tema berkedalaman sudah memakai mesin relief, jadi tampilan dan perilaku tidak berubah. NOT VERIFIED: kompilasi/CI/HP.
+
+- **`SkeuSwitch`**: kini langsung `ReliefSwitch` (cabang tema tanpa kedalaman dibuang); `LegacySkeuSwitch` dihapus.
+- **Dibuang karena kehilangan pemanggil**: `depthCastShadow`, `depthWellInner`, `depthWellLip`, `renderDepthCastShadow`, `renderDepthWellInner`, `drawShadowBitmap`, `drawShadowSlices`, `DepthShadowLayer`/`DepthShadowSpec`/`DepthKnobShadow`, konstanta `Slice*`/`DepthWellBitmapScale`/`DepthTemplateScale`, `depthBlurRadius`, `depthDome`, `depthRingRim`, `depthKnobFace`, `depthPillRim`, dan impor `BlurMaskFilter`/`Paint`/`animateColorAsState`/`BlendMode`/`PathFillType`. Berkas 3184 -> ±2730 baris; `BlurMaskFilter` tak ada lagi di berkas ini.
+- **Dipertahankan (masih terpanggil)**: bevel facet `depthRoundFacets`/`depthCornerFacets` (lewat nilai bawaan `DepthPartsPlate` di `depthPlateSurface`), `SkeuDualDirectionalShadow`, cabang `depth == null` tombol/tab/dialog/kolom isian.
+- **Tes**: `SpaceBackdropTest` +1 (mesin bayangan lama dan switch lama tetap terbuang; `SkeuSwitch` = `ReliefSwitch`).
+- **Belum dikerjakan (batas sesi)**: (i) `ReliefText` judul, (iii) sinkron `ArchitectureTest` (`UI_COMPOSE`/`UI_PURE` + `ReliefEngine`).
+
 ## Batch 386: mesin relief Fase 6a — butiran, alur ukir, dan ornamen kartu dipertahankan, dipanggang sekali
 
 Keputusan user (pilihan 2): ornamen Cosmic Orange, butiran, alur ukir, dan bentuk per-tema DIPERTAHANKAN di atas relief; arahan "komponen tema dipanggang sekali, zero recomposition". Hanya kartu (`SkeuCard`, `SkeuTintedCard`) di tema berkedalaman; gestur, logika, dan tema tanpa kedalaman tidak berubah. NOT VERIFIED: kompilasi/CI/HP.

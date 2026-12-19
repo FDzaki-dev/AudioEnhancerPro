@@ -47,13 +47,11 @@ package com.audioenhancer.booster
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BlurMaskFilter
 import android.os.Build
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -95,7 +93,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas as GfxCanvas
 import androidx.compose.ui.graphics.ClipOp
@@ -104,9 +101,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
@@ -302,6 +297,9 @@ private fun BoxScope.SkeuDualDirectionalShadow(
 // gading, sisi membelakangi = hitam hangat, bukan gradien miring palsu); (3) bayangan jatuh
 // Gaussian beneran 3 lapis (kontak / tengah / ambient) + grain halus agar permukaan bukan datar.
 //
+// CATATAN Batch 387 (Fase 6b): bayangan Gaussian + template 9-slice (butir 3 di atas dan poin 1-2 di bawah) sudah DIBUANG;
+// kartu/tombol/switch memakai mesin relief. Sisa blok ini = riwayat desain, bukan kode aktif.
+//
 // OPTIMASI BEBAN PROSESOR (Batch 184, request user "efek jangan membebani prosesor device"):
 //  1. Blur Gaussian di-render di bitmap PERANGKAT LUNAK (`Canvas(ImageBitmap)` + `BlurMaskFilter`;
 //     BUKAN canvas hardware = alasan larangan B14/B32) — dan untuk kartu besar HANYA SEKALI:
@@ -318,37 +316,7 @@ private fun BoxScope.SkeuDualDirectionalShadow(
 //  5. Tak ada alokasi di lambda gambar (Path/Brush dibangun di blok cache, bukan per frame).
 // =====================================================================================
 
-private const val DepthWellBitmapScale = 0.75f
-private const val DepthTemplateScale = 0.5f
 private const val DepthSqrt2 = 1.4142135f
-
-// Template 9-slice bayangan pelat (dp): zona sudut tak-meregang Kx/Ky (>= chamfer 8 + offset
-// maks + 2.5 sigma terlebar), margin kiri/atas/kanan/bawah, lebar pita tengah Z. Divalidasi simulasi:
-// selisih alpha maks 3%, rata-rata 0.2% vs render langsung. Elemen < 2*Kx x 2*Ky → bitmap sendiri.
-private const val SliceKx = 44f
-private const val SliceKy = 52f
-private const val SliceML = 16f
-private const val SliceMT = 10f
-private const val SliceMR = 34f
-private const val SliceMB = 40f
-private const val SliceZ = 8f
-
-/** Satu lapis bayangan jatuh. [dx]/[dy] = offset (dp, + = kanan/bawah, menjauhi cahaya kiri-atas),
- *  [blur] = lebar blur (~2 sigma, dp), [alpha] = kepekatan lapis. */
-private class DepthShadowLayer(val dx: Float, val dy: Float, val blur: Float, val alpha: Float)
-
-/** Kumpulan lapis + margin bleed seragam (dp) + skala bitmap untuk jalur bitmap-per-ukuran. */
-private class DepthShadowSpec(val layers: List<DepthShadowLayer>, val bleedDp: Float, val scale: Float)
-
-// Knob kecil (thumb slider/switch).
-private val DepthKnobShadow = DepthShadowSpec(
-    listOf(
-        DepthShadowLayer(0.6f, 1.0f, 1.4f, 0.85f),
-        DepthShadowLayer(1.8f, 3.0f, 4.0f, 0.55f)
-    ),
-    10f,
-    DepthWellBitmapScale
-)
 
 /** Bagian dekorasi pelat yang digambar: [face] permukaan ter-bake, [grain] butiran, [frame] alur
  *  ukir; [front] = digambar DI ATAS konten (overlay dialog), bukan di belakang. [ornament] (Batch 348) = ornamen
@@ -371,11 +339,6 @@ private val DepthPartsRelief = DepthParts(face = false, grain = true, frame = tr
 /** Batch 386: dekorasi kartu di atas ini (piksel) tak dipanggang (jatuh ke gambar langsung, seperti `RELIEF_MAX_BITMAP_PIXELS`). */
 private const val DEPTH_DECOR_MAX_PIXELS = 1_200_000L
 
-/** `BlurMaskFilter.radius` → sigma = 0.57735 * radius + 0.5 (konversi Skia). Dibalik di sini
- *  supaya parameter layer = sigma yang diinginkan (px bitmap), minimal radius 0.5 (radius <= 0
- *  melempar IllegalArgumentException). */
-private fun depthBlurRadius(sigmaPx: Float): Float = ((sigmaPx - 0.5f) / 0.57735f).coerceAtLeast(0.5f)
-
 private fun Outline.toDepthPath(): Path {
     val o = this
     return when (o) {
@@ -385,8 +348,8 @@ private fun Outline.toDepthPath(): Path {
     }
 }
 
-/** Kunci cache global. [kind]: 1 template bayangan pelat, 2 bayangan per-ukuran, 3 bayangan dalam
- *  sumur, 4 permukaan pelat ter-bake, 5 dekorasi kartu relief ter-bake (butiran + ornamen + alur ukir). */
+/** Kunci cache global. [kind]: 4 permukaan pelat ter-bake, 5 dekorasi kartu relief ter-bake (butiran + ornamen + alur ukir).
+ *  Batch 387: kind 1-3 (bayangan Gaussian pelat/per-ukuran/sumur) dibuang bersama mesin bayangan lama. */
 private data class DepthStoreKey(
     val kind: Int,
     val w: Int,
@@ -515,195 +478,6 @@ private fun renderDepthFace(style: DepthStyle, tint: Color?): ImageBitmap {
         }
     }
     return Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888).asImageBitmap()
-}
-
-/** Render bayangan jatuh (timbul) ke bitmap perangkat lunak. Bitmap = bentuk + margin
- *  ([mL],[mT],[mR],[mB] dp); bentuk digambar di (mL, mT). Semua panjang dihitung dalam px-bitmap
- *  (`dp * density * scale`), `Density(k)` membuat sudut chamfer/rounded (dalam dp) ikut skala. */
-private fun renderDepthCastShadow(
-    shape: Shape,
-    wPx: Float,
-    hPx: Float,
-    density: Float,
-    style: DepthStyle,
-    layers: List<DepthShadowLayer>,
-    mL: Float,
-    mT: Float,
-    mR: Float,
-    mB: Float,
-    scale: Float
-): ImageBitmap {
-    val k = density * scale
-    val bw = ceil((wPx + (mL + mR) * density) * scale).toInt().coerceAtLeast(2)
-    val bh = ceil((hPx + (mT + mB) * density) * scale).toInt().coerceAtLeast(2)
-    val bmp = ImageBitmap(bw, bh, ImageBitmapConfig.Argb8888)
-    val canvas = GfxCanvas(bmp)
-    val base = shape.createOutline(Size(wPx * scale, hPx * scale), LayoutDirection.Ltr, Density(k)).toDepthPath()
-    for (layer in layers) {
-        val path = Path().apply { addPath(base, Offset(mL * k + layer.dx * k, mT * k + layer.dy * k)) }
-        val paint = Paint().apply {
-            isAntiAlias = true
-            color = style.castShadow.copy(alpha = layer.alpha)
-        }
-        paint.asFrameworkPaint().maskFilter =
-            BlurMaskFilter(depthBlurRadius(layer.blur * 0.5f * k), BlurMaskFilter.Blur.NORMAL)
-        canvas.drawPath(path, paint)
-    }
-    return bmp
-}
-
-/** Render bayangan DALAM (cekung): oklusi ambien merata + bayangan gelap dari dinding sisi kiri-atas
- *  + bibir terang tipis di dinding sisi kanan-bawah, dipotong ke bentuk (`DstOut` pada area luar =
- *  tepi tetap mulus). */
-private fun renderDepthWellInner(shape: Shape, wPx: Float, hPx: Float, density: Float, style: DepthStyle): ImageBitmap {
-    val bw = (wPx * DepthWellBitmapScale).roundToInt().coerceAtLeast(1)
-    val bh = (hPx * DepthWellBitmapScale).roundToInt().coerceAtLeast(1)
-    val k = density * DepthWellBitmapScale
-    val bmp = ImageBitmap(bw, bh, ImageBitmapConfig.Argb8888)
-    val canvas = GfxCanvas(bmp)
-    val shapePath = shape.createOutline(Size(bw.toFloat(), bh.toFloat()), LayoutDirection.Ltr, Density(k)).toDepthPath()
-    val pad = 48f * k
-    fun outside(dx: Float, dy: Float): Path = Path().apply {
-        fillType = PathFillType.EvenOdd
-        addRect(Rect(-pad + dx, -pad + dy, bw + pad + dx, bh + pad + dy))
-        addPath(shapePath, Offset(dx, dy))
-    }
-    val ao = Paint().apply {
-        isAntiAlias = true
-        color = style.castShadow.copy(alpha = 0.40f)
-    }
-    ao.asFrameworkPaint().maskFilter = BlurMaskFilter(depthBlurRadius(2.6f * k), BlurMaskFilter.Blur.NORMAL)
-    canvas.drawPath(outside(0.4f * k, 0.6f * k), ao)
-    val shadow = Paint().apply {
-        isAntiAlias = true
-        color = style.castShadow.copy(alpha = 0.85f)
-    }
-    shadow.asFrameworkPaint().maskFilter = BlurMaskFilter(depthBlurRadius(1.6f * k), BlurMaskFilter.Blur.NORMAL)
-    canvas.drawPath(outside(2.0f * k, 2.6f * k), shadow)
-    val lip = Paint().apply {
-        isAntiAlias = true
-        color = style.rimLight.copy(alpha = 0.20f)
-    }
-    lip.asFrameworkPaint().maskFilter = BlurMaskFilter(depthBlurRadius(0.5f * k), BlurMaskFilter.Blur.NORMAL)
-    canvas.drawPath(outside(-1.0f * k, -1.2f * k), lip)
-    val cut = Paint().apply {
-        isAntiAlias = true
-        color = Color.Black
-        blendMode = BlendMode.DstOut
-    }
-    canvas.drawPath(outside(0f, 0f), cut)
-    return bmp
-}
-
-/** Gambar bitmap bayangan per-ukuran (margin seragam [bleedDp] di semua sisi). */
-private fun DrawScope.drawShadowBitmap(bmp: ImageBitmap, density: Float, scale: Float, bleedDp: Float) {
-    val m = (bleedDp * density).roundToInt()
-    drawImage(
-        image = bmp,
-        dstOffset = IntOffset(-m, -m),
-        dstSize = IntSize((bmp.width / scale).roundToInt(), (bmp.height / scale).roundToInt())
-    )
-}
-
-/** Gambar template bayangan pelat sebagai 8 irisan (9-slice; irisan tengah tertutup permukaan
- *  pelat opak jadi dilewati). Sudut tak meregang, pita tepi meregang sepanjang sumbunya. */
-private fun DrawScope.drawShadowSlices(bmp: ImageBitmap, w: Float, h: Float, density: Float, scale: Float) {
-    val q = density * scale
-    val f = 1f / scale
-    val lw = ((SliceML + SliceKx) * q).roundToInt()
-    val cw = (SliceZ * q).roundToInt()
-    val rw = bmp.width - lw - cw
-    val th = ((SliceMT + SliceKy) * q).roundToInt()
-    val ch = (SliceZ * q).roundToInt()
-    val bth = bmp.height - th - ch
-    val xL0 = -SliceML * density
-    val xL1 = xL0 + lw * f
-    val xR1 = w + SliceMR * density
-    val xR0 = xR1 - rw * f
-    val yT0 = -SliceMT * density
-    val yT1 = yT0 + th * f
-    val yB1 = h + SliceMB * density
-    val yB0 = yB1 - bth * f
-    fun patch(sx: Int, sy: Int, sw: Int, sh: Int, x0: Float, y0: Float, x1: Float, y1: Float) {
-        val ix0 = x0.roundToInt()
-        val iy0 = y0.roundToInt()
-        val ix1 = x1.roundToInt()
-        val iy1 = y1.roundToInt()
-        if (sw > 0 && sh > 0 && ix1 > ix0 && iy1 > iy0) {
-            drawImage(bmp, IntOffset(sx, sy), IntSize(sw, sh), IntOffset(ix0, iy0), IntSize(ix1 - ix0, iy1 - iy0))
-        }
-    }
-    patch(0, 0, lw, th, xL0, yT0, xL1, yT1)
-    patch(lw, 0, cw, th, xL1, yT0, xR0, yT1)
-    patch(lw + cw, 0, rw, th, xR0, yT0, xR1, yT1)
-    patch(0, th, lw, ch, xL0, yT1, xL1, yB0)
-    patch(lw + cw, th, rw, ch, xR0, yT1, xR1, yB0)
-    patch(0, th + ch, lw, bth, xL0, yB0, xL1, yB1)
-    patch(lw, th + ch, cw, bth, xL1, yB0, xR0, yB1)
-    patch(lw + cw, th + ch, rw, bth, xR0, yB0, xR1, yB1)
-}
-
-/** Bayangan jatuh (digambar DI BELAKANG, boleh keluar batas — jangan di-clip di atasnya).
- *  [slice] = pakai template 9-slice bersama bila ukuran cukup besar (kartu); selain itu bitmap per-ukuran. */
-private fun Modifier.depthCastShadow(
-    shape: Shape,
-    style: DepthStyle,
-    spec: DepthShadowSpec,
-    slice: Boolean = false
-): Modifier = depthDraw("castShadow", shape, style, spec, slice) {
-    val w = size.width
-    val h = size.height
-    val d = density
-    if (w < 1f || h < 1f) {
-        onDrawBehind { }
-    } else if (slice && w >= 2f * SliceKx * d && h >= 2f * SliceKy * d) {
-        val tpl = DepthBitmapStore.get(DepthStoreKey(1, 0, 0, d, shape, style, spec)) {
-            renderDepthCastShadow(
-                shape, (2f * SliceKx + SliceZ) * d, (2f * SliceKy + SliceZ) * d, d, style, spec.layers,
-                SliceML, SliceMT, SliceMR, SliceMB, DepthTemplateScale
-            )
-        }
-        onDrawBehind { drawShadowSlices(tpl, w, h, d, DepthTemplateScale) }
-    } else {
-        val bmp = DepthBitmapStore.get(DepthStoreKey(2, w.roundToInt(), h.roundToInt(), d, shape, style, spec)) {
-            renderDepthCastShadow(
-                shape, w, h, d, style, spec.layers, spec.bleedDp, spec.bleedDp, spec.bleedDp, spec.bleedDp, spec.scale
-            )
-        }
-        onDrawBehind { drawShadowBitmap(bmp, d, spec.scale, spec.bleedDp) }
-    }
-}
-
-/** Bayangan dalam sumur cekung — digambar di ATAS lantai sumur, di dalam bentuk (bitmap sudah
- *  dipotong ke bentuk). Taruh SETELAH `.background(lantai)`, SEBELUM konten/thumb. */
-private fun Modifier.depthWellInner(shape: Shape, style: DepthStyle): Modifier = depthDraw("wellInner", shape, style) {
-    val w = size.width
-    val h = size.height
-    val d = density
-    if (w < 2f || h < 2f) {
-        onDrawBehind { }
-    } else {
-        val wi = w.roundToInt()
-        val hi = h.roundToInt()
-        val bmp = DepthBitmapStore.get(DepthStoreKey(3, wi, hi, d, shape, style, null)) {
-            renderDepthWellInner(shape, wi.toFloat(), hi.toFloat(), d, style)
-        }
-        onDrawBehind { drawImage(bmp, dstSize = IntSize(wi, hi)) }
-    }
-}
-
-/** Bibir luar sumur: garis terang tipis di tepi kanan-bawah LUAR sumur (tempat cahaya menangkap
- *  bibir lubang). Dipasang SEBELUM `.clip(shape)` supaya tidak terpotong; lantai sumur menutupi
- *  sisanya sehingga hanya sabit tipis di kanan-bawah yang tampak. */
-private fun Modifier.depthWellLip(shape: Shape, style: DepthStyle): Modifier = depthDraw("wellLip", shape, style) {
-    val w = size.width
-    val h = size.height
-    val shift = Offset(0.7.dp.toPx(), 1.0.dp.toPx())
-    val base = if (w >= 1f && h >= 1f) shape.createOutline(size, layoutDirection, this).toDepthPath() else null
-    val lip = if (base != null) Path().apply { addPath(base, shift) } else null
-    onDrawBehind {
-        if (lip != null) drawPath(lip, style.rimLight.copy(alpha = 0.22f))
-    }
 }
 
 /** Butiran halus di latar layar (dipanggil dari MainActivity untuk tema yang punya profil kedalaman).
@@ -1347,115 +1121,6 @@ private fun Modifier.depthPlateSurface(
         onDrawBehind { drawImage(baked) }
     } else {
         onDrawBehind(ops)
-    }
-}
-
-/** Kubah knob: sorot radial miring ke arah cahaya (kiri-atas), makin gelap ke kanan-bawah, plus
- *  titik kilau (specular) kecil di sisi cahaya — terbaca sebagai mutiara/kubah licin. */
-private fun Modifier.depthDome(hi: Color, lo: Color, style: DepthStyle, knob: Shape? = null): Modifier =
-    depthDraw("dome", hi, lo, style, knob) {
-        val w = size.width
-        val h = size.height
-        val dome = Brush.radialGradient(
-            colors = listOf(hi, lo),
-            center = Offset(w / 2f + style.lightX * w * 0.22f, h / 2f + style.lightY * h * 0.22f),
-            radius = (max(w, h) * 0.95f).coerceAtLeast(1f)
-        )
-        val spec = Brush.radialGradient(
-            colors = listOf(style.rimLight.copy(alpha = 0.55f), style.rimLight.copy(alpha = 0f)),
-            center = Offset(w / 2f + style.lightX * w * 0.24f, h / 2f + style.lightY * h * 0.24f),
-            radius = (max(w, h) * 0.26f).coerceAtLeast(1f)
-        )
-        // Batch 218/219: knob berbentuk khusus tema (leaf/arch/oktagon/dll) = kubah mengikuti outline-nya, bukan lingkaran.
-        val leaf = knob?.createOutline(Size(w, h), layoutDirection, this)?.toDepthPath()
-        onDrawBehind {
-            if (leaf != null) {
-                drawPath(leaf, brush = dome)
-                drawPath(leaf, brush = spec)
-            } else {
-                drawCircle(brush = dome)
-                drawCircle(brush = spec)
-            }
-        }
-    }
-
-/** Cincin tepi bundar: terang di sisi cahaya, gelap di sisi sebaliknya (gradien linear searah
- *  cahaya = kecerahan ∝ cos sudut, persis fisika tepi silinder). */
-private fun Modifier.depthRingRim(style: DepthStyle, width: Dp, knob: Shape? = null): Modifier =
-    depthDraw("ringRim", style, width, knob) {
-    val w = size.width
-    val h = size.height
-    val rimW = width.toPx()
-    val r = min(w, h) / 2f
-    val cx = w / 2f
-    val cy = h / 2f
-    val rim = Brush.linearGradient(
-        0.00f to style.rimLight.copy(alpha = style.rimLightAlpha),
-        0.50f to style.rimLight.copy(alpha = 0f),
-        0.51f to style.rimShade.copy(alpha = 0f),
-        1.00f to style.rimShade.copy(alpha = style.rimShadeAlpha),
-        start = Offset(cx + style.lightX * r, cy + style.lightY * r),
-        end = Offset(cx - style.lightX * r, cy - style.lightY * r)
-    )
-    // Batch 218/219: cincin tepi mengikuti outline knob khusus tema; goresan 2x lebar dipotong ke dalam siluet = tepat selebar rimW di dalam.
-    val leaf = knob?.createOutline(Size(w, h), layoutDirection, this)?.toDepthPath()
-    onDrawBehind {
-        if (leaf != null) {
-            clipPath(leaf) { drawPath(leaf, brush = rim, style = Stroke(width = rimW * 2f)) }
-        } else {
-            drawCircle(brush = rim, radius = (r - rimW / 2f).coerceAtLeast(0.5f), style = Stroke(width = rimW))
-        }
-    }
-}
-
-private fun Modifier.depthKnobFace(style: DepthStyle, hi: Color, lo: Color, knob: Shape? = null): Modifier =
-    this.depthDome(hi, lo, style, knob).depthRingRim(style, 1.4.dp, knob)
-
-/** Rim pil stadium: sisi atas/bawah = garis lurus (facet datar → warna seragam: terang di atas,
- *  gelap di bawah), ujung kiri/kanan = busur dgn gradien searah cahaya (kecerahan ∝ cos, sama
- *  seperti `depthRingRim` untuk lingkaran). */
-private fun Modifier.depthPillRim(style: DepthStyle, width: Dp): Modifier = depthDraw("pillRim", style, width) {
-    val w = size.width
-    val h = size.height
-    val rimW = width.toPx()
-    val half = rimW / 2f
-    val r = h / 2f
-    val litColor = style.rimLight.copy(alpha = style.rimLightAlpha)
-    val shadeColor = style.rimShade.copy(alpha = style.rimShadeAlpha)
-    fun capBrush(cx: Float, cy: Float): Brush = Brush.linearGradient(
-        0.00f to style.rimLight.copy(alpha = style.rimLightAlpha),
-        0.50f to style.rimLight.copy(alpha = 0f),
-        0.51f to style.rimShade.copy(alpha = 0f),
-        1.00f to style.rimShade.copy(alpha = style.rimShadeAlpha),
-        start = Offset(cx + style.lightX * r, cy + style.lightY * r),
-        end = Offset(cx - style.lightX * r, cy - style.lightY * r)
-    )
-    val leftBrush = capBrush(r, r)
-    val rightBrush = capBrush(w - r, r)
-    val arcSize = Size((h - rimW).coerceAtLeast(1f), (h - rimW).coerceAtLeast(1f))
-    onDrawBehind {
-        if (w > h) {
-            drawLine(litColor, Offset(r, half), Offset(w - r, half), strokeWidth = rimW)
-            drawLine(shadeColor, Offset(r, h - half), Offset(w - r, h - half), strokeWidth = rimW)
-        }
-        drawArc(
-            brush = leftBrush,
-            startAngle = 90f,
-            sweepAngle = 180f,
-            useCenter = false,
-            topLeft = Offset(half, half),
-            size = arcSize,
-            style = Stroke(width = rimW)
-        )
-        drawArc(
-            brush = rightBrush,
-            startAngle = -90f,
-            sweepAngle = 180f,
-            useCenter = false,
-            topLeft = Offset(w - h + half, half),
-            size = arcSize,
-            style = Stroke(width = rimW)
-        )
     }
 }
 
@@ -2994,13 +2659,8 @@ internal fun SkeuSwitch(
     accentColor: Color = MaterialTheme.colorScheme.primary,
     enabled: Boolean = true
 ) {
-    // Batch 373 (Fase 4 relief): tema berkedalaman (semua 7 tema saat ini) memakai mesin relief; jalur lama ([LegacySkeuSwitch]) tetap
-    // sebagai cadangan tema tanpa kedalaman sampai mesin lama dihapus (Fase 6).
-    if (LocalSkeuTokens.current.depth != null) {
-        ReliefSwitch(checked, onCheckedChange, modifier, accentColor, enabled)
-    } else {
-        LegacySkeuSwitch(checked, onCheckedChange, modifier, accentColor, enabled)
-    }
+    // Batch 387 (Fase 6b): jalur switch lama dihapus; semua 7 tema berkedalaman memakai mesin relief.
+    ReliefSwitch(checked, onCheckedChange, modifier, accentColor, enabled)
 }
 
 /** Batch 373 (Fase 4 relief): lintasan = sumur cekung (`reliefRecessed`, bayangan dalam 3 dp), ON = lintasan bertint aksen fitur (alpha 0,55, dibaca
@@ -3066,119 +2726,3 @@ private val RELIEF_SWITCH_THUMB = 16.dp
 private val RELIEF_SWITCH_TRACK_SHAPE = RoundedCornerShape(50)
 private val RELIEF_SWITCH_TRAVEL = 23.dp
 private const val RELIEF_SWITCH_INSET_DP = 3
-
-@Composable
-private fun LegacySkeuSwitch(
-    checked: Boolean,
-    onCheckedChange: ((Boolean) -> Unit)?,
-    modifier: Modifier,
-    accentColor: Color,
-    enabled: Boolean
-) {
-    val tokens = LocalSkeuTokens.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressedNow by interactionSource.collectIsPressedAsState()
-    val trackShape = RoundedCornerShape(50)
-    // Batch 180: depth != null = groove CEKUNG (lantai gelap, bukan surfaceVariant yang lebih
-    // terang dari pelat); depth == null = nilai lama (`surfaceVariant`) persis.
-    val depth = tokens.depth
-    val offTrack = depth?.wellFloor ?: MaterialTheme.colorScheme.surfaceVariant
-
-    val trackColor by animateColorAsState(
-        targetValue = when {
-            !enabled -> offTrack.copy(alpha = 0.4f)
-            checked -> lerp(offTrack, accentColor, 0.55f)
-            else -> offTrack
-        },
-        label = "skeuSwitchTrack"
-    )
-    val thumbOffset by animateDpAsState(if (checked) 20.dp else 0.dp, label = "skeuSwitchThumbOffset")
-    val thumbScale by animateFloatAsState(if (isPressedNow) 0.88f else 1f, label = "skeuSwitchThumbScale")
-    val thumbElevation by animateDpAsState(
-        targetValue = when {
-            !enabled -> 0.dp
-            isPressedNow -> 0.5.dp
-            checked -> 3.dp
-            else -> 1.dp
-        },
-        label = "skeuSwitchThumbElevation"
-    )
-
-    Box(
-        modifier = modifier
-            .width(46.dp)
-            .height(26.dp)
-            .then(if (depth != null) Modifier.depthWellLip(trackShape, depth) else Modifier)
-            .clip(trackShape)
-            // Batch 355: warna lintasan beranimasi dibaca di fase gambar (drawBehind), bukan `background(State)` di komposisi.
-            .drawBehind { drawRect(trackColor) }
-            .then(
-                if (depth == null) {
-                    Modifier.border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (checked) 0.6f else 0.35f), trackShape)
-                } else {
-                    Modifier
-                }
-            )
-            .then(if (checked && enabled) Modifier.skeuGlow(accentColor.copy(alpha = 0.3f), spread = 6.dp) else Modifier)
-            .then(if (depth != null) Modifier.depthWellInner(trackShape, depth) else Modifier)
-            .then(
-                if (onCheckedChange != null) {
-                    Modifier.toggleable(
-                        value = checked,
-                        enabled = enabled,
-                        interactionSource = interactionSource,
-                        indication = null,
-                        role = Role.Switch,
-                        onValueChange = onCheckedChange
-                    )
-                } else Modifier
-            )
-            .padding(3.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        // Batch 52: inset shadow cekung KHUSUS Neumorphism (0 efek 3 varian
-        // lain) — groove tempat thumb "duduk", cue "tertekan" (pelengkap raised
-        // thumb di bawah).
-        if (depth == null) {
-            SkeuDualDirectionalShadow(tokens, trackShape, depth = 3.5.dp, invert = true, steps = 4)
-        }
-        // Batch 218: thumb switch ikut bentuk knob leaf Neumorphism (null = lingkaran).
-        val thumbShape: Shape = depth?.knobShape ?: CircleShape
-        Box(
-            modifier = Modifier
-                // Batch 287: overload lambda (dibaca di fase layout) — `thumbOffset` adalah nilai
-                // animasi (State), jadi overload non-lambda merekomposisi tiap frame (lint
-                // UseOfNonLambdaOffsetOverload, Compose 1.7). Posisi akhir identik.
-                .offset { IntOffset(thumbOffset.roundToPx(), 0) }
-                .size(20.dp)
-                // Batch 355: skala thumb dibaca di fase gambar (lihat tombol daya).
-                .graphicsLayer {
-                    scaleX = thumbScale
-                    scaleY = thumbScale
-                }
-                .then(
-                    if (depth != null) {
-                        Modifier.depthCastShadow(thumbShape, depth, DepthKnobShadow)
-                    } else {
-                        // Batch 376: ekuivalen `Modifier.shadow` (lihat tombol daya), elevasi animasi dibaca di fase gambar.
-                        Modifier.graphicsLayer {
-                            shadowElevation = thumbElevation.toPx()
-                            shape = CircleShape
-                            clip = false
-                        }
-                    }
-                )
-                .clip(thumbShape)
-                .then(
-                    if (depth != null) {
-                        val hi = if (checked) lerp(accentColor, depth.rimLight, 0.45f) else depth.rimLight
-                        val lo = if (checked) lerp(accentColor, Color.Black, 0.30f) else depth.knobShade
-                        Modifier.depthKnobFace(depth, hi, lo, depth.knobShape)
-                    } else {
-                        Modifier.background(if (checked) accentColor else lerp(tokens.elevatedSurface, Color.White, 0.45f))
-                    }
-                )
-                .alpha(if (enabled) 1f else 0.5f)
-        )
-    }
-}
