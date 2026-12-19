@@ -259,6 +259,13 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
     // Batch 369: berkas APK yang pemasangan Shizuku-nya sudah gagal sekali lewat tombol manual (tap kedua = jalan keluar installer sistem).
     private var shizukuFailedApk: String? = null
 
+    // Batch 372: APK terunduh yang pemasangannya DITAHAN karena Shizuku belum aktif (mis. sesudah HP restart). Dilanjutkan otomatis dari
+    // berkas yang sama (tanpa unduh ulang) begitu server Shizuku hidup atau user kembali ke app. `heldTaps` > 0 = user sudah mengetuk Pasang.
+    private var heldApk: File? = null
+    private var heldTaps = 0
+    private var stopWaitingShizuku: (() -> Unit)? = null
+    private var resumeJob: Job? = null
+
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             service = (binder as AudioEnhancerService.LocalBinder).getService()
@@ -318,6 +325,7 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
         // Batch 299: UI terlihat lagi -> cek update bila jeda sejak cek terakhir cukup (rilis baru yang terbit
         // saat app/Service tetap hidup di latar belakang kini ikut terdeteksi, bukan hanya saat app dibuka dari nol).
         if (active) autoCheckForUpdate("ui-aktif")
+        if (active) scheduleHeldResume() // Batch 372: user kembali dari aplikasi Shizuku -> lanjutkan pemasangan yang ditahan
     }
 
     /** Batch 299: cek update OTOMATIS. Satu job pada satu waktu; dibatasi `UpdateCheckPolicy`; berjalan hanya
@@ -563,13 +571,12 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
         val info = updateInfo ?: return
         if (updateDownloadProgress != null || silentInstalling) return // sudah jalan, jangan dobel
         silentUpdateJob?.cancel() // Batch 367: ketukan user menang atas pembaruan senyap yang masih menunggu UI tertutup
+        resumeJob?.cancel()
         viewModelScope.launch {
             updateDownloadFailed = false
             updateDownloadProgress = 0f
             try {
-                val file = UpdateManager.downloadApk(getApplication(), info) { progress ->
-                    updateDownloadProgress = progress
-                }
+                val file = obtainApk(info)
                 downloadedApkFile = file
                 installUpdateApk(file)
             } catch (e: CancellationException) {
@@ -590,6 +597,7 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
         val file = downloadedApkFile ?: return
         if (silentInstalling) return
         silentUpdateJob?.cancel()
+        resumeJob?.cancel()
         viewModelScope.launch { installUpdateApk(file) }
     }
 
@@ -600,8 +608,19 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
      *  diketuk lagi). Hanya bila berkas yang SAMA gagal lagi pada ketukan berikutnya, installer sistem dibuka sebagai jalan keluar agar update
      *  tak buntu. Shizuku tak hidup/izin ditolak/berkas bukan APK Boomly = langsung installer sistem (perilaku lama). */
     private suspend fun installUpdateApk(file: File) {
-        when (installViaShizukuWithRetry(file, promptForPermission = true)) {
-            SilentInstallResult.INSTALLED -> shizukuFailedApk = null
+        val result = installViaShizukuWithRetry(file, promptForPermission = true)
+        if (result == SilentInstallResult.INSTALLED) {
+            shizukuFailedApk = null
+            releaseHold()
+            return
+        }
+        if (result != SilentInstallResult.FAILED && shizukuInstalledButNotReady(result)) {
+            holdOrEscape(file)
+            return
+        }
+        explainShizukuResult(result)
+        when (result) {
+            SilentInstallResult.INSTALLED -> Unit
             SilentInstallResult.FAILED -> {
                 if (shizukuFailedApk == file.absolutePath) {
                     shizukuFailedApk = null
@@ -613,6 +632,92 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
             }
             SilentInstallResult.UNAVAILABLE, SilentInstallResult.DENIED -> UpdateManager.installApk(getApplication(), file)
         }
+    }
+
+    /** Batch 372 (hipotesis user: sesudah HP restart Shizuku belum diaktifkan, jadi pasang senyap gagal total): aplikasi Shizuku TERPASANG tetapi
+     *  server mati atau izin Boomly belum ada. UNAVAILABLE padahal Shizuku siap (berkas bukan APK Boomly) tidak termasuk. */
+    private suspend fun shizukuInstalledButNotReady(result: SilentInstallResult): Boolean {
+        if (!ShizukuInstaller.shizukuAppInstalled(getApplication())) return false
+        return result == SilentInstallResult.DENIED || !withContext(Dispatchers.IO) { ShizukuInstaller.readyWithoutPrompt() }
+    }
+
+    /** Batch 372: JANGAN buka dialog installer sistem; tahan APK yang sudah terunduh dan tunggu Shizuku aktif (lanjut otomatis). Ketukan
+     *  Pasang KEDUA selagi masih belum siap = jalan keluar ke installer sistem (update tak boleh buntu). */
+    private fun holdOrEscape(file: File) {
+        if (heldApk != null && heldTaps >= 1) {
+            releaseHold()
+            UpdateManager.installApk(getApplication(), file)
+            return
+        }
+        holdForShizuku(file)
+        heldTaps = 1
+        val app = getApplication<Application>()
+        android.util.Log.i(SilentUpdatePolicy.LOG_TAG, "pasang manual ditahan: ${ShizukuInstaller.lastDetail}")
+        android.widget.Toast.makeText(
+            app,
+            app.getString(R.string.update_install_held_message, ShizukuInstaller.lastDetail.take(160)),
+            android.widget.Toast.LENGTH_LONG
+        ).show()
+    }
+
+    private fun holdForShizuku(file: File) {
+        heldApk = file
+        if (stopWaitingShizuku == null) {
+            stopWaitingShizuku = ShizukuInstaller.listenServerStarted { scheduleHeldResume() }
+        }
+    }
+
+    private fun releaseHold() {
+        heldApk = null
+        heldTaps = 0
+        stopWaitingShizuku?.invoke()
+        stopWaitingShizuku = null
+        resumeJob?.cancel()
+    }
+
+    /** Batch 372: server Shizuku hidup, atau UI terlihat lagi -> coba pasang APK yang ditahan (satu job sekali jalan). */
+    private fun scheduleHeldResume() {
+        if (heldApk == null || resumeJob?.isActive == true || silentInstalling) return
+        resumeJob = viewModelScope.launch { resumeHeldInstall() }
+    }
+
+    /** Batch 372: lanjutkan pemasangan APK yang ditahan. Hanya bila Shizuku siap tanpa dialog. Bila user BELUM mengetuk Pasang (penahanan dari
+     *  unduhan otomatis), tunggu UI tertutup dulu seperti `SilentUpdatePolicy`; bila sudah mengetuk, pasang sekarang. Gagal = tetap ditahan. */
+    private suspend fun resumeHeldInstall() {
+        val file = heldApk ?: return
+        if (!withContext(Dispatchers.IO) { ShizukuInstaller.readyWithoutPrompt() }) return
+        if (heldTaps == 0) uiActive.first { SilentUpdatePolicy.mayInstallNow(it) }
+        silentInstalling = true
+        try {
+            val result = installViaShizukuWithRetry(file, promptForPermission = false)
+            android.util.Log.i(SilentUpdatePolicy.LOG_TAG, "lanjutan pemasangan yang ditahan = $result (${ShizukuInstaller.lastDetail})")
+            if (result == SilentInstallResult.INSTALLED) releaseHold()
+        } finally {
+            silentInstalling = false
+        }
+    }
+
+    /** Batch 372: pakai APK yang sudah terunduh utuh di cache bila ada (tanpa unduh ulang), selain itu unduh dan tampilkan progres. */
+    private suspend fun obtainApk(info: UpdateManager.UpdateInfo): File {
+        val cached = withContext(Dispatchers.IO) { UpdateManager.reusableDownload(getApplication(), info) }
+        if (cached != null) {
+            android.util.Log.i(SilentUpdatePolicy.LOG_TAG, "run ${info.runNumber}: memakai unduhan yang sudah ada, tanpa unduh ulang")
+            return cached
+        }
+        return UpdateManager.downloadApk(getApplication(), info) { progress -> updateDownloadProgress = progress }
+    }
+
+    /** Batch 371 (diagnosis di layar, request user: masalah pasang senyap berulang tanpa bukti): Toast berisi alasan Shizuku tak memasang
+     *  (server mati / izin belum ada / keluaran `pm`), muncul HANYA pada ketukan manual; jalur senyap tetap diam (cukup log). */
+    private fun explainShizukuResult(result: SilentInstallResult) {
+        val app = getApplication<Application>()
+        val detail = ShizukuInstaller.lastDetail.take(160)
+        android.util.Log.i(SilentUpdatePolicy.LOG_TAG, "manual: hasil=$result alasan='$detail'")
+        val text = app.getString(
+            if (result == SilentInstallResult.FAILED) R.string.update_install_reason_failed else R.string.update_install_reason_fallback,
+            detail
+        )
+        android.widget.Toast.makeText(app, text, android.widget.Toast.LENGTH_LONG).show()
     }
 
     /** Batch 369: `ShizukuInstaller.install` dengan SATU kali ulang bila hasilnya `FAILED` (layanan shell baru bangun/lambat tersambung,
@@ -638,13 +743,20 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
         if (silentInstalling || silentUpdateJob?.isActive == true || updateDownloadProgress != null) return
         if (!SilentUpdatePolicy.shouldStart(info.runNumber, silentTriedRun)) return
         silentUpdateJob = viewModelScope.launch {
-            if (!withContext(Dispatchers.IO) { ShizukuInstaller.readyWithoutPrompt() }) {
-                android.util.Log.i(SilentUpdatePolicy.LOG_TAG, "run ${info.runNumber}: Shizuku tak siap (mati/belum diberi izin), pembaruan senyap dilewati")
+            val ready = withContext(Dispatchers.IO) { ShizukuInstaller.readyWithoutPrompt() }
+            if (!ready && !ShizukuInstaller.shizukuAppInstalled(getApplication())) {
+                android.util.Log.i(SilentUpdatePolicy.LOG_TAG, "run ${info.runNumber}: Shizuku tak terpasang, pembaruan senyap dilewati")
                 return@launch
             }
             silentTriedRun = info.runNumber
             val file = downloadSilently(info) ?: return@launch
             if (updateInfo?.runNumber == info.runNumber) downloadedApkFile = file
+            if (!ready) {
+                // Batch 372: Shizuku terpasang tetapi belum aktif (mis. HP baru restart): APK sudah terunduh, tahan; lanjut otomatis saat server hidup.
+                holdForShizuku(file)
+                android.util.Log.i(SilentUpdatePolicy.LOG_TAG, "run ${info.runNumber}: terunduh, Shizuku belum aktif: ditahan sampai server hidup")
+                return@launch
+            }
             android.util.Log.i(SilentUpdatePolicy.LOG_TAG, "run ${info.runNumber}: terunduh, menunggu UI tertutup untuk memasang")
             uiActive.first { SilentUpdatePolicy.mayInstallNow(it) }
             installSilently(info, file)
@@ -655,7 +767,7 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
     private suspend fun downloadSilently(info: UpdateManager.UpdateInfo): File? {
         updateDownloadProgress = 0f
         return try {
-            UpdateManager.downloadApk(getApplication(), info) { progress -> updateDownloadProgress = progress }
+            obtainApk(info)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -721,6 +833,8 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
         }
         bound = false
         service = null
+        stopWaitingShizuku?.invoke() // Batch 372: lepas pendengar binder Shizuku (objek statis) agar ViewModel tak bocor
+        stopWaitingShizuku = null
         super.onCleared()
     }
 

@@ -235,6 +235,9 @@
     <string name="update_download_button">Unduh &amp; Pasang</string>
     <string name="update_downloading_label">Mengunduh update… %1$d%%</string>
     <string name="update_install_button">Pasang Sekarang</string>
+    <string name="update_install_held_message">Shizuku belum siap: %1$s. Aktifkan Shizuku lalu kembali ke Boomly; pemasangan lanjut otomatis dari paket yang sudah diunduh. Ketuk Pasang sekali lagi untuk memakai installer sistem.</string>
+    <string name="update_install_reason_fallback">Shizuku tidak dipakai: %1$s. Memakai installer sistem.</string>
+    <string name="update_install_reason_failed">Pasang lewat Shizuku gagal: %1$s</string>
     <string name="update_download_failed_message">Gagal memproses update, coba lagi nanti</string>
 
     <!-- Settings (fitur baru, Batch 73 — entry point cek-update manual, diminta user -->

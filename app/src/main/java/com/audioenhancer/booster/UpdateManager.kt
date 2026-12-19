@@ -2,9 +2,11 @@ package com.audioenhancer.booster
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -286,6 +288,30 @@ object UpdateManager {
             destFile
         } finally {
             connection.disconnect()
+        }
+    }
+
+    /** Batch 372: APK update yang SUDAH terunduh utuh di `cacheDir/updates` (dipakai ulang, BUKAN unduh ulang) atau null. Utuh = sistem bisa
+     *  mengurainya (berkas terpotong gagal diurai), paketnya Boomly sendiri, dan `versionCode` = nomor run rilis (versionCode = `GITHUB_RUN_NUMBER`).
+     *  Tak cocok/ragu = null (pemanggil mengunduh seperti biasa). Panggil dari thread IO. */
+    fun reusableDownload(context: Context, info: UpdateInfo): File? {
+        val file = File(File(context.cacheDir, "updates"), info.fileName)
+        if (!file.isFile || file.length() <= 0L) return null
+        return try {
+            val manager = context.packageManager
+            val parsed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                manager.getPackageArchiveInfo(file.absolutePath, PackageManager.PackageInfoFlags.of(0L))
+            } else {
+                @Suppress("DEPRECATION")
+                manager.getPackageArchiveInfo(file.absolutePath, 0)
+            }
+            val archive = parsed ?: return null
+            val matches = archive.packageName == context.packageName &&
+                PackageInfoCompat.getLongVersionCode(archive) == info.runNumber.toLong()
+            if (matches) file else null
+        } catch (e: Exception) {
+            Log.w("UpdateDownload", "memeriksa unduhan lama gagal", e)
+            null
         }
     }
 

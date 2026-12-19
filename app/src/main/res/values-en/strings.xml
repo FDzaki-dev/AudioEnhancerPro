@@ -235,6 +235,9 @@
     <string name="update_download_button">Download &amp; Install</string>
     <string name="update_downloading_label">Downloading update… %1$d%%</string>
     <string name="update_install_button">Install Now</string>
+    <string name="update_install_held_message">Shizuku is not ready: %1$s. Start Shizuku and come back to Boomly; the install continues automatically from the package already downloaded. Tap Install again to use the system installer.</string>
+    <string name="update_install_reason_fallback">Shizuku not used: %1$s. Falling back to the system installer.</string>
+    <string name="update_install_reason_failed">Install via Shizuku failed: %1$s</string>
     <string name="update_download_failed_message">Failed to process update, please try again later</string>
 
     <!-- Settings (new feature, Batch 73 — manual update-check entry point, user asked -->

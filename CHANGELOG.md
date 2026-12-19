@@ -1,5 +1,24 @@
 # Changelog
 
+## Batch 372: APK terunduh ditahan saat Shizuku belum aktif (mis. sesudah HP restart) dan dilanjutkan otomatis, tanpa unduh ulang
+
+Atas hipotesis user: sesudah HP restart Shizuku harus diaktifkan manual sekali; selama belum aktif, pemasangan senyap gagal total dan app jatuh ke dialog installer sistem. Kini bila aplikasi Shizuku terpasang tetapi server mati (atau izin Boomly belum ada), APK yang sudah terunduh DITAHAN (tanpa dialog sistem) dan dipasang otomatis dari berkas yang sama begitu Shizuku hidup atau user kembali ke Boomly. 3 berkas kode + 2 `strings.xml` (pendengar Shizuku = kontrak antarmuka baru, teks Toast i18n).
+
+- **`ShizukuInstaller.kt`**: `shizukuAppInstalled` (aplikasi Shizuku punya activity peluncur) dan `listenServerStarted` (pendengar binder Shizuku non-sticky, tanpa polling; mengembalikan pelepas).
+- **`UpdateManager.kt`**: `reusableDownload` — memakai ulang APK di `cacheDir/updates` bila utuh (bisa diurai sistem, paket Boomly sendiri, `versionCode` = nomor run rilis); selain itu unduh seperti biasa.
+- **`BoosterViewModel.kt`**: ketukan Pasang saat Shizuku terpasang-tapi-belum-siap = `holdOrEscape` (tahan + Toast petunjuk; ketukan kedua = installer sistem sebagai jalan keluar). Pemulihan otomatis: server Shizuku hidup (`scheduleHeldResume` lewat pendengar binder) atau UI terlihat lagi (`setUiActive`), memakai `readyWithoutPrompt` lalu `installViaShizukuWithRetry`; penahanan dari unduhan otomatis menunggu UI tertutup (kebijakan B367), bila user sudah mengetuk langsung dipasang. Unduhan otomatis B367 kini tetap mengunduh saat Shizuku terpasang tapi mati, lalu menahan; Shizuku tak terpasang = dilewati seperti sebelumnya. Unduh manual/otomatis memakai `obtainApk` (cache dulu). Pendengar dilepas di `releaseHold` dan `onCleared`.
+- **Tak berubah**: Shizuku tak terpasang atau berkas bukan APK Boomly = installer sistem; kegagalan `pm install` (B369) = ulang sekali, snackbar, ketukan kedua = installer sistem.
+- **Validasi**: keseimbangan kurung/kurawal PASS. Kompilasi/lint/detekt/tes/uji HP NOT VERIFIED (tanpa Gradle/kotlinc di sandbox). Tes baru belum ditulis (batas berkas).
+
+## Batch 371: diagnosis di layar — alasan Shizuku tidak memasang update tampil sebagai Toast saat Pasang diketuk
+
+Atas laporan user (masalah pasang senyap masih sama sesudah B369 dan B370 terpasang). Akar masalah belum bisa dibuktikan dari kode (B367 dan B369 sudah berupa tebakan), jadi batch ini TIDAK menebak perbaikan lagi: setiap ketukan Pasang kini menampilkan alasan persisnya di layar, tanpa ekspor log. 2 berkas kode + 2 `strings.xml` (teks Toast ID+EN).
+
+- **`ShizukuInstaller.kt`**: properti `lastDetail` (alasan percobaan terakhir gagal): server Shizuku mati, izin Shizuku belum diberikan, berkas bukan APK Boomly, layanan tak tersambung, `pm install` tanpa jawaban, atau `pm exit=<kode> <keluaran>`. Kosong bila berhasil. Logika pemasangan tidak berubah.
+- **`BoosterViewModel.kt`**: `explainShizukuResult` menampilkan Toast panjang dari `lastDetail` pada ketukan manual bila hasilnya bukan `INSTALLED` (`FAILED` = "Pasang lewat Shizuku gagal: ...", `UNAVAILABLE`/`DENIED` = "Shizuku tidak dipakai: ... Memakai installer sistem."). Jalur senyap tetap diam (hanya log, tag `SilentUpdate`).
+- **Cara baca hasil di HP**: "server Shizuku tidak berjalan" = Shizuku mati (mulai ulang di aplikasi Shizuku; mode nirkabel mati sesudah reboot/WiFi putus); "izin ... belum diberikan" = beri izin Boomly di Shizuku; "pm exit=..." = salin teksnya, itu penolakan sistem sebenarnya.
+- **Validasi**: keseimbangan kurung/kurawal PASS. Kompilasi/lint/detekt/tes/uji HP NOT VERIFIED (tanpa Gradle/kotlinc di sandbox).
+
 ## Batch 370: Modular 3D Relief Engine — Fase 3/6 (tombol, pil, tombol ikon, dan ubin memakai mesin relief)
 
 Atas permintaan user (kerjakan fase 3 segera; B369 sudah terpasang, pembuktiannya menyusul). Semua kunci tekan di tema berkedalaman kini digambar mesin relief: diam = timbul (ekstrusi padat 3 dp), ditekan = bergeser (3,3) dp lalu cekung; tanpa blur dan tanpa ripple. 2 berkas kode.

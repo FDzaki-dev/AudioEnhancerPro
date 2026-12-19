@@ -94,6 +94,12 @@ internal object ShizukuInstaller {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** Batch 371 (diagnosis tampil di layar): alasan singkat percobaan pasang Shizuku TERAKHIR tidak berhasil (kosong = berhasil/belum pernah).
+     *  Dibaca `BoosterViewModel` untuk Toast saat user mengetuk Pasang, supaya penyebabnya terlihat tanpa ekspor log. */
+    @Volatile
+    var lastDetail: String = ""
+        private set
+
     private class Reply(val exitCode: Int, val output: String)
 
     private class Connected(val binder: IBinder, val connection: ServiceConnection)
@@ -104,20 +110,24 @@ internal object ShizukuInstaller {
         val size = apk.length()
         if (SilentInstallPolicy.installCommand(size) == null || !isOwnPackageArchive(app, apk)) {
             Log.i(TAG, "Shizuku dilewati: berkas bukan APK Boomly yang valid (ukuran=$size)")
+            lastDetail = "berkas bukan APK Boomly yang valid (ukuran $size byte)"
             return@withContext SilentInstallResult.UNAVAILABLE
         }
         if (!shizukuAlive()) {
             Log.i(TAG, "Shizuku dilewati: server Shizuku tidak berjalan, memakai installer sistem")
+            lastDetail = "server Shizuku tidak berjalan (buka aplikasi Shizuku lalu mulai lagi)"
             return@withContext SilentInstallResult.UNAVAILABLE
         }
         if (!ensurePermission(promptForPermission)) {
             Log.i(TAG, "Shizuku dilewati: izin Shizuku untuk Boomly tidak diberikan")
+            lastDetail = "izin Shizuku untuk Boomly belum diberikan"
             return@withContext SilentInstallResult.DENIED
         }
         val args = userServiceArgs(app)
         val connected = connect(args)
         if (connected == null) {
             Log.w(TAG, "layanan Shizuku tak tersambung dalam ${ReverbAccessPolicy.CONNECT_TIMEOUT_MS} ms")
+            lastDetail = "layanan Shizuku tak tersambung dalam ${ReverbAccessPolicy.CONNECT_TIMEOUT_MS} ms"
             return@withContext SilentInstallResult.FAILED
         }
         try {
@@ -125,9 +135,11 @@ internal object ShizukuInstaller {
             val reply = withTimeoutOrNull(SilentInstallPolicy.INSTALL_TIMEOUT_MS) { call.await() }
             if (reply == null) {
                 Log.w(TAG, "pm install tanpa jawaban (gagal/waktu habis ${SilentInstallPolicy.INSTALL_TIMEOUT_MS} ms)")
+                lastDetail = "pm install tanpa jawaban (transaksi ditolak/gagal atau waktu habis)"
                 SilentInstallResult.FAILED
             } else {
                 Log.i(TAG, "pm install: exit=${reply.exitCode} keluaran='${ReverbAccessPolicy.trimOutput(reply.output)}'")
+                lastDetail = if (SilentInstallPolicy.installSucceeded(reply.exitCode, reply.output)) "" else "pm exit=${reply.exitCode} ${ReverbAccessPolicy.trimOutput(reply.output)}"
                 if (SilentInstallPolicy.installSucceeded(reply.exitCode, reply.output)) SilentInstallResult.INSTALLED else SilentInstallResult.FAILED
             }
         } finally {
@@ -137,6 +149,18 @@ internal object ShizukuInstaller {
 
     /** Batch 367: true bila server Shizuku hidup DAN izin untuk Boomly sudah ada (tanpa dialog apa pun). Panggil dari thread IO (IPC binder). */
     fun readyWithoutPrompt(): Boolean = shizukuAlive() && shizukuPermissionGranted()
+
+    /** Batch 372: true bila aplikasi Shizuku terpasang (punya activity peluncur; `<queries>` manifest mengizinkan cek ini). */
+    fun shizukuAppInstalled(context: Context): Boolean =
+        context.packageManager.getLaunchIntentForPackage(ReverbAccessPolicy.SHIZUKU_PACKAGE) != null
+
+    /** Batch 372: panggil [onStarted] tiap kali SERVER Shizuku baru hidup (binder diterima; BUKAN sticky, jadi tak langsung terpanggil bila sudah
+     *  hidup). Tanpa polling. Hasilnya = fungsi pelepas pendengar (panggil saat tak perlu menunggu lagi). */
+    fun listenServerStarted(onStarted: () -> Unit): () -> Unit {
+        val listener = Shizuku.OnBinderReceivedListener { onStarted() }
+        Shizuku.addBinderReceivedListener(listener)
+        return { Shizuku.removeBinderReceivedListener(listener) }
+    }
 
     private fun shizukuAlive(): Boolean = try {
         Shizuku.pingBinder()
