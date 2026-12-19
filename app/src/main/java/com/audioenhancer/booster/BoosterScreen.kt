@@ -14,6 +14,7 @@ package com.audioenhancer.booster
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -30,7 +31,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
@@ -53,6 +56,7 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Stars
 import androidx.compose.material.icons.filled.SurroundSound
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WorkspacePremium
@@ -700,6 +704,11 @@ private const val HORIZONTAL_TAB_LAST_INDEX = 3
 
 // Batch 362: id sheet kontrol tab Kontrol (disimpan lewat rememberSaveable; -1 = tertutup).
 private const val CONTROL_SHEET_NONE = -1
+
+// Batch 399: halaman tab Kontrol (disimpan lewat rememberSaveable): 0 = ubin navigasi (tab), 1 = Preset Cepat, 2 = Kontrol.
+private const val KONTROL_PAGE_HUB = 0
+private const val KONTROL_PAGE_PRESETS = 1
+private const val KONTROL_PAGE_CONTROLS = 2
 private const val CONTROL_SHEET_BASS = 0
 private const val CONTROL_SHEET_VIRT = 1
 private const val CONTROL_SHEET_LOUD = 2
@@ -1140,6 +1149,12 @@ fun BoosterScreen(
     // restart tiap tab berubah (lesson Batch 138-140: key `value` = restart paksa di tengah gestur).
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
     var controlSheet by rememberSaveable { mutableIntStateOf(CONTROL_SHEET_NONE) }
+    var kontrolPage by rememberSaveable { mutableIntStateOf(KONTROL_PAGE_HUB) }
+    // Batch 399: Kembali dari halaman Preset Cepat/Kontrol -> ubin navigasi (sheet kontrol menangani Kembali-nya sendiri lebih dulu).
+    BackHandler(enabled = kontrolPage != KONTROL_PAGE_HUB) { kontrolPage = KONTROL_PAGE_HUB }
+    // Batch 399: gulir layar utama MATI selama isi muat di layar (tab Kontrol = 2 ubin): tanpa gulir, tanpa efek regang ujung; aktif lagi bila isi lebih tinggi
+    // dari layar (fontScale besar / layar pendek / tab lain). `maxValue` hanya berubah saat tata letak berubah, bukan tiap piksel gulir.
+    val mainScrollState = rememberScrollState()
     var themeSheet by rememberSaveable { mutableIntStateOf(THEME_SHEET_NONE) }
     val onSwipeTab: (Int) -> Unit = { delta ->
         val target = (selectedTabIndex + delta).coerceIn(0, HORIZONTAL_TAB_LAST_INDEX)
@@ -1150,16 +1165,16 @@ fun BoosterScreen(
     }
     val latestOnSwipeTab by rememberUpdatedState(onSwipeTab)
 
+    // Batch 399 (permintaan user: tab Kontrol TIDAK boleh gulir vertikal): isi lama tab Kontrol dibagi dua bagian dan dipindah ke halaman khusus;
+    // tab sendiri kini hanya 2 ubin navigasi (`KontrolHub`). Kode bagian (chip preset + dialog; ubin kontrol + sheet) dipindah UTUH, 0 logika berubah.
     @Composable
-    fun TabPageContent(page: Int) {
-        when (page) {
-        0 -> {
+    fun KontrolSections(showPresets: Boolean, showControls: Boolean) {
+        if (showPresets) {
         Column {
             // Batch 293: +8dp di atas label — sebelumnya label hampir sama jauh ke bilah tab di atasnya dan ke chip yang
             // dilabelinya (screenshot v292), jadi kelompoknya ambigu. Batch 295: terukur di HP (v294) cuma ~33dp di atas vs
             // ~29dp di bawah (bayangan chip 7dp + leading teks ikut menambah jarak bawah) -> atas 16dp, Spacer bawah 8dp -> 4dp
             // (sasaran ~41dp vs ~25dp).
-            SectionLabel(stringResource(R.string.presets_title), modifier = Modifier.padding(top = 16.dp))
             Spacer(modifier = Modifier.height(4.dp))
             // Batch 360 (anti-scrolling): `FlowRow` menggantikan Row + horizontalScroll + bleedHorizontally (B289); chip
             // (bawaan + custom + "Simpan") membungkus ke baris berikut. Ruang vertikal utk bayangan pil timbul (B183) tetap
@@ -1403,11 +1418,11 @@ fun BoosterScreen(
                 }
             )
         }
-
+        }
+        if (showControls) {
         // Batch 13: label section "Kontrol" — porting dari docs/preview/current.html,
         // sebelumnya kartu Bass/Virtualizer/Loudness langsung tampil tanpa header section.
         // Batch 293: +16dp di atas label (atas ~32dp vs bawah ~20dp), alasan sama dengan "Preset Cepat".
-        SectionLabel(stringResource(R.string.controls_title), modifier = Modifier.padding(top = 16.dp))
 
         // Batch 88 (rombak iOS look, Fase 1, hybrid — lihat komentar panjang
         // `SkeuGroupDivider` di SkeuomorphicComponents.kt): SEBELUMNYA Bass/Virtualizer/
@@ -1696,6 +1711,55 @@ fun BoosterScreen(
             }
         }
         }
+    }
+
+    @Composable
+    fun KontrolHub() {
+        val presetCount = presets.size + customPresets.size
+        val currentPreset = activePreset
+        val presetSubtitle = if (currentPreset != null) {
+            stringResource(R.string.kontrol_nav_presets_active, currentPreset)
+        } else {
+            stringResource(R.string.kontrol_nav_presets_count, presetCount)
+        }
+        val controlsSubtitle = stringResource(
+            R.string.kontrol_nav_controls_summary,
+            "${(bass.toInt() + 5) / 10}%",
+            "${(virtualizer.toInt() + 5) / 10}%"
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            KontrolNavTile(stringResource(R.string.presets_title), presetSubtitle, Icons.Filled.Tune, MaterialTheme.colorScheme.primary) {
+                kontrolPage = KONTROL_PAGE_PRESETS
+            }
+            KontrolNavTile(stringResource(R.string.controls_title), controlsSubtitle, Icons.Filled.Equalizer, VirtualizerAccent) {
+                kontrolPage = KONTROL_PAGE_CONTROLS
+            }
+        }
+    }
+
+    @Composable
+    fun KontrolDestination() {
+        val page = kontrolPage
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SkeuIconButton(onClick = { kontrolPage = KONTROL_PAGE_HUB }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+            }
+            Text(
+                stringResource(if (page == KONTROL_PAGE_PRESETS) R.string.presets_title else R.string.controls_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+        KontrolSections(showPresets = page == KONTROL_PAGE_PRESETS, showControls = page == KONTROL_PAGE_CONTROLS)
+    }
+
+
+    @Composable
+    fun TabPageContent(page: Int) {
+        when (page) {
+        0 -> {
+            KontrolHub()
+        }
 
         1 -> {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
@@ -1975,11 +2039,14 @@ fun BoosterScreen(
                 // sekarang tidak lagi memaksa pager mengecil. Mode vertikal (default)
                 // 0 perubahan perilaku — sudah pakai verticalScroll+navigationBarsPadding
                 // sama persis sejak Batch 97.
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(mainScrollState, enabled = mainScrollState.maxValue > 0)
                 .navigationBarsPadding()
                 .padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+        if (kontrolPage != KONTROL_PAGE_HUB) {
+        KontrolDestination()
+        } else {
         // Batch 220: Column judul diberi weight(1f) + jarak 8dp ke ikon. Sebelumnya Column tanpa weight diukur
         // lebih dulu dgn lebar penuh, jadi subjudul panjang (ID: "Efek berlaku ke seluruh audio sistem", apalagi
         // font besar) menyisakan ruang sempit untuk 2 tombol ikon -> terjepit/terpotong. Dgn weight, tombol ikon
@@ -2332,6 +2399,7 @@ fun BoosterScreen(
         }
         }
         }
+        }
         SnackbarHost(
             hostState = snackbarHostState,
             // Batch 288: + navigationBarsPadding (edge-to-edge) supaya snackbar tidak tertutup bilah navigasi.
@@ -2339,6 +2407,32 @@ fun BoosterScreen(
             // Batch 289: snackbar bertema (pelat tema), bukan `Snackbar` Material bawaan yang putih polos.
             snackbar = { data -> SkeuSnackbar(data) }
         )
+    }
+}
+
+/** Batch 399: ubin navigasi tab Kontrol — pintu ke halaman penuh (Preset Cepat / Kontrol). Lencana ikon bergradasi statis (dibuat sekali per aksen),
+ *  judul + ringkasan keadaan langsung, panah di kanan; umpan balik sentuh = [SkeuTile] (cekung langsung). Tanpa animasi, tanpa elipsis. */
+@Composable
+private fun KontrolNavTile(title: String, subtitle: String, icon: ImageVector, accent: Color, onClick: () -> Unit) {
+    val badge = remember(accent) { Brush.linearGradient(listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.10f))) }
+    SkeuTile(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Box(
+                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(badge),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = LocalSkeuTokens.current.mutedText)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
+        }
     }
 }
 

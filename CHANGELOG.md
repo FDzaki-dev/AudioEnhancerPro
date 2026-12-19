@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 399: tab Kontrol tanpa gulir vertikal — ubin navigasi premium ke halaman Preset Cepat dan Kontrol
+
+Permintaan user (screenshot tab Kontrol: chip preset + 8 ubin kontrol membuat layar panjang): tab Kontrol tidak boleh gulir vertikal sama sekali.
+
+- **Tab Kontrol** kini hanya 2 ubin navigasi (`KontrolHub`): Preset Cepat (ringkasan: preset aktif atau jumlah preset) dan Kontrol (ringkasan: Bass dan Virtualizer). Ubin = `KontrolNavTile` di atas `SkeuTile` (umpan balik cekung), lencana ikon bergradasi statis, judul, ringkasan, panah; tanpa animasi.
+- **Halaman penuh** `KontrolDestination`: tombol kembali + judul + bagian. Isi lama dipindah UTUH ke `KontrolSections` (chip preset + dialog simpan/hapus; 8 ubin kontrol + sheet); tidak ada logika yang berubah. Halaman menggantikan isi layar utama (latar tema tetap); `kontrolPage` tersimpan lewat `rememberSaveable` (tahan rotasi); Kembali sistem menutup sheet dulu, lalu halaman.
+- **Gulir utama** `verticalScroll(..., enabled = maxValue > 0)`: mati (tanpa gulir, tanpa efek regang) selama isi muat; hidup lagi sebagai pengaman bila isi lebih tinggi dari layar (font besar, layar pendek, tab lain).
+- **String** baru (ID + EN) untuk ringkasan ubin; **tes** baru `KontrolNavigationTest` (5 tes teks sumber).
+- NOT VERIFIED (CI/HP).
+
 ## Batch 398: Aurora Borealis Fase 4 (sisa) — penanda item `◈` di label seksi
 
 CI run 193 untuk B397 bersih (semua alat 0, tes 418/418). Video HP sudah membuktikan kit glyph (mahkota, kompas) tampil tanpa tofu, jadi sisa Fase 4 dilanjutkan satu bagian.

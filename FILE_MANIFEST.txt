@@ -99,6 +99,7 @@ app/src/test/java/com/audioenhancer/booster/FirstDrawGateTest.kt
 app/src/test/java/com/audioenhancer/booster/ForegroundServiceManifestTest.kt
 app/src/test/java/com/audioenhancer/booster/FormatFreqLabelTest.kt
 app/src/test/java/com/audioenhancer/booster/IdleBypassPolicyTest.kt
+app/src/test/java/com/audioenhancer/booster/KontrolNavigationTest.kt
 app/src/test/java/com/audioenhancer/booster/OrphanEffectsTest.kt
 app/src/test/java/com/audioenhancer/booster/OutputGainGuardTest.kt
 app/src/test/java/com/audioenhancer/booster/OutputRouteLabelTest.kt

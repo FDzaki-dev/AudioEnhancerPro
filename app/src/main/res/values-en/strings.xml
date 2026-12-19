@@ -374,4 +374,7 @@
     <string name="perm_auto_body">Audio settings, vibration, media foreground service, auto-start after reboot, and internet for update checks.</string>
     <string name="perm_exact_alarm_note">Exact alarms are not used: the heartbeat is permanently off to save battery; recovery runs through the 15-minute watchdog.</string>
 
+    <string name="kontrol_nav_presets_active">Active: %1$s</string>
+    <string name="kontrol_nav_presets_count">%1$d presets ready</string>
+    <string name="kontrol_nav_controls_summary">Bass %1$s · Virtualizer %2$s</string>
 </resources>

@@ -375,4 +375,7 @@
     <string name="perm_auto_body">Pengaturan audio, getar, layanan latar depan media, mulai otomatis setelah reboot, dan internet untuk cek pembaruan.</string>
     <string name="perm_exact_alarm_note">Alarm presisi tidak dipakai: heartbeat dimatikan permanen demi baterai, pemulihan lewat watchdog 15 menit.</string>
 
+    <string name="kontrol_nav_presets_active">Aktif: %1$s</string>
+    <string name="kontrol_nav_presets_count">%1$d preset siap pakai</string>
+    <string name="kontrol_nav_controls_summary">Bass %1$s · Virtualizer %2$s</string>
 </resources>
