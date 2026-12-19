@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 383: beresin temuan CI run 178 — 4 error lint API 26, 1 SpotBugs, 3 warning lint
+
+Permintaan user: "beresin temuan warning & spotbugs". Sumber: laporan CI run 178 (commit cc237e0). Dikerjakan dalam satu batch (4 berkas) karena user meminta seluruh temuan dibereskan sekaligus. NOT VERIFIED: kompilasi/CI/HP.
+
+- **`ShizukuInstaller.kt`**: `ProfileCompileScheduler.restartPending` jadi `AtomicBoolean` (SpotBugs `ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD`); `AudioPlaybackCallback` dipindah ke kelas `RestartPlaybackCallback` ber-`@RequiresApi(O)` dan didaftarkan lewat fungsi `@RequiresApi(O)` di balik guard `SDK_INT >= O`; `activePlaybackConfigurations` dijaga `SDK_INT >= O` (API 24-25 = dianggap aktif, tak pernah mulai ulang). Perilaku di API 26+ tidak berubah.
+- **`PermissionDashboard.kt`**: `ACTION_MANAGE_UNKNOWN_APP_SOURCES` dijaga `SDK_INT >= O` (fallback `ACTION_SECURITY_SETTINGS`); ringkasan izin pakai `pluralStringResource`.
+- **`values/strings.xml`, `values-en/strings.xml`**: `perm_dash_summary_count` string -> `plurals` (EN: "1 of 1 permission ready").
+
 ## Batch 382: laporan CI jadi matrix paralel (fan-out/fan-in), 5 runner sekaligus
 
 Keluhan user: "gak ada run parallel?!" — benar, hanya `build.yml` dan `android-artifact.yml` yang paralel satu sama lain; di dalam `android-artifact.yml` lima invocation Gradle masih serial pada satu runner. Kini dipecah per bagian. Hanya `.github/workflows/android-artifact.yml` + skrip baru di `.github/scripts/`; kode aplikasi tidak berubah. NOT VERIFIED: belum ada run CI.

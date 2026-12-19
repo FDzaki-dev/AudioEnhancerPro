@@ -344,7 +344,10 @@
     <!-- Batch 354: permissions dashboard tab (PermissionDashboard.kt) -->
     <string name="tab_permissions_label">Access</string>
     <string name="perm_dash_title">Boomly Permission Monitor</string>
-    <string name="perm_dash_summary_count">%1$d of %2$d permissions ready</string>
+    <plurals name="perm_dash_summary_count">
+        <item quantity="one">%1$d of %2$d permission ready</item>
+        <item quantity="other">%1$d of %2$d permissions ready</item>
+    </plurals>
     <string name="perm_dash_overall_ready">All Boomly permissions are ready. The Enhancer can stay on without interruption.</string>
     <string name="perm_dash_overall_optional">Core functions are ready. Some optional permissions are off (extra features only).</string>
     <string name="perm_dash_overall_core">A core permission is missing: the Enhancer may stop or its notification may not show.</string>

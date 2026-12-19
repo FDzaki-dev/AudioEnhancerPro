@@ -17,7 +17,9 @@ import android.os.Looper
 import android.os.Parcel
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import androidx.annotation.RequiresApi
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -436,16 +438,10 @@ internal object ProfileCompileScheduler {
 
     @Volatile private var installTime = 0L
 
-    /** Kompilasi sukses, proses menunggu momen hening untuk dimulai ulang. Hanya diubah di thread utama. */
-    private var restartPending = false
+    /** Kompilasi sukses, proses menunggu momen hening untuk dimulai ulang. Atomic (bukan `var` statis) supaya SpotBugs ST_WRITE_TO_STATIC bersih. */
+    private val restartPending = AtomicBoolean(false)
 
     private val restartRunnable = Runnable { restartIfQuiet() }
-
-    private val playbackCallback = object : AudioManager.AudioPlaybackCallback() {
-        override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
-            scheduleRestartIfQuiet()
-        }
-    }
 
     /** Panggil SEKALI dari `Application.onCreate` (thread utama): pasang pemantau Activity, lalu siapkan keputusan di thread IO. */
     fun start(application: Application) {
@@ -494,7 +490,7 @@ internal object ProfileCompileScheduler {
 
     /** Keputusan murni dari status terkini; murah, aman dipanggil berulang dari kejadian (thread utama). */
     private fun evaluate() {
-        if (restartPending) {
+        if (restartPending.get()) {
             scheduleRestartIfQuiet()
             return
         }
@@ -527,14 +523,22 @@ internal object ProfileCompileScheduler {
     }
 
     private fun beginRestartWait() {
-        restartPending = true
-        try {
-            val audio = app?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-            audio?.registerAudioPlaybackCallback(playbackCallback, main)
-        } catch (e: Exception) {
-            Log.w(TAG, "mendaftar callback pemutaran gagal", e)
+        restartPending.set(true)
+        // API 24-25 tak punya AudioPlaybackCallback: tanpa pemantau, playbackActive() = true (ragu = jangan mulai ulang).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                val audio = app?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                if (audio != null) registerPlaybackCallback(audio)
+            } catch (e: Exception) {
+                Log.w(TAG, "mendaftar callback pemutaran gagal", e)
+            }
         }
         scheduleRestartIfQuiet()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun registerPlaybackCallback(audio: AudioManager) {
+        audio.registerAudioPlaybackCallback(RestartPlaybackCallback { scheduleRestartIfQuiet() }, main)
     }
 
     private fun scheduleRestartIfQuiet() {
@@ -553,7 +557,7 @@ internal object ProfileCompileScheduler {
     /** Ada audio aktif di perangkat? Gagal membaca = dianggap aktif (jangan memulai ulang bila ragu). */
     private fun playbackActive(): Boolean = try {
         val audio = app?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-        audio == null || audio.activePlaybackConfigurations.isNotEmpty()
+        audio == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O || audio.activePlaybackConfigurations.isNotEmpty()
     } catch (e: Exception) {
         Log.w(TAG, "membaca pemutaran aktif gagal", e)
         true
@@ -568,5 +572,13 @@ internal object ProfileCompileScheduler {
             manager.getPackageInfo(application.packageName, 0)
         }
         return info.lastUpdateTime
+    }
+}
+
+/** Pemantau pemutaran audio untuk [ProfileCompileScheduler]; kelas terpisah ber-`@RequiresApi` agar tak dimuat di API 24-25. */
+@RequiresApi(Build.VERSION_CODES.O)
+private class RestartPlaybackCallback(private val onChanged: () -> Unit) : AudioManager.AudioPlaybackCallback() {
+    override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
+        onChanged()
     }
 }

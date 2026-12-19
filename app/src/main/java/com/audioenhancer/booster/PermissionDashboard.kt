@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -182,7 +183,7 @@ internal fun PermissionDashboardTab(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                stringResource(R.string.perm_dash_summary_count, summary.ready, summary.total),
+                pluralStringResource(R.plurals.perm_dash_summary_count, summary.total, summary.ready, summary.total),
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium
             )
@@ -281,7 +282,11 @@ internal fun PermissionDashboardTab(
                 onAction = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     context.openSystemScreen(
-                        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+                        } else {
+                            Intent(Settings.ACTION_SECURITY_SETTINGS)
+                        }
                     )
                 }
             )
