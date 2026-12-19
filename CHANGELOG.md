@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 386: mesin relief Fase 6a — butiran, alur ukir, dan ornamen kartu dipertahankan, dipanggang sekali
+
+Keputusan user (pilihan 2): ornamen Cosmic Orange, butiran, alur ukir, dan bentuk per-tema DIPERTAHANKAN di atas relief; arahan "komponen tema dipanggang sekali, zero recomposition". Hanya kartu (`SkeuCard`, `SkeuTintedCard`) di tema berkedalaman; gestur, logika, dan tema tanpa kedalaman tidak berubah. NOT VERIFIED: kompilasi/CI/HP.
+
+- **`SkeuCard`, `SkeuTintedCard`**: dekorasi `DepthPartsRelief` (butiran + alur ukir + ornamen, tanpa permukaan/bevel mesin lama) kini dipasang di SEMUA tema berkedalaman (dulu hanya tema berornamen). Alur ukir hanya tampak di Old Money (`frameInset` 5 dp); butiran memakai `grainAlpha` tiap tema.
+- **`depthPlateSurface`**: dekorasi dirender SEKALI ke satu bitmap seukuran kartu (`CanvasDrawScope`, urutan lapis sama), disimpan di cache global; per frame cukup 1 `drawImage`. Hanya bila ada ornamen/alur ukir/facet/permukaan (butiran saja = 1 kotak ber-shader, tetap digambar langsung). Di atas 1,2 juta piksel = gambar langsung.
+- **`DepthBitmapStore`**: LRU 48 -> 96 entri DAN batas 32 MB.
+- **Tes**: `SpaceBackdropTest` +2 (dekorasi relief di semua tema berkedalaman; bake sekali + batas piksel/byte + tanpa blur).
+
 ## Batch 385: mesin relief Fase 5 — bilah tab, tombol daya, dialog, bottom sheet
 
 Permintaan user: "Lanjut resume point!!" (CI run 180 bersih; item tak-terblokir berikutnya = Fase 5). Hanya lapisan visual komponen tema berkedalaman; tema tanpa kedalaman, gestur tab (B191-B195) dan logika tidak berubah. NOT VERIFIED: kompilasi/CI/HP.

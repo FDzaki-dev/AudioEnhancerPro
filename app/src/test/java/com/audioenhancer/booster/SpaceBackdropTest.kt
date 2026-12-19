@@ -206,4 +206,33 @@ class SpaceBackdropTest {
         assertFalse("kosmos hanya milik tema Space", layer.contains("spaceCosmosBackdrop"))
         assertFalse("tanpa animasi", layer.contains("InfiniteTransition"))
     }
+
+    // ---- Batch 386 (Fase 6): butiran + alur ukir + ornamen dipertahankan di atas relief dan dipanggang sekali ----
+
+    @Test
+    fun `relief cards keep grain frame and ornament on every depth theme`() {
+        val src = code(componentsSource)
+        assertTrue(src.contains("DepthPartsRelief = DepthParts(face = false, grain = true, frame = true, front = false, ornament = true, bevel = false)"))
+        assertFalse("nama lama dibuang", src.contains("DepthPartsOrnament"))
+        listOf("internal fun SkeuCard(", "internal fun SkeuTintedCard(").forEach { marker ->
+            val fn = bodyOf(src, marker)
+            assertTrue("$marker: dekorasi relief di semua tema berkedalaman", fn.contains(".depthPlateSurface(depth, tokens.cardRadius, DepthPartsRelief,"))
+            assertFalse("$marker: tak lagi hanya tema berornamen", fn.contains("if (depth.ornament != null) Modifier.depthPlateSurface"))
+        }
+    }
+
+    @Test
+    fun `plate decoration is baked once into a cached bitmap with a pixel and byte cap`() {
+        val src = code(componentsSource)
+        val plate = bodyOf(src, "private fun Modifier.depthPlateSurface(")
+        assertTrue(plate.contains("DepthStoreKey(5, bakedWidth, bakedHeight"))
+        assertTrue(plate.contains("CanvasDrawScope().draw("))
+        assertTrue(plate.contains("DEPTH_DECOR_MAX_PIXELS"))
+        assertTrue("overlay depan tak dipanggang", plate.contains("!parts.front && worthBaking"))
+        assertTrue("per frame hanya 1 drawImage", plate.contains("onDrawBehind { drawImage(baked) }"))
+        assertTrue("fallback gambar langsung tetap ada", plate.contains("onDrawBehind(ops)"))
+        listOf("BlurMaskFilter", "RenderEffect", "InfiniteTransition").forEach { assertFalse("dekorasi pelat tidak boleh memuat $it", plate.contains(it)) }
+        val store = bodyOf(src, "private object DepthBitmapStore {")
+        assertTrue(store.contains("MAX_ENTRIES") && store.contains("MAX_BYTES"))
+    }
 }

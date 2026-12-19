@@ -115,6 +115,7 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -363,8 +364,12 @@ private class DepthParts(
 )
 
 private val DepthPartsPlate = DepthParts(face = true, grain = true, frame = true, front = false, ornament = true)
-/** Batch 368 (Fase 2 relief): kartu memakai permukaan + bibir + ekstrusi mesin relief; dari mesin lama HANYA ornamen tema berornamen yang tinggal (keputusan nasib ornamen = Fase 6). */
-private val DepthPartsOrnament = DepthParts(face = false, grain = false, frame = false, front = false, ornament = true, bevel = false)
+/** Batch 368 (Fase 2 relief): kartu memakai permukaan + bibir + ekstrusi mesin relief, TANPA permukaan/bevel mesin lama.
+ *  Batch 386 (Fase 6, keputusan user 19 Des 2026): butiran, alur ukir, dan ornamen tema berornamen DIPERTAHANKAN di atas relief; ketiganya
+ *  dipanggang SEKALI ke satu bitmap per ukuran kartu (`DepthStoreKey` kind 5), jadi per frame cukup 1 `drawImage`. */
+private val DepthPartsRelief = DepthParts(face = false, grain = true, frame = true, front = false, ornament = true, bevel = false)
+/** Batch 386: dekorasi kartu di atas ini (piksel) tak dipanggang (jatuh ke gambar langsung, seperti `RELIEF_MAX_BITMAP_PIXELS`). */
+private const val DEPTH_DECOR_MAX_PIXELS = 1_200_000L
 
 /** `BlurMaskFilter.radius` → sigma = 0.57735 * radius + 0.5 (konversi Skia). Dibalik di sini
  *  supaya parameter layer = sigma yang diinginkan (px bitmap), minimal radius 0.5 (radius <= 0
@@ -381,7 +386,7 @@ private fun Outline.toDepthPath(): Path {
 }
 
 /** Kunci cache global. [kind]: 1 template bayangan pelat, 2 bayangan per-ukuran, 3 bayangan dalam
- *  sumur, 4 permukaan pelat ter-bake. */
+ *  sumur, 4 permukaan pelat ter-bake, 5 dekorasi kartu relief ter-bake (butiran + ornamen + alur ukir). */
 private data class DepthStoreKey(
     val kind: Int,
     val w: Int,
@@ -392,14 +397,13 @@ private data class DepthStoreKey(
     val extra: Any?
 )
 
-/** Cache GLOBAL bitmap efek (LRU, maks 48 entri): dibagi lintas elemen berukuran sama & lintas
- *  rekomposisi; memori terbatas. Hanya dipakai dari thread UI (blok cache gambar), tetap disinkronkan. */
+/** Cache GLOBAL bitmap efek (LRU, maks 96 entri DAN 32 MB; Batch 386: batas byte karena dekorasi kartu ikut dipanggang): dibagi lintas elemen
+ *  berukuran sama & lintas rekomposisi; memori terbatas. Hanya dipakai dari thread UI (blok cache gambar), tetap disinkronkan. */
 private object DepthBitmapStore {
-    private const val MAX_ENTRIES = 48
-    private val map = object : LinkedHashMap<Any, ImageBitmap>(64, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, ImageBitmap>?): Boolean =
-            size > MAX_ENTRIES
-    }
+    private const val MAX_ENTRIES = 96
+    private const val MAX_BYTES = 32L * 1024L * 1024L
+    private const val BYTES_PER_PIXEL = 4L
+    private val map = LinkedHashMap<Any, ImageBitmap>(128, 0.75f, true)
 
     fun get(key: Any, build: () -> ImageBitmap): ImageBitmap = synchronized(map) {
         val hit = map[key]
@@ -408,6 +412,14 @@ private object DepthBitmapStore {
         } else {
             val fresh = build()
             map[key] = fresh
+            var total = 0L
+            for (image in map.values) total += image.width.toLong() * image.height.toLong() * BYTES_PER_PIXEL
+            val iterator = map.entries.iterator()
+            while ((map.size > MAX_ENTRIES || total > MAX_BYTES) && map.size > 1 && iterator.hasNext()) {
+                val eldest = iterator.next()
+                total -= eldest.value.width.toLong() * eldest.value.height.toLong() * BYTES_PER_PIXEL
+                iterator.remove()
+            }
             fresh
         }
     }
@@ -1305,11 +1317,34 @@ private fun Modifier.depthPlateSurface(
         }
         for (f in facets) drawPath(f.first, f.second)
     }
+    // Batch 386 (Fase 6, arahan user: komponen tema dipanggang sekali, nol rekomposisi): butiran + ornamen + alur ukir (+ bagian lain bila aktif)
+    // dirender SEKALI ke bitmap seukuran pelat lewat `ops` yang sama (urutan lapis identik), dipakai ulang lintas rekomposisi/tab lewat cache
+    // global; per frame hanya 1 `drawImage`. Ukuran nol/terlalu besar = gambar langsung (fallback). Overlay depan (`front`) tak dipanggang.
+    // Butiran saja = 1 operasi gambar (kotak ber-shader) -> tak ada yang dihemat dari bitmap; dipanggang hanya bila ada ornamen/alur ukir/facet/permukaan.
+    val worthBaking = ornament != null || framePath != null || facets.isNotEmpty() || face != null
+    val bakedWidth = ceil(w).toInt()
+    val bakedHeight = ceil(h).toInt()
+    val baked: ImageBitmap? =
+        if (!parts.front && worthBaking && w >= 4f && h >= 4f && bakedWidth.toLong() * bakedHeight.toLong() <= DEPTH_DECOR_MAX_PIXELS) {
+            val densityScope: Density = this
+            val direction = layoutDirection
+            DepthBitmapStore.get(
+                DepthStoreKey(5, bakedWidth, bakedHeight, density, null, style, listOf(parts, tint, chamfer, bevel, corners))
+            ) {
+                val bmp = ImageBitmap(bakedWidth, bakedHeight, ImageBitmapConfig.Argb8888)
+                CanvasDrawScope().draw(densityScope, direction, GfxCanvas(bmp), Size(bakedWidth.toFloat(), bakedHeight.toFloat()), ops)
+                bmp
+            }
+        } else {
+            null
+        }
     if (parts.front) {
         onDrawWithContent {
             drawContent()
             ops()
         }
+    } else if (baked != null) {
+        onDrawBehind { drawImage(baked) }
     } else {
         onDrawBehind(ops)
     }
@@ -2225,7 +2260,7 @@ internal fun SkeuCard(
                 Column(
                     modifier = modifier
                         .then(if (plateLayer != null) Modifier.graphicsLayer(plateLayer) else Modifier.clip(shape))
-                        .then(if (depth.ornament != null) Modifier.depthPlateSurface(depth, tokens.cardRadius, DepthPartsOrnament, corners = leaf) else Modifier),
+                        .depthPlateSurface(depth, tokens.cardRadius, DepthPartsRelief, corners = leaf),
                     content = content
                 )
             }
@@ -2287,7 +2322,7 @@ internal fun SkeuTintedCard(
                 modifier = modifier
                     .then(if (plateLayer != null) Modifier.graphicsLayer(plateLayer) else Modifier.clip(shape))
                     .background(tint.copy(alpha = RELIEF_TINT_ALPHA))
-                    .then(if (depth.ornament != null) Modifier.depthPlateSurface(depth, tokens.cardRadius, DepthPartsOrnament, tint, corners = leaf) else Modifier),
+                    .depthPlateSurface(depth, tokens.cardRadius, DepthPartsRelief, tint, corners = leaf),
                 content = content
             )
         }
