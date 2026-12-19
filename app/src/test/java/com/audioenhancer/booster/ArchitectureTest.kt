@@ -19,6 +19,8 @@ import java.io.File
  * "OK" kalau alat gagal jalan atau kelas acuan tak terimpor (alat gagal != lulus). Tanpa env/flag: JUnit polos (bukan
  * Robolectric), jadi jalan sendiri di `testDebugUnitTest` biasa maupun dgn `--tests`.
  *
+ * Batch 395: `ReliefEngine.kt` ikut grup UI murni/Compose (sebelumnya di luar semua grup, jadi ketergantungannya tak dijaga).
+ *
  * Seluruh kode ada di 1 package datar (`com.audioenhancer.booster`), jadi "lapisan" didefinisikan lewat NAMA kelas
  * (kelas file Kotlin berakhiran `Kt`, lambda/`Companion` berakhiran `$...`). Aturan ditulis agar LULUS pada kode saat
  * ini (v198): pelanggaran baru = regresi arsitektur.
@@ -135,14 +137,19 @@ class ArchitectureTest {
         const val TAIL = "(Kt)?([\$].*)?"
         const val PREFIX = "com\\.audioenhancer\\.booster\\."
 
+        // Batch 395 (Relief Fase 6b c): `ReliefEngine.kt` = UI murni (hanya Compose, tanpa service/worker/updater); kelas file `ReliefEngineKt`
+        // plus kelas tingkat-atas berkas itu (tangga, token, blok gambar, lempeng/sumur, kunci + penyimpan bitmap).
+        const val RELIEF = "ReliefEngine|ReliefLadder|ReliefSteps|ReliefHsl|ReliefTokens|" +
+            "ReliefDrawBlock|ReliefSlab|ReliefWell|ReliefBitmapKey|ReliefBitmapStore"
+
         fun names(vararg simple: String): String = PREFIX + "(" + simple.joinToString("|") + ")" + TAIL
 
         // Berkas Compose (kelas file `...Kt` + `ComposableSingletons$...Kt`). `MainActivity` SENGAJA bukan bagian dari
         // grup ini: service/tile/widget/shortcut memang membuka Activity lewat Intent/PendingIntent.
         val UI_COMPOSE: String = PREFIX + "(ComposableSingletons[\$])?" +
-            "(BoosterScreen|SettingsScreen|OnboardingScreen|EqCurveEditor|SkeuomorphicComponents|Theme)" + TAIL
+            "(BoosterScreen|SettingsScreen|OnboardingScreen|EqCurveEditor|SkeuomorphicComponents|Theme|$RELIEF)" + TAIL
         val UI_PURE: String = PREFIX + "(ComposableSingletons[\$])?" +
-            "(OnboardingScreen|EqCurveEditor|SkeuomorphicComponents|Theme)" + TAIL
+            "(OnboardingScreen|EqCurveEditor|SkeuomorphicComponents|Theme|$RELIEF)" + TAIL
         val ENGINE: String = names(
             "AudioEnhancerService", "ServiceWatchdogWorker", "ScheduleWorker", "WatchdogAlarmReceiver",
             "BootReceiver", "QuickToggleTileService", "BoosterWidgetProvider", "UpdateManager", "CrashLogger"
@@ -158,7 +165,7 @@ class ArchitectureTest {
             "BootReceiver", "QuickToggleTileService", "BoosterWidgetProvider", "UpdateManager", "CrashLogger",
             "OemAutostartHelper", "PrefsHelper", "BoosterViewModel", "ShortcutHelper", "AudioEnhancerApp",
             "MainActivity", "BoosterScreenKt", "SettingsScreenKt", "OnboardingScreenKt", "EqCurveEditorKt",
-            "SkeuomorphicComponentsKt", "ThemeKt"
+            "SkeuomorphicComponentsKt", "ThemeKt", "ReliefEngineKt"
         )
     }
 }

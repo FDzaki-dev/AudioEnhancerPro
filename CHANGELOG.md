@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 395: Relief Fase 6b (c) — ArchitectureTest menjaga mesin relief sebagai UI murni
+
+CI run 190 untuk B394 bersih (semua alat 0, tes 415/415). Perubahan ini hanya berkas tes; tidak ada kode produksi yang berubah.
+
+- **`ArchitectureTest.kt`**: `ReliefEngine.kt` (`ReliefEngineKt` + `ReliefLadder`, `ReliefSteps`, `ReliefHsl`, `ReliefTokens`, `ReliefDrawBlock`, `ReliefSlab`, `ReliefWell`, `ReliefBitmapKey`, `ReliefBitmapStore`) masuk grup `UI_COMPOSE` dan `UI_PURE`, jadi service/worker/prefs/ViewModel tak boleh bergantung padanya dan mesin relief tak boleh bergantung pada service/worker/updater. `ReliefEngineKt` ditambah ke kelas acuan. Jumlah aturan tetap 12.
+- **Diperiksa sebelum diubah**: 14 kelas non-UI tidak memakai simbol Relief; `ReliefEngine.kt` tidak menyebut kelas mesin.
+- **Belum**: kolom isian (butuh keputusan desain), `ReliefText` (setelah screenshot), butiran di switch/trek/thumb. NOT VERIFIED (CI B395).
+
 ## Batch 394: tema Aurora Borealis Fase 4 — kit glyph statis (mahkota header + garis kompas)
 
 CI run 189 untuk B393 bersih (semua alat 0, tes 414/414). Fase 4 menambah kit glyph spesifikasi bagian E, hanya untuk tema berornamen HUD (Aurora Borealis).
