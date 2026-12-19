@@ -62,6 +62,10 @@ internal object ReliefLadder {
     const val CAVITY_DEEP = 0.025f
     const val EXTRUDE_WALL = 0.035f
     const val RIM_SEPARATOR = 0.20f
+
+    /** Batch 396 (video HP 19 Des 2026): garis terluar ekstrusi dulu = [RIM_SEPARATOR] (20 %) -> terbaca sebagai garis terang TERPISAH 4 dp dari
+     *  permukaan (tampak seperti border bergeser). Kini kanvas + 3 %: tetap pembatas tipis, tak lagi menyaingi permukaan (14-18 %). */
+    const val SLAB_EDGE_ABOVE_CANVAS = 0.03f
     const val BEVEL_LIGHT = 0.28f
 }
 
@@ -147,7 +151,9 @@ internal data class ReliefTokens(
     val extrudeWall: Color,
     val accent: Color,
     val accentWall: Color,
-    val accentRim: Color
+    val accentRim: Color,
+    /** Batch 396: garis terluar ekstrusi lempeng (langkah terjauh); bibir sumur dan `ReliefGroove` tetap memakai [rimSeparator]. */
+    val slabEdge: Color = rimSeparator
 )
 
 /** Nilai bawaan netral gelap persis spesifikasi bagian 2 (dipakai bila tema belum menyuntikkan token). */
@@ -161,7 +167,8 @@ internal val ReliefNeutralDark = ReliefTokens(
     extrudeWall = Color(0xFF080A0E),
     accent = Color(0xFF3B82F6),
     accentWall = Color(0xFF1D4ED8),
-    accentRim = Color(0xFF93C5FD)
+    accentRim = Color(0xFF93C5FD),
+    slabEdge = Color(0xFF1B2029)
 )
 
 /** Bangun token dari hue/saturasi dasar tema + warna aksen. Saturasi dasar dijepit 6-40 % supaya tangga gelap tidak norak. */
@@ -184,7 +191,8 @@ internal fun buildReliefTokens(
         extrudeWall = reliefHsl(baseHue, s, ReliefLadder.EXTRUDE_WALL),
         accent = accent,
         accentWall = reliefHsl(a.hue, a.saturation, (a.lightness * 0.55f).coerceIn(0.08f, 0.40f)),
-        accentRim = reliefHsl(a.hue, a.saturation * 0.85f, (a.lightness + 0.25f).coerceIn(0.70f, 0.88f))
+        accentRim = reliefHsl(a.hue, a.saturation * 0.85f, (a.lightness + 0.25f).coerceIn(0.70f, 0.88f)),
+        slabEdge = reliefHsl(baseHue, s, steps.canvas + ReliefLadder.SLAB_EDGE_ABOVE_CANVAS)
     )
 }
 
@@ -485,9 +493,9 @@ private fun CacheDrawScope.buildWell(
 internal fun Modifier.reliefRaised(tokens: ReliefTokens, shape: Shape, accent: Boolean = false): Modifier =
     reliefDraw("raised", tokens, shape, accent) {
         val slab = if (accent) {
-            buildSlab(reliefPath(shape), tokens.accent, tokens.accentRim, tokens.accentWall, tokens.accentWall, tokens.rimSeparator, RELIEF_ACCENT_SLAB_STEPS)
+            buildSlab(reliefPath(shape), tokens.accent, tokens.accentRim, tokens.accentWall, tokens.accentWall, tokens.slabEdge, RELIEF_ACCENT_SLAB_STEPS)
         } else {
-            buildSlab(reliefPath(shape), tokens.raisedBg, tokens.bevelLight, tokens.cavityDeep, tokens.extrudeWall, tokens.rimSeparator, RELIEF_SLAB_STEPS)
+            buildSlab(reliefPath(shape), tokens.raisedBg, tokens.bevelLight, tokens.cavityDeep, tokens.extrudeWall, tokens.slabEdge, RELIEF_SLAB_STEPS)
         }
         // Batch 378: dipanggang ke 1 bitmap (+ ruang ekstrusi di kanan-bawah); fallback = gambar path langsung.
         val image = bakeRelief(
@@ -532,9 +540,9 @@ internal fun Modifier.reliefPush(
     reliefDraw("push", tokens, shape, pressed, accent, held) {
         val path = reliefPath(shape)
         val rest = if (accent) {
-            buildSlab(path, tokens.accent, tokens.accentRim, tokens.accentWall, tokens.accentWall, tokens.rimSeparator, RELIEF_PUSH_STEPS)
+            buildSlab(path, tokens.accent, tokens.accentRim, tokens.accentWall, tokens.accentWall, tokens.slabEdge, RELIEF_PUSH_STEPS)
         } else {
-            buildSlab(path, tokens.raisedBg, tokens.bevelLight, tokens.cavityDeep, tokens.extrudeWall, tokens.rimSeparator, RELIEF_PUSH_STEPS)
+            buildSlab(path, tokens.raisedBg, tokens.bevelLight, tokens.cavityDeep, tokens.extrudeWall, tokens.slabEdge, RELIEF_PUSH_STEPS)
         }
         val down = if (accent) {
             buildWell(path, tokens.accent, tokens.accentWall, tokens.accentWall, tokens.accentRim, 2.5f, 1.5f, PUSH_INSET_DP)

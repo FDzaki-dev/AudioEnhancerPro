@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 396: garis terluar ekstrusi relief dirapikan di semua tema
+
+CI run 191 untuk B395 bersih (semua alat 0, tes 415/415). Atas permintaan user: video layar HP (Aurora Borealis) diperiksa frame demi frame; kit glyph (mahkota dan kompas) tampil tanpa tofu, sedangkan tepi kartu menunjukkan satu ketidakrapian yang berlaku di semua tema.
+
+- **Temuan**: langkah ekstrusi terjauh (garis kunci, warna `rimSeparator` 20 % lightness) tergambar sebagai garis terang tipis yang TERPISAH 4 dp dari permukaan, di kanan dan bawah; terbaca sebagai border kedua yang bergeser dari kartu.
+- **`ReliefEngine.kt`**: token baru `ReliefTokens.slabEdge` (kanvas + 3 %, `ReliefLadder.SLAB_EDGE_ABOVE_CANVAS`; bawaan = `rimSeparator` bila tak diisi) dipakai `reliefRaised` (biasa dan aksen) dan `reliefPush` (biasa dan aksen). Bibir sumur dan `ReliefGroove` tetap `rimSeparator`. Geometri (5 langkah x 1 dp), bibir, dan ornamen tidak berubah.
+- **`ReliefEngineTest.kt`**: +2 tes (tepi redup antara kanvas dan permukaan di 8 tema; hanya 4 pembangun lempeng yang memakai `slabEdge`, sumur tetap memakai separator).
+- **Belum**: siku HUD Aurora terlalu mepet lengkung sudut (rumus usul di PROJECT_STATE risiko 23); Fase 4 sisa. NOT VERIFIED (CI/HP).
+
 ## Batch 395: Relief Fase 6b (c) — ArchitectureTest menjaga mesin relief sebagai UI murni
 
 CI run 190 untuk B394 bersih (semua alat 0, tes 415/415). Perubahan ini hanya berkas tes; tidak ada kode produksi yang berubah.

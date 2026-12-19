@@ -169,4 +169,29 @@ class ReliefEngineTest {
         assertTrue(main.contains("if (auroraBackdrop) BorealBackdropLayer(screenBrush, backdropGrain)"))
         assertTrue(main.contains("val flatCachedBackdrop = !cachedBackdrop && !auroraBackdrop"))
     }
+
+    // ---- Batch 396: garis terluar ekstrusi tak lagi tampak sebagai border terpisah yang bergeser ----
+
+    private fun lightnessOf(c: androidx.compose.ui.graphics.Color): Float = reliefRgbToHsl(c.red, c.green, c.blue).lightness
+
+    @Test
+    fun `garis terluar ekstrusi redup di semua tema antara kanvas dan permukaan`() {
+        for (style in AppThemeStyle.values()) {
+            val t = reliefTokensFor(style)
+            val edge = lightnessOf(t.slabEdge)
+            assertTrue("$style: tepi > kanvas", edge > lightnessOf(t.canvasBg) + 0.015f)
+            assertTrue("$style: tepi < permukaan timbul", edge < lightnessOf(t.raisedBg))
+            assertTrue("$style: tepi > dinding", edge > lightnessOf(t.extrudeWall) + 0.05f)
+            assertTrue("$style: tepi jauh lebih redup dari separator 20 %", edge < lightnessOf(t.rimSeparator) - 0.03f)
+        }
+        assertTrue(lightnessOf(ReliefNeutralDark.slabEdge) < lightnessOf(ReliefNeutralDark.rimSeparator))
+    }
+
+    @Test
+    fun `hanya empat pembangun lempeng yang memakai tepi ekstrusi dan sumur tetap memakai separator`() {
+        assertEquals(4, Regex("tokens\\.slabEdge").findAll(source).count())
+        val well = source.substring(source.indexOf("internal fun Modifier.reliefRecessed("), source.indexOf("internal fun Modifier.reliefPush("))
+        assertTrue(well.contains("tokens.rimSeparator"))
+        assertFalse(well.contains("tokens.slabEdge"))
+    }
 }
