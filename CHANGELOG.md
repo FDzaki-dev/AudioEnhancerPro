@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 397: siku HUD Aurora Borealis mengikuti radius sudut kartu
+
+CI run 192 untuk B396 bersih (semua alat 0, tes 417/417). Lanjutan pemeriksaan video HP: titik sudut siku HUD hanya ±2 dp dari busur sudut membulat 12 dp, sehingga tampak mepet dan bergeser dibanding strip atas yang rata dengan tepi.
+
+- **`SkeuomorphicComponents.kt`**: `hudBracketInset(radius, d)` = maks(5 dp, (4,5 dp + r x 0,414) / 1,414), ±6,7 dp untuk r 12 dp; dipakai per sudut (kiri-atas dan kanan-bawah) di `buildHudOrnament`. Lengan, goresan, strip atas, tanda tambah tidak berubah.
+- **`SpaceBackdropTest.kt`**: +1 tes (nilai inset untuk r 0/12/16, skala density, jarak titik sudut ke busur >= 4,5 dp, pemanggil meneruskan radius).
+- NOT VERIFIED (CI/HP).
+
 ## Batch 396: garis terluar ekstrusi relief dirapikan di semua tema
 
 CI run 191 untuk B395 bersih (semua alat 0, tes 415/415). Atas permintaan user: video layar HP (Aurora Borealis) diperiksa frame demi frame; kit glyph (mahkota dan kompas) tampil tanpa tofu, sedangkan tepi kartu menunjukkan satu ketidakrapian yang berlaku di semua tema.

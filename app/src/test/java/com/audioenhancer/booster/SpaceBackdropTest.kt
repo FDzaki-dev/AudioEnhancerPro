@@ -329,4 +329,25 @@ class SpaceBackdropTest {
         assertTrue("butiran saja tanpa alur ukir/ornamen", code(componentsSource).contains("DepthPartsGrain = DepthParts(face = false, grain = true, frame = false, front = false, ornament = false, bevel = false)"))
         assertTrue(bodyOf(src, "private object DepthBitmapStore {").contains("MAX_ENTRIES = 192"))
     }
+
+    // ---- Batch 397: siku HUD mengikuti radius sudut (video HP 19 Des 2026: siku mepet busur) ----
+
+    @Test
+    fun `hud bracket inset follows the corner radius and never drops below five dp`() {
+        assertEquals(5f, hudBracketInset(0f, 1f), 1e-4f)
+        assertEquals(6.70f, hudBracketInset(12f, 1f), 0.05f)
+        assertEquals(7.87f, hudBracketInset(16f, 1f), 0.05f)
+        assertEquals("skala density: 2x px -> 2x inset", 2f * hudBracketInset(12f, 1f), hudBracketInset(24f, 2f), 1e-3f)
+        assertTrue(hudBracketInset(40f, 1f) > hudBracketInset(12f, 1f))
+        // Titik sudut siku selalu >= 4,5 dp dari busur: r(1 - akar2) + akar2 x e.
+        for (r in listOf(8f, 12f, 16f, 20f)) {
+            val e = hudBracketInset(r, 1f)
+            assertTrue("r=$r", r * (1f - 1.4142135f) + 1.4142135f * e >= 4.5f - 1e-3f)
+        }
+        val src = code(componentsSource)
+        val build = bodyOf(src, "private fun buildHudOrnament(")
+        assertTrue(build.contains("hudBracketInset(radiusTl, d)"))
+        assertTrue(build.contains("hudBracketInset(radiusBr, d)"))
+        assertTrue(src.contains("buildHudOrnament(ornamentSpec, w, h, density, cornerPx?.get(0) ?: c, cornerPx?.get(2) ?: c)"))
+    }
 }

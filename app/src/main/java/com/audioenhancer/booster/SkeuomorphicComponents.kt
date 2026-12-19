@@ -956,13 +956,20 @@ private class HudOrnament(
     val crossStyle: Stroke
 )
 
+/** Batch 397 (video HP 19 Des 2026: titik sudut siku hanya ±2 dp dari busur sudut membulat 12 dp, tampak mepet/bergeser): jarak siku dari tepi pelat
+ *  ([radiusPx] = radius sudut itu, [d] = px per dp). Titik sudut siku (e, e) berjarak r(1 - akar2) + akar2 x e dari busur; dipilih >= 4,5 dp (goresan 1 dp +
+ *  bibir 2 dp + napas 1,5 dp) -> e = (4,5 dp + r x 0,414) / 1,414 = ±6,7 dp untuk r 12 dp; sudut siku/tanpa radius tetap minimal 5 dp (nilai spesifikasi). */
+internal fun hudBracketInset(radiusPx: Float, d: Float): Float =
+    max(5f * d, (4.5f * d + radiusPx * (DepthSqrt2 - 1f)) / DepthSqrt2)
+
 /** Batch 393: susun ornamen HUD pelat [w] x [h] px ([d] = px per dp): strip atas 3 dp gradien 3 warna (diinset 10 dp supaya pojok membulat bersih),
  *  siku sudut 10 dp (goresan 2 dp, jarak 5 dp dari tepi) di kiri-atas + kanan-bawah, tanda silang mikro di kanan-atas (header). Pelat kecil
  *  (snackbar, baris pendek) = null, sama dgn ornamen orbit. */
-private fun buildHudOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float): HudOrnament? {
+private fun buildHudOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float, radiusTl: Float, radiusBr: Float): HudOrnament? {
     if (w < 150f * d || h < 64f * d) return null
     val inset = 10f * d
-    val edge = 5f * d
+    val edgeTl = hudBracketInset(radiusTl, d)
+    val edgeBr = hudBracketInset(radiusBr, d)
     val arm = 10f * d
     val strip = Brush.horizontalGradient(
         colors = listOf(
@@ -974,12 +981,12 @@ private fun buildHudOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float):
         endX = w - inset
     )
     val brackets = Path().apply {
-        moveTo(edge, edge + arm)
-        lineTo(edge, edge)
-        lineTo(edge + arm, edge)
-        moveTo(w - edge, h - edge - arm)
-        lineTo(w - edge, h - edge)
-        lineTo(w - edge - arm, h - edge)
+        moveTo(edgeTl, edgeTl + arm)
+        lineTo(edgeTl, edgeTl)
+        lineTo(edgeTl + arm, edgeTl)
+        moveTo(w - edgeBr, h - edgeBr - arm)
+        lineTo(w - edgeBr, h - edgeBr)
+        lineTo(w - edgeBr - arm, h - edgeBr)
     }
     val cx = w - 16f * d
     val cy = 16f * d
@@ -1171,7 +1178,7 @@ private fun Modifier.depthPlateSurface(
     // Batch 393 (Aurora Borealis Fase 3): ornamen HUD = jenis lain dari ornamen orbit; dibangun di cache gambar, dipanggang bersama pelat.
     val hud: HudOrnament? =
         if (parts.ornament && ornamentSpec != null && ornamentSpec.kind == DepthOrnamentKind.HUD) {
-            buildHudOrnament(ornamentSpec, w, h, density)
+            buildHudOrnament(ornamentSpec, w, h, density, cornerPx?.get(0) ?: c, cornerPx?.get(2) ?: c)
         } else {
             null
         }
