@@ -249,4 +249,17 @@ class SpaceBackdropTest {
         assertTrue("SkeuSwitch langsung memanggil ReliefSwitch", switch.contains("ReliefSwitch(checked, onCheckedChange, modifier, accentColor, enabled)"))
         assertFalse("tanpa cabang tema tanpa kedalaman", switch.contains("depth"))
     }
+
+    // ---- Batch 388 (Fase 6b, arahan user: seluruh dekorasi dipertahankan, dipanggang sekali) ----
+
+    @Test
+    fun `dialog bottom sheet and pressed tile carry the baked relief decoration`() {
+        val src = code(componentsSource)
+        listOf("internal fun SkeuAlertDialog(", "internal fun SkeuBottomSheet(", "internal fun SkeuTile(").forEach { marker ->
+            val fn = bodyOf(src, marker)
+            assertTrue("$marker: dekorasi relief dipanggang", fn.contains("depthPlateSurface(depth, ") && fn.contains("DepthPartsRelief"))
+        }
+        val sheet = bodyOf(src, "internal fun SkeuBottomSheet(")
+        assertTrue("dekorasi sheet di luar area gulir", sheet.indexOf("depthPlateSurface") in 0 until sheet.indexOf("verticalScroll"))
+    }
 }

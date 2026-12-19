@@ -1,5 +1,16 @@
 # Changelog
 
+## Batch 388: mesin relief Fase 6b — dekorasi dipertahankan dan diperluas ke dialog, bottom sheet, dan ubin
+
+Arahan user (setelah CI run 183 untuk B387 bersih, 409/409): "Pertahankan seluruh kekayaan dekoratif -> keseluruhan dipanggang sekali -> zero recomposition!!"; cakupan dipilih user: dialog dan sheet, tombol dan pil, tab dan tombol daya, ubin dan kolom isian. Maka penghapusan bevel facet dan cabang `depth == null` DIBATALKAN. Batch ini mengerjakan kelompok panel (bentuk statis, tak bergeser saat ditekan). NOT VERIFIED: kompilasi/CI/HP.
+
+- **`SkeuAlertDialog`**: `.clip(bentuk dialog)` + `depthPlateSurface(depth, panelCorner, DepthPartsRelief)` di atas muka relief (butiran + alur ukir + ornamen tema).
+- **`SkeuBottomSheet`**: dekorasi dipasang SEBELUM `verticalScroll` (ukuran = viewport, tidak ikut bergulir).
+- **`SkeuTile`** (tertekan/terpilih): dasar sumur relief kini membawa dekorasi kartu; keadaan diam sudah lewat `SkeuCard`.
+- **`DEPTH_DECOR_MAX_PIXELS`**: 1,2 -> 3 juta piksel agar sheet besar tetap dipanggang sekali (cache global tetap LRU 96 entri/32 MB). Semua dekorasi tetap di-cache per ukuran: per frame 1 `drawImage`, 0 rekomposisi.
+- **Tes**: `SpaceBackdropTest` +1 (dialog, sheet, ubin membawa `DepthPartsRelief`; dekorasi sheet di luar area gulir).
+- **Belum (batas sesi, stabilitas)**: tombol/pil/tab/tombol daya bergeser saat ditekan (`reliefPush`) sehingga dekorasinya harus ikut dipanggang di bitmap relief (`ReliefEngine.kt`); kolom isian butuh modifier di titik pakai (`BoosterScreen.kt`/`SettingsScreen.kt`).
+
 ## Batch 387: mesin relief Fase 6b — sisa mesin bayangan Gaussian lama dan switch lama dibuang
 
 Permintaan user: "Lanjut fase 6b!!" (CI run 182 untuk B386 bersih: semua alat LULUS, 408/408 tes). Hanya penghapusan kode mati di `SkeuomorphicComponents.kt` (+1 tes penjaga); semua 7 tema berkedalaman sudah memakai mesin relief, jadi tampilan dan perilaku tidak berubah. NOT VERIFIED: kompilasi/CI/HP.

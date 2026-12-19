@@ -337,7 +337,8 @@ private val DepthPartsPlate = DepthParts(face = true, grain = true, frame = true
  *  dipanggang SEKALI ke satu bitmap per ukuran kartu (`DepthStoreKey` kind 5), jadi per frame cukup 1 `drawImage`. */
 private val DepthPartsRelief = DepthParts(face = false, grain = true, frame = true, front = false, ornament = true, bevel = false)
 /** Batch 386: dekorasi kartu di atas ini (piksel) tak dipanggang (jatuh ke gambar langsung, seperti `RELIEF_MAX_BITMAP_PIXELS`). */
-private const val DEPTH_DECOR_MAX_PIXELS = 1_200_000L
+// Batch 388: 1,2 -> 3 juta piksel supaya bottom sheet besar ikut dipanggang sekali (cache global tetap dibatasi 32 MB).
+private const val DEPTH_DECOR_MAX_PIXELS = 3_000_000L
 
 private fun Outline.toDepthPath(): Path {
     val o = this
@@ -1732,7 +1733,10 @@ internal fun SkeuAlertDialog(
         confirmButton = confirmButton,
         modifier = Modifier
             .padding(end = 5.dp, bottom = 5.dp)
-            .reliefRaised(LocalReliefTokens.current, dialogShape),
+            .reliefRaised(LocalReliefTokens.current, dialogShape)
+            // Batch 388: butiran + alur ukir + ornamen tema dipanggang sekali di atas muka relief (di dalam bentuk dialog).
+            .clip(dialogShape)
+            .depthPlateSurface(depth, depth.panelCorner, DepthPartsRelief),
         dismissButton = dismissButton,
         title = title,
         text = text,
@@ -1801,6 +1805,9 @@ internal fun SkeuTile(
                 modifier = Modifier
                     .fillMaxSize()
                     .reliefRecessed(LocalReliefTokens.current, shape)
+                    // Batch 388: dekorasi kartu (butiran + alur ukir + ornamen) ikut tampil di dasar sumur, dipanggang sekali.
+                    .clip(shape)
+                    .depthPlateSurface(depth, tokens.cardRadius, DepthPartsRelief, corners = depth.cardCorners)
                     .then(if (selected) Modifier.border(1.5.dp, primary.copy(alpha = 0.75f), shape) else Modifier),
                 content = content
             )
@@ -1828,6 +1835,8 @@ internal fun SkeuBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // Batch 388: dekorasi dipasang SEBELUM verticalScroll (ukuran = viewport, tidak ikut bergulir) dan dipanggang sekali.
+                .then(if (depth != null) Modifier.depthPlateSurface(depth, depth.panelCorner, DepthPartsRelief) else Modifier)
                 .verticalScroll(rememberScrollState())
                 .padding(start = 22.dp, end = 22.dp, bottom = 24.dp),
             content = content
