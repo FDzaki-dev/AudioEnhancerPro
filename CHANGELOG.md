@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 376: bayangan elevasi beranimasi dibaca di fase gambar (tombol daya, switch lama)
+
+Lanjutan audit anti-jank v374, temuan 3. Hanya `SkeuomorphicComponents.kt`; bentuk dan warna bayangan tidak berubah.
+
+- **Perbaikan**: tombol daya (tema tanpa kedalaman) dan thumb `LegacySkeuSwitch` memakai `Modifier.shadow(elevation = State)`, sehingga nilai animasi dibaca di komposisi dan subtree direkomposisi tiap frame animasi tekan/toggle. Kini `graphicsLayer { shadowElevation = ....toPx(); shape; clip = false }` (di Compose 1.7 `Modifier.shadow` memang dibangun dari `graphicsLayer` dengan warna bayangan bawaan yang sama), jadi elevasi dibaca di fase gambar dan tak ada rekomposisi per frame.
+- **Tidak diubah**: tema berkedalaman tetap tanpa layer bayangan elevasi; `.shadow` statis pada kartu dan thumb slider (nilai tidak beranimasi) dibiarkan.
+- **Validasi**: sandbox tanpa `kotlinc`/Gradle; kurung dan kurawal dicek seimbang, sisanya dibaca manual. NOT VERIFIED: kompilasi, CI, HP.
+
 ## Batch 375: Timer Tidur tak lagi merekomposisi layar Pengaturan tiap detik
 
 Hasil audit anti-jank atas v374 (statis, tanpa profiler) memuat enam temuan; ini perbaikan temuan yang paling aman dan tidak butuh pembanding visual. Hanya `SettingsScreen.kt`; tampilan dan perilaku Timer Tidur tidak berubah.

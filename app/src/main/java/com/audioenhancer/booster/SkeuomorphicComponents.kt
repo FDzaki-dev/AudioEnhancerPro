@@ -2467,11 +2467,26 @@ internal fun SkeuPowerButton(
                     .depthCastShadow(shape, depth, DepthButtonShadow)
             )
         }
+        // Batch 376 (anti-jank, beban GPU): `Modifier.shadow` di Compose 1.7 = `graphicsLayer { shadowElevation/shape/clip }` dengan warna
+        // bayangan bawaan yang sama, jadi bentuk bayangan IDENTIK. Bedanya `elevation` (State animasi) kini dibaca di fase GAMBAR,
+        // bukan komposisi: menekan tombol tak lagi merekomposisi subtree tombol (dan menyusun ulang layer bayangannya) tiap frame animasi.
+        val powerShadowShape: Shape = shape
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .then(if (pressed) Modifier.skeuGlow(tokens.primaryGlow, spread = 14.dp) else Modifier)
-                .shadow(elevation = if (depth == null) elevation else 0.dp, shape = shape, clip = false)
+                .then(
+                    // `depth` = tetap per tema: tema berkedalaman tak punya bayangan elevasi (tanpa layer tambahan, persis perilaku lama).
+                    if (depth == null) {
+                        Modifier.graphicsLayer {
+                            shadowElevation = elevation.toPx()
+                            this.shape = powerShadowShape
+                            clip = false
+                        }
+                    } else {
+                        Modifier
+                    }
+                )
                 .clip(shape)
                 .background(if (depth != null && isDown) SolidColor(depth.wellFloor) else tokens.bevelBrush)
                 .background(tokens.specularBrush)
@@ -3148,7 +3163,12 @@ private fun LegacySkeuSwitch(
                     if (depth != null) {
                         Modifier.depthCastShadow(thumbShape, depth, DepthKnobShadow)
                     } else {
-                        Modifier.shadow(elevation = thumbElevation, shape = CircleShape, clip = false)
+                        // Batch 376: ekuivalen `Modifier.shadow` (lihat tombol daya), elevasi animasi dibaca di fase gambar.
+                        Modifier.graphicsLayer {
+                            shadowElevation = thumbElevation.toPx()
+                            shape = CircleShape
+                            clip = false
+                        }
                     }
                 )
                 .clip(thumbShape)
