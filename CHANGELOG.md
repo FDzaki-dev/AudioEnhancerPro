@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 375: Timer Tidur tak lagi merekomposisi layar Pengaturan tiap detik
+
+Hasil audit anti-jank atas v374 (statis, tanpa profiler) memuat enam temuan; ini perbaikan temuan yang paling aman dan tidak butuh pembanding visual. Hanya `SettingsScreen.kt`; tampilan dan perilaku Timer Tidur tidak berubah.
+
+- **Perbaikan**: loop 1 detik di kartu Timer Tidur dulu menulis `sleepNow` tanpa syarat, dan nilainya dibaca di komposisi, sehingga layar direkomposisi tiap detik walau timer mati. Kini `sleepNow` ditulis hanya selagi timer berjalan, atau sekali saat timer habis agar kartu kembali ke pilihan durasi. `sleepEndAt` dan `sleepServiceRunning` tetap dibaca tiap detik (nilai sama tidak merekomposisi).
+- **Audit**: lima temuan lain (slider di scope layar utama, parameter `List` tak stabil, `shadow(elevation)` pada tombol daya dan switch lama, alokasi kecil di body composable, render bitmap blur di UI thread) dicatat di backlog audit `PROJECT_STATE.md`.
+- **Validasi**: sandbox tanpa `kotlinc`/Gradle; sintaks dibaca manual. NOT VERIFIED: kompilasi, CI, HP.
+
 ## Batch 374: perbaikan kompilasi Batch 373 (referensi `drawOutline` tidak ada)
 
 Build run 407 gagal di `compileDebugKotlin` dengan dua galat `Unresolved reference: drawOutline` (impor dan satu pemakaian pada `ReliefSwitch`). Tidak ada perubahan perilaku dibanding yang direncanakan di Batch 373.

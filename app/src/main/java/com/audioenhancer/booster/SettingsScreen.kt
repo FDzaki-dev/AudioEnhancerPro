@@ -420,9 +420,14 @@ fun SettingsScreen(
         var sleepServiceRunning by remember { mutableStateOf(AudioEnhancerService.isRunning) }
         LaunchedEffect(Unit) {
             while (true) {
-                sleepNow = System.currentTimeMillis()
                 sleepEndAt = PrefsHelper.getSleepTimerEndAt(context)
                 sleepServiceRunning = AudioEnhancerService.isRunning
+                // Batch 375 (audit anti-jank): `sleepNow` dibaca di komposisi (`sleepRemainingMs`), jadi menulisnya tiap detik
+                // merekomposisi layar walau Timer Tidur mati. Kini ditulis hanya selagi timer berjalan (`sleepEndAt > now`) atau
+                // sekali lagi saat habis (`sleepNow < sleepEndAt`, agar kartu berganti ke mode pilih durasi). Penulisan nilai
+                // sama tidak merekomposisi, jadi `sleepEndAt`/`sleepServiceRunning` tetap aman dibaca tiap detik.
+                val now = System.currentTimeMillis()
+                if (sleepEndAt > now || sleepNow < sleepEndAt) sleepNow = now
                 delay(1000L)
             }
         }
