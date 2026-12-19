@@ -1,5 +1,16 @@
 # Changelog
 
+## Batch 389: mesin relief Fase 6b — dekorasi dipanggang ke tombol, pil, tombol daya, dan bilah tab
+
+Lanjutan arahan user ("pertahankan seluruh kekayaan dekoratif, dipanggang sekali, zero recomposition"; CI run 184 untuk B388 bersih, 410/410). Kelompok yang bergeser saat ditekan: dekorasi dipasang DI DALAM isi `reliefPush` (setelah modifier itu di rantai), jadi ikut bergeser 3 dp bersama muka yang ditekan tanpa mengubah `ReliefEngine.kt`. NOT VERIFIED: kompilasi/CI/HP.
+
+- **`DepthKeyBox`** (`SkeuButton`, `SkeuOutlinedButton`, `SkeuTextButton`, `SkeuIconButton`, `SkeuPresetPill`): `.clip(bentuk).depthPlateSurface(...)` setelah `reliefPush`; bentuk potong/sudut (`Chamfer`) = butiran + alur ukir (`DepthPartsRelief`), pil dan bundar = butiran saja (`DepthPartsGrain`, alur ukir segi-8 tak cocok dgn bentuk bundar). Keadaan datar (tab tak terpilih) tetap tanpa dekorasi.
+- **`SkeuPowerButton`**: butiran di dalam isi `reliefPush`; orbit ornamen knob tetap di atasnya.
+- **`SkeuTabBar`**: pil meluncur = butiran + alur ukir (ikut layer pil); palung = butiran saja.
+- **`DepthBitmapStore`**: LRU 96 -> 192 entri (bitmap kecil; batas 32 MB tetap). Ornamen kartu otomatis dilewati di bawah 150 x 64 dp, jadi elemen kecil tidak ramai.
+- **Tes**: `SpaceBackdropTest` +1 (urutan `reliefPush` lalu `depthPlateSurface` di kunci/tombol daya; pil dan palung tab; batas cache).
+- **Belum**: kolom isian (container M3 opak menutup dekorasi di belakang; butuh keputusan desain: kontainer transparan + dekorasi di titik pakai `BoosterScreen.kt`/`SettingsScreen.kt`), `ReliefText` judul, sinkron `ArchitectureTest`.
+
 ## Batch 388: mesin relief Fase 6b — dekorasi dipertahankan dan diperluas ke dialog, bottom sheet, dan ubin
 
 Arahan user (setelah CI run 183 untuk B387 bersih, 409/409): "Pertahankan seluruh kekayaan dekoratif -> keseluruhan dipanggang sekali -> zero recomposition!!"; cakupan dipilih user: dialog dan sheet, tombol dan pil, tab dan tombol daya, ubin dan kolom isian. Maka penghapusan bevel facet dan cabang `depth == null` DIBATALKAN. Batch ini mengerjakan kelompok panel (bentuk statis, tak bergeser saat ditekan). NOT VERIFIED: kompilasi/CI/HP.

@@ -262,4 +262,21 @@ class SpaceBackdropTest {
         val sheet = bodyOf(src, "internal fun SkeuBottomSheet(")
         assertTrue("dekorasi sheet di luar area gulir", sheet.indexOf("depthPlateSurface") in 0 until sheet.indexOf("verticalScroll"))
     }
+
+    // ---- Batch 389 (Fase 6b): tombol/pil, tombol daya, tab = dekorasi di dalam isi reliefPush, dipanggang sekali ----
+
+    @Test
+    fun `keys power button and tab carry baked decoration that moves with the pressed face`() {
+        val src = code(componentsSource)
+        val key = bodyOf(src, "private fun DepthKeyBox(")
+        assertTrue("dekorasi kunci SETELAH reliefPush (ikut bergeser saat ditekan)", key.indexOf("reliefPush(") in 0 until key.indexOf("depthPlateSurface("))
+        assertTrue(key.contains("DepthPartsRelief") && key.contains("DepthPartsGrain"))
+        val power = bodyOf(src, "internal fun SkeuPowerButton(")
+        assertTrue("dekorasi tombol daya SETELAH reliefPush", power.indexOf("reliefPush(") in 0 until power.indexOf("depthPlateSurface("))
+        val tab = bodyOf(src, "internal fun SkeuTabBar(")
+        assertTrue(tab.contains("depthPlateSurface(depth, depth.keyCorner, DepthPartsRelief)"))
+        assertTrue(tab.contains("depthPlateSurface(depth, depth.panelCorner, DepthPartsGrain)"))
+        assertTrue("butiran saja tanpa alur ukir/ornamen", code(componentsSource).contains("DepthPartsGrain = DepthParts(face = false, grain = true, frame = false, front = false, ornament = false, bevel = false)"))
+        assertTrue(bodyOf(src, "private object DepthBitmapStore {").contains("MAX_ENTRIES = 192"))
+    }
 }

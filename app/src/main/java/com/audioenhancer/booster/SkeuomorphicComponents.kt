@@ -336,6 +336,10 @@ private val DepthPartsPlate = DepthParts(face = true, grain = true, frame = true
  *  Batch 386 (Fase 6, keputusan user 19 Des 2026): butiran, alur ukir, dan ornamen tema berornamen DIPERTAHANKAN di atas relief; ketiganya
  *  dipanggang SEKALI ke satu bitmap per ukuran kartu (`DepthStoreKey` kind 5), jadi per frame cukup 1 `drawImage`. */
 private val DepthPartsRelief = DepthParts(face = false, grain = true, frame = true, front = false, ornament = true, bevel = false)
+
+/** Batch 389: unsur kecil/non-persegi (pil, tombol ikon, knob daya, palung tab) = butiran saja. Alur ukir tema bersudut potong (segi-8)
+ *  tak cocok dgn bentuk bundar, dan ornamen kartu sudah otomatis dilewati di bawah 150 x 64 dp. Butiran = 1 `drawRect` ber-shader di fase gambar. */
+private val DepthPartsGrain = DepthParts(face = false, grain = true, frame = false, front = false, ornament = false, bevel = false)
 /** Batch 386: dekorasi kartu di atas ini (piksel) tak dipanggang (jatuh ke gambar langsung, seperti `RELIEF_MAX_BITMAP_PIXELS`). */
 // Batch 388: 1,2 -> 3 juta piksel supaya bottom sheet besar ikut dipanggang sekali (cache global tetap dibatasi 32 MB).
 private const val DEPTH_DECOR_MAX_PIXELS = 3_000_000L
@@ -361,10 +365,10 @@ private data class DepthStoreKey(
     val extra: Any?
 )
 
-/** Cache GLOBAL bitmap efek (LRU, maks 96 entri DAN 32 MB; Batch 386: batas byte karena dekorasi kartu ikut dipanggang): dibagi lintas elemen
+/** Cache GLOBAL bitmap efek (LRU, maks 192 entri DAN 32 MB; Batch 386: batas byte karena dekorasi kartu ikut dipanggang; Batch 389: 96 -> 192 karena kunci/pil kecil ikut): dibagi lintas elemen
  *  berukuran sama & lintas rekomposisi; memori terbatas. Hanya dipakai dari thread UI (blok cache gambar), tetap disinkronkan. */
 private object DepthBitmapStore {
-    private const val MAX_ENTRIES = 96
+    private const val MAX_ENTRIES = 192
     private const val MAX_BYTES = 32L * 1024L * 1024L
     private const val BYTES_PER_PIXEL = 4L
     private val map = LinkedHashMap<Any, ImageBitmap>(128, 0.75f, true)
@@ -1200,7 +1204,17 @@ private fun DepthKeyBox(
         Row(
             modifier = Modifier
                 .defaultMinSize(minWidth = minWidth, minHeight = minHeight)
-                .then(if (flat) Modifier else Modifier.reliefPush(relief, shape, pressedState, accent = enamel != null, held = held))
+                .then(
+                    if (flat) {
+                        Modifier
+                    } else {
+                        // Batch 389: dekorasi ada DI DALAM `drawContent()` milik reliefPush, jadi ikut bergeser (3 dp) saat ditekan; dipanggang sekali per ukuran.
+                        Modifier
+                            .reliefPush(relief, shape, pressedState, accent = enamel != null, held = held)
+                            .clip(shape)
+                            .depthPlateSurface(depth, depth.keyCorner, if (kind == DepthKeyShape.Chamfer) DepthPartsRelief else DepthPartsGrain)
+                    }
+                )
                 .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally)
@@ -1596,6 +1610,8 @@ internal fun SkeuTabBar(
             .fillMaxWidth()
             .reliefRecessed(relief, trough)
             .clip(trough)
+            // Batch 389: butiran palung (alur ukir hanya di pil, agar tak bersilangan).
+            .depthPlateSurface(depth, depth.panelCorner, DepthPartsGrain)
     ) {
         Box(
             modifier = Modifier
@@ -1680,6 +1696,9 @@ internal fun SkeuTabBar(
                         .fillMaxHeight()
                         .graphicsLayer { translationX = position.value * size.width }
                         .reliefRaised(relief, keyShape)
+                        // Batch 389: butiran + alur ukir pil ikut meluncur bersama layer pil; dipanggang sekali per ukuran.
+                        .clip(keyShape)
+                        .depthPlateSurface(depth, depth.keyCorner, DepthPartsRelief)
                 )
             }
             // 2) label redup, digambar HANYA di luar pill.
@@ -2162,7 +2181,11 @@ internal fun SkeuPowerButton(
                             .background(tokens.specularBrush)
                             .border(1.5.dp, tokens.bevelBorderBrush, shape)
                     } else {
-                        Modifier.reliefPush(LocalReliefTokens.current, shape, isPressedState, held = pressed)
+                        // Batch 389: butiran dipanggang di dalam isi reliefPush (ikut bergeser saat ditekan); orbit ornamen tetap di atasnya.
+                        Modifier
+                            .reliefPush(LocalReliefTokens.current, shape, isPressedState, held = pressed)
+                            .clip(shape)
+                            .depthPlateSurface(depth, depth.keyCorner, DepthPartsGrain)
                     }
                 )
                 .then(
