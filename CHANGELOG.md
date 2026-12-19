@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 379: latar layar penuh tema berkedalaman di-cache sebagai satu layer luring
+
+Keluhan user: setelah Batch 378 lag turun jauh, tetapi gulir (vertikal maupun horizontal) masih telat mengikuti jari. Log debug 19 Des 2026 (tema Old Money, layar 60 Hz, 1200 frame semuanya disentuh/scroll) menunjukkan gpu p50 turun dari 43,4 ms ke 13,1 ms, tetapi total p50 masih 18,1 ms dan 71% frame di atas 16,7 ms, dengan gambar UI thread hanya 0,5 ms: masih GPU-bound, sehingga isi tertinggal sekitar satu frame di belakang jari. Hanya `MainActivity.kt` dan satu tes; tampilan tidak berubah.
+
+- **Akar masalah**: untuk semua tema selain Space, gradien latar layar penuh dan butiran layar penuh (shader gambar berulang ber-alpha) dipasang pada `Surface` dan digambar ulang GPU di TIAP frame scroll, dua lapis layar penuh yang statis. Tema Space sudah di-cache sejak B352; tema berkedalaman lain belum.
+- **Perbaikan**: tema berkedalaman non-Space memakai `FlatBackdropLayer`, satu layer luring (`CompositingStrategy.Offscreen`) di Box saudara di belakang konten, berisi gradien + butiran. GPU merendernya sekali lalu menempelkan satu tekstur opak per frame. Tema tanpa profil kedalaman tetap memakai jalur lama. Struktur pohon tak berubah, jadi ganti tema tidak mereset tab atau posisi gulir.
+- **Diperiksa dan bukan penyebab**: animasi tak berujung (tidak ada), spektrum (sudah dibaca di fase gambar), detektor geser tab (tidak memblokir gulir vertikal), relief (kini satu `drawImage` per elemen).
+- **Tes**: `SpaceBackdropTest` +1 tes penjaga (layer luring, urutan gradien sebelum butiran, di belakang konten, tanpa kosmos dan tanpa animasi).
+- **Validasi**: sandbox tanpa `kotlinc`/Gradle; kurung dan kurawal dicek seimbang, sisanya dibaca manual. NOT VERIFIED: kompilasi, CI, HP. Ekspor Log Debug baru diperlukan untuk membandingkan gpu p50 dengan 13,1 ms dan total p50 dengan 18,1 ms.
+
 ## Batch 378: lag saat navigasi diatasi, dekorasi relief dipanggang ke bitmap
 
 Keluhan user: app lag parah saat bernavigasi. Log debug 19 Des 2026 (tema Old Money, layar 60 Hz) menunjukkan GPU-bound: waktu GPU p50 43,4 ms per frame, gambar UI thread hanya 0,4 ms, 99% frame di atas 16,7 ms. Pembanding B333 (tema Space, sebelum mesin relief): gpu p50 14,9 ms. Hanya `ReliefEngine.kt` dan satu tes; tampilan tidak berubah.

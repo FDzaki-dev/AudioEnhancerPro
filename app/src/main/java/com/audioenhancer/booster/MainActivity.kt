@@ -50,7 +50,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 
 class MainActivity : ComponentActivity() {
 
@@ -183,11 +186,15 @@ class MainActivity : ComponentActivity() {
                 // supaya ganti tema tidak mereset state layar (tab terpilih, posisi scroll).
                 val cachedBackdrop = appThemeStyle == AppThemeStyle.SPACE
                 val backdropGrain = LocalSkeuTokens.current.depth?.backdropGrain ?: 0f
+                // Batch 379 (keluhan user: gulir telat mengikuti jari; log 19 Des 2026 Old Money 60 Hz: gpu p50 13,1 ms, total p50 18,1 ms, 71% frame > 16,7 ms,
+                // UI thread hanya 0,5 ms = masih GPU-bound): tema berkedalaman selain Space juga menggambar gradien layar penuh + butiran layar penuh
+                // (2 lapis layar penuh, butiran ber-alpha) di TIAP frame scroll. Kini satu layer luring seperti Space (`FlatBackdropLayer`).
+                val flatCachedBackdrop = !cachedBackdrop && LocalSkeuTokens.current.depth != null
                 Surface(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(
-                            if (cachedBackdrop) {
+                            if (cachedBackdrop || flatCachedBackdrop) {
                                 Modifier
                             } else {
                                 // B182: butiran latar kulit gelap (Old Money). B187: ikut SEMUA tema yang punya profil
@@ -206,6 +213,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                   Box(Modifier.fillMaxSize()) {
                     if (cachedBackdrop) SpaceBackdropLayer(screenBrush, backdropGrain)
+                    if (flatCachedBackdrop) FlatBackdropLayer(screenBrush, backdropGrain)
                     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                     // Batch 149: rememberSaveable — rotasi layar (Activity di-recreate, manifest tanpa
                     // configChanges) tidak lagi mereset layar Bantuan/Onboarding & Settings ke layar utama.
@@ -439,4 +447,18 @@ class MainActivity : ComponentActivity() {
         // mewarisi flag excludeFromRecents task lama -> terapkan ulang sesuai status service sekarang.
         AudioEnhancerService.syncExcludeFromRecents(this)
     }
+}
+
+/** Batch 379: latar tema berkedalaman non-Space (gradien layar + butiran) = SATU layer luring di Box saudara di belakang konten. GPU merender layer
+ *  itu sekali, lalu tiap frame scroll hanya menempelkan satu tekstur opak (bukan gradien layar penuh + butiran ber-alpha layar penuh tiap frame).
+ *  Layer tak berisi konten layar, jadi scroll/geser slider tidak merendernya ulang. Tampilan identik; tanpa animasi. NOT VERIFIED di device (fps). */
+@androidx.compose.runtime.Composable
+private fun FlatBackdropLayer(screenBrush: Brush, grainAlpha: Float) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .background(screenBrush)
+            .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)
+    )
 }

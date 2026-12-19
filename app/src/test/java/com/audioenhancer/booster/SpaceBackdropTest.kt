@@ -192,4 +192,20 @@ class SpaceBackdropTest {
         val region = code(themeSource.substringAfter("// ===== Batch 324: varian ke-7").substringBefore("/** Token yang beda antar 5 varian desain"))
         assertFalse(region.contains("InfiniteTransition"))
     }
+
+    // ---- Batch 379: latar tema berkedalaman non-Space juga satu layer luring (gulir telat; log 19 Des 2026 = gpu p50 13,1 ms) ----
+
+    @Test
+    fun `depth themes other than space cache the flat backdrop as one offscreen layer behind the content`() {
+        val main = code(mainSource)
+        assertTrue(main.contains("val flatCachedBackdrop = !cachedBackdrop && LocalSkeuTokens.current.depth != null"))
+        assertTrue(main.contains("if (cachedBackdrop || flatCachedBackdrop) {"))
+        assertTrue(main.contains("if (flatCachedBackdrop) FlatBackdropLayer(screenBrush, backdropGrain)"))
+        assertTrue(main.indexOf("FlatBackdropLayer(screenBrush") < main.indexOf("Box(Modifier.fillMaxSize().safeDrawingPadding())"))
+        val layer = bodyOf(main, "private fun FlatBackdropLayer(")
+        assertTrue(layer.contains("CompositingStrategy.Offscreen"))
+        assertTrue(layer.indexOf("background(screenBrush)") in 0 until layer.indexOf("skeuBackdropGrain"))
+        assertFalse("kosmos hanya milik tema Space", layer.contains("spaceCosmosBackdrop"))
+        assertFalse("tanpa animasi", layer.contains("InfiniteTransition"))
+    }
 }
