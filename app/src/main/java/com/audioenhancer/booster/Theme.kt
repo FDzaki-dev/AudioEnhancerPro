@@ -1,6 +1,7 @@
 package com.audioenhancer.booster
 
 import android.os.Build
+import android.graphics.Bitmap
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -16,8 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -26,8 +29,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -35,6 +42,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -1096,7 +1104,7 @@ val BorealDepth = DepthStyle(
     corner = DepthCorner.ROUND,
     keyCorner = 10.dp,
     panelCorner = 16.dp,
-    backdropGrain = 0.02f,
+    backdropGrain = 0f, // Batch 391: kanvas ramai (`BorealBackdropLayer`) menggantikan butiran; spesifikasi tidak memakai butiran
     cardCorners = BorealCardCorners,
     tintedCardCorners = BorealCardCorners,
     knobShape = BorealKnobShape,
@@ -1312,6 +1320,70 @@ internal fun SpaceBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier:
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .background(screenBrush)
             .spaceCosmosBackdrop()
+            .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)
+    )
+}
+
+/** Batch 391 (Aurora Borealis Fase 2, spesifikasi bagian 3A): satu ubin titik (bintang) ber-alpha, di-bake SEKALI ke bitmap kecil.
+ *  Ukuran/radius/pusat dalam dp (px CSS spesifikasi = dp), dikali [density]; tepi titik di-antialias per piksel (tanpa `Paint`). */
+private fun borealDotTile(sizeDp: Float, radiusDp: Float, cxDp: Float, cyDp: Float, rgb: Int, alpha: Float, density: Float): ImageBitmap {
+    val n = (sizeDp * density).roundToInt().coerceAtLeast(2)
+    val r = radiusDp * density
+    val cx = cxDp * density
+    val cy = cyDp * density
+    val px = IntArray(n * n)
+    for (y in 0 until n) {
+        for (x in 0 until n) {
+            val dist = kotlin.math.hypot(x + 0.5f - cx, y + 0.5f - cy)
+            val cover = (r + 0.5f - dist).coerceIn(0f, 1f)
+            val a = (alpha * cover * 255f).roundToInt().coerceIn(0, 255)
+            px[y * n + x] = if (a > 0) (a shl 24) or rgb else 0
+        }
+    }
+    return Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888).asImageBitmap()
+}
+
+/** Batch 391: ubin kisi topografi (garis 1 dp di tepi kiri + atas ubin; dua lapis spesifikasi = persimpangan alpha ganda). */
+private fun borealGridTile(sizeDp: Float, lineDp: Float, rgb: Int, alpha: Float, density: Float): ImageBitmap {
+    val n = (sizeDp * density).roundToInt().coerceAtLeast(2)
+    val line = (lineDp * density).roundToInt().coerceAtLeast(1)
+    val single = (alpha * 255f).roundToInt().coerceIn(0, 255)
+    val both = ((1f - (1f - alpha) * (1f - alpha)) * 255f).roundToInt().coerceIn(0, 255)
+    val px = IntArray(n * n)
+    for (y in 0 until n) {
+        for (x in 0 until n) {
+            val a = if (x < line && y < line) both else if (x < line || y < line) single else 0
+            px[y * n + x] = if (a > 0) (a shl 24) or rgb else 0
+        }
+    }
+    return Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888).asImageBitmap()
+}
+
+/** Batch 391: tiga kuas ubin kanvas ramai (nilai persis `.aurora-rich-canvas`): bintang mikro 22 dp (putih kebiruan, alpha 0,11, r 1 dp, di tengah ubin),
+ *  bintang sian 58 dp (alpha 0,15, r 1,2 dp, pusat digeser (11, 17) dp = `background-position`), kisi 44 dp (`#1E293B`, alpha 0,36, garis 1 dp). */
+private class BorealCanvasTiles(density: Float) {
+    val grid = ShaderBrush(ImageShader(borealGridTile(44f, 1f, 0x1E293B, 0.36f, density), TileMode.Repeated, TileMode.Repeated))
+    val cyan = ShaderBrush(ImageShader(borealDotTile(58f, 1.2f, 29f + 11f, 29f + 17f, 0x00D9F5, 0.15f, density), TileMode.Repeated, TileMode.Repeated))
+    val micro = ShaderBrush(ImageShader(borealDotTile(22f, 1f, 11f, 11f, 0xE6F1FF, 0.11f, density), TileMode.Repeated, TileMode.Repeated))
+}
+
+/** Batch 391 (Aurora Borealis Fase 2): kanvas ramai statis = gradien layar + kisi topografi + bintang sian + bintang mikro (urutan spesifikasi: mikro paling atas),
+ *  semuanya di SATU layer luring pada Box SAUDARA di belakang konten (pola `SpaceBackdropLayer`): ubin dipanggang sekali per density (3 bitmap kecil),
+ *  GPU merender layer sekali lalu tiap frame scroll hanya menempelkan satu tekstur. Tanpa animasi/blur/alokasi di fase gambar. NOT VERIFIED di device (fps, alpha). */
+@Composable
+internal fun BorealBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
+    val density = LocalDensity.current.density
+    val tiles = remember(density) { BorealCanvasTiles(density) }
+    Box(
+        modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .background(screenBrush)
+            .drawBehind {
+                drawRect(brush = tiles.grid)
+                drawRect(brush = tiles.cyan)
+                drawRect(brush = tiles.micro)
+            }
             .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)
     )
 }

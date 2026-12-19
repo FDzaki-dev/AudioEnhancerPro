@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 391: tema Aurora Borealis Fase 2 — kanvas ramai (bintang + kisi) dipanggang sekali
+
+Lanjutan arahan adopsi config Aurora Borealis (CI run 186 untuk B390 bersih: semua alat 0, 412/412). Fase 2 menambah kanvas ramai statis spesifikasi bagian 3A di belakang seluruh layar, tanpa animasi dan tanpa menambah beban gambar per frame. NOT VERIFIED: kompilasi/CI/HP.
+
+- **`BorealBackdropLayer` (`Theme.kt`)**: satu layer luring di Box saudara di belakang konten (pola `SpaceBackdropLayer`): gradien layar + kisi topografi 44 dp + bintang sian 58 dp + bintang mikro 22 dp. Tiga ubin bitmap kecil dibuat sekali per density (`remember(density)`), diulang lewat `ShaderBrush(ImageShader)`; urutan lapis = urutan spesifikasi (mikro paling atas).
+- **`MainActivity.kt`**: `auroraBackdrop` memilih layer baru; `flatCachedBackdrop` mengecualikan Aurora; butiran latar Aurora = 0 (spesifikasi tanpa butiran).
+- **Tes**: `ReliefEngineTest` +1 (angka ubin spesifikasi, dipanggang sekali per density, satu layer luring, urutan lapis, tanpa animasi/blur/`delay`, kabel `MainActivity`).
+- **Belum**: ornamen kartu siku HUD/strip/divider (F3), glyph (F4), siklus 4 fase warna (F5, butuh keputusan).
+
 ## Batch 390: tema Aurora Borealis Fase 1 — varian ke-8 dengan palet Emerald statis
 
 Arahan user: "adopsi penuh config tema ini (pecah jadi fase pergiliran)" (`docs/Aurora_Borealis_Theme_Config.txt`). Fase 1 mendaftarkan tema baru `AURORA_BOREALIS` dan memakai palet Fase-0 Boreal Emerald apa adanya; kanvas ramai, ornamen, glyph, dan siklus warna menyusul per fase. NOT VERIFIED: kompilasi/CI/HP.

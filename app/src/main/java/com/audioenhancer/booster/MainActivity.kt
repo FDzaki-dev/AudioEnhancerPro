@@ -191,12 +191,14 @@ class MainActivity : ComponentActivity() {
                 // Batch 379 (keluhan user: gulir telat mengikuti jari; log 19 Des 2026 Old Money 60 Hz: gpu p50 13,1 ms, total p50 18,1 ms, 71% frame > 16,7 ms,
                 // UI thread hanya 0,5 ms = masih GPU-bound): tema berkedalaman selain Space juga menggambar gradien layar penuh + butiran layar penuh
                 // (2 lapis layar penuh, butiran ber-alpha) di TIAP frame scroll. Kini satu layer luring seperti Space (`FlatBackdropLayer`).
-                val flatCachedBackdrop = !cachedBackdrop && LocalSkeuTokens.current.depth != null
+                // Batch 391 (Aurora Borealis Fase 2): kanvas ramai statis (bintang + kisi) = layer luring sendiri `BorealBackdropLayer`.
+                val auroraBackdrop = appThemeStyle == AppThemeStyle.AURORA_BOREALIS
+                val flatCachedBackdrop = !cachedBackdrop && !auroraBackdrop && LocalSkeuTokens.current.depth != null
                 Surface(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(
-                            if (cachedBackdrop || flatCachedBackdrop) {
+                            if (cachedBackdrop || flatCachedBackdrop || auroraBackdrop) {
                                 Modifier
                             } else {
                                 // B182: butiran latar kulit gelap (Old Money). B187: ikut SEMUA tema yang punya profil
@@ -216,6 +218,7 @@ class MainActivity : ComponentActivity() {
                   Box(Modifier.fillMaxSize()) {
                     if (cachedBackdrop) SpaceBackdropLayer(screenBrush, backdropGrain)
                     if (flatCachedBackdrop) FlatBackdropLayer(screenBrush, backdropGrain)
+                    if (auroraBackdrop) BorealBackdropLayer(screenBrush, backdropGrain)
                     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                     // Batch 149: rememberSaveable — rotasi layar (Activity di-recreate, manifest tanpa
                     // configChanges) tidak lagi mereset layar Bantuan/Onboarding & Settings ke layar utama.

@@ -140,4 +140,33 @@ class ReliefEngineTest {
             assertTrue("kabel tema hilang: $wired", themeSource.contains(wired))
         }
     }
+
+    // ---- Batch 391: Aurora Borealis Fase 2 (kanvas ramai terpanggang) ----
+
+    @Test
+    fun `aurora borealis kanvas ramai dipanggang sekali dalam satu layer luring tanpa animasi`() {
+        fun read(rel: String): String = checkNotNull(
+            listOf("src/main/java/com/audioenhancer/booster/$rel", "app/src/main/java/com/audioenhancer/booster/$rel")
+                .map { File(it) }.firstOrNull { it.isFile }?.readText()
+        ) { "$rel tidak ditemukan" }
+        val theme = read("Theme.kt")
+        val start = theme.indexOf("private fun borealDotTile(")
+        val end = theme.indexOf("/** Token yang beda antar 5 varian desain")
+        assertTrue(start in 0 until end)
+        val body = theme.substring(start, end).lines().filterNot { it.trim().startsWith("//") || it.trim().startsWith("*") || it.trim().startsWith("/*") }.joinToString("\n")
+        // ubin spesifikasi bagian 3A: 22 / 58 / 44 dp, alpha 0,11 / 0,15 / 0,36
+        for (marker in listOf("borealGridTile(44f, 1f, 0x1E293B, 0.36f", "borealDotTile(58f, 1.2f, 29f + 11f, 29f + 17f, 0x00D9F5, 0.15f", "borealDotTile(22f, 1f, 11f, 11f, 0xE6F1FF, 0.11f")) {
+            assertTrue("ubin spesifikasi hilang: $marker", body.contains(marker))
+        }
+        assertTrue("ubin dibuat sekali per density", body.contains("remember(density) { BorealCanvasTiles(density) }"))
+        assertTrue("satu layer luring", body.contains("CompositingStrategy.Offscreen"))
+        val order = listOf("drawRect(brush = tiles.grid)", "drawRect(brush = tiles.cyan)", "drawRect(brush = tiles.micro)").map { body.indexOf(it) }
+        assertTrue("urutan lapis: kisi, bintang sian, bintang mikro", order.all { it >= 0 } && order == order.sorted())
+        for (banned in listOf("animate", "InfiniteTransition", "BlurMaskFilter", "RenderEffect", ".blur(", "LaunchedEffect", "delay(")) {
+            assertFalse("dilarang di kanvas Aurora Borealis: $banned", body.contains(banned))
+        }
+        val main = read("MainActivity.kt")
+        assertTrue(main.contains("if (auroraBackdrop) BorealBackdropLayer(screenBrush, backdropGrain)"))
+        assertTrue(main.contains("val flatCachedBackdrop = !cachedBackdrop && !auroraBackdrop"))
+    }
 }
