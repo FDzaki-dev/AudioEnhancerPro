@@ -350,4 +350,18 @@ class SpaceBackdropTest {
         assertTrue(build.contains("hudBracketInset(radiusBr, d)"))
         assertTrue(src.contains("buildHudOrnament(ornamentSpec, w, h, density, cornerPx?.get(0) ?: c, cornerPx?.get(2) ?: c)"))
     }
+
+    // ---- Batch 398: penanda item Aurora Borealis pada label seksi ----
+
+    @Test
+    fun `section label gets the primary item marker only on hud themes and only when the glyph exists`() {
+        val src = code(componentsSource)
+        val label = bodyOf(src, "internal fun SectionLabel(")
+        assertTrue(label.contains("if (ornament.kind == DepthOrnamentKind.HUD && rememberItemMarkerSupported())"))
+        assertTrue(label.contains("\"\u25C8\"") || label.contains("\"◈\""))
+        // Jalur tanpa ornamen (tema lain) tetap Text polos: penanda hanya di cabang berornamen.
+        assertTrue(label.indexOf("rememberItemMarkerSupported()") > label.indexOf("} else {"))
+        assertTrue(src.contains("private fun rememberItemMarkerSupported(): Boolean = remember { android.graphics.Paint().hasGlyph("))
+        assertFalse("tanpa animasi", label.contains("animate"))
+    }
 }

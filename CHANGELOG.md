@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 398: Aurora Borealis Fase 4 (sisa) — penanda item `◈` di label seksi
+
+CI run 193 untuk B397 bersih (semua alat 0, tes 418/418). Video HP sudah membuktikan kit glyph (mahkota, kompas) tampil tanpa tofu, jadi sisa Fase 4 dilanjutkan satu bagian.
+
+- **`SkeuomorphicComponents.kt`**: `SectionLabel` pada tema HUD (Aurora Borealis) diawali `◈` (Primer, spesifikasi bagian E) berwarna cincin ornamen; dilewati bila font HP tak punya glyph (`Paint.hasGlyph`, sekali per komposisi). Tema Space dan tema lain tidak berubah.
+- **`SpaceBackdropTest.kt`**: +1 tes penjaga (hanya cabang berornamen HUD, probe glyph, tanpa animasi).
+- **Belum**: pembatas ramai, lencana sudut, penanda item lain (butuh keputusan penempatan). NOT VERIFIED (CI/HP).
+
 ## Batch 397: siku HUD Aurora Borealis mengikuti radius sudut kartu
 
 CI run 192 untuk B396 bersih (semua alat 0, tes 417/417). Lanjutan pemeriksaan video HP: titik sudut siku HUD hanya ±2 dp dari busur sudut membulat 12 dp, sehingga tampak mepet dan bergeser dibanding strip atas yang rata dengan tepi.

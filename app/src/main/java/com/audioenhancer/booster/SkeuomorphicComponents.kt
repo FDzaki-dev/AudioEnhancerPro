@@ -2169,6 +2169,10 @@ internal fun SkeuSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
     }
 }
 
+/** Batch 398: apakah font sistem HP merender `◈`? Diperiksa SEKALI lewat `Paint.hasGlyph`; bila tidak, penanda dilewati (tanpa pengganti, tanpa tofu). */
+@Composable
+private fun rememberItemMarkerSupported(): Boolean = remember { android.graphics.Paint().hasGlyph("◈") }
+
 @Composable
 internal fun SectionLabel(
     text: String,
@@ -2192,6 +2196,11 @@ internal fun SectionLabel(
         )
     } else {
         Row(modifier = modifier.padding(start = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Batch 398 (Aurora Borealis Fase 4, penanda item): label seksi tema HUD diawali `◈` (Primer, spesifikasi bagian E); tema ORBIT tak berubah.
+            if (ornament.kind == DepthOrnamentKind.HUD && rememberItemMarkerSupported()) {
+                Text("◈", fontSize = 12.sp, color = ornament.ring.copy(alpha = ornament.ringAlpha), maxLines = 1, softWrap = false)
+                Spacer(Modifier.width(6.dp))
+            }
             Text(
                 text.uppercase(),
                 fontSize = 12.sp,
