@@ -235,7 +235,7 @@
     <string name="update_download_button">Download &amp; Install</string>
     <string name="update_downloading_label">Downloading update… %1$d%%</string>
     <string name="update_install_button">Install Now</string>
-    <string name="update_download_failed_message">Failed to download update, please try again later</string>
+    <string name="update_download_failed_message">Failed to process update, please try again later</string>
 
     <!-- Settings (new feature, Batch 73 — manual update-check entry point, user asked -->
     <!-- explicitly since the auto banner above has no way to be triggered manually) -->

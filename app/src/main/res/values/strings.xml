@@ -235,7 +235,7 @@
     <string name="update_download_button">Unduh &amp; Pasang</string>
     <string name="update_downloading_label">Mengunduh update… %1$d%%</string>
     <string name="update_install_button">Pasang Sekarang</string>
-    <string name="update_download_failed_message">Gagal mengunduh update, coba lagi nanti</string>
+    <string name="update_download_failed_message">Gagal memproses update, coba lagi nanti</string>
 
     <!-- Settings (fitur baru, Batch 73 — entry point cek-update manual, diminta user -->
     <!-- eksplisit karena banner otomatis di atas gak punya cara dipicu manual) -->

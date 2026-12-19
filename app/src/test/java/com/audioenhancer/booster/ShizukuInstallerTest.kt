@@ -121,8 +121,11 @@ class ShizukuInstallerTest {
     fun `update tries shizuku first and falls back to the system installer`() {
         val src = code(java("BoosterViewModel.kt"))
         val helper = src.substring(src.indexOf("private suspend fun installUpdateApk("), src.indexOf("fun dismissUpdateDownloadFailed"))
-        assertTrue(helper.contains("ShizukuInstaller.install(getApplication(), file) != SilentInstallResult.INSTALLED"))
+        assertTrue(helper.contains("installViaShizukuWithRetry(file, promptForPermission = true)"))
+        assertTrue("Shizuku siap tapi gagal: snackbar dulu, bukan dialog sistem", helper.contains("SilentInstallResult.FAILED ->") && helper.contains("updateDownloadFailed = true"))
         assertTrue("cadangan: intent installer sistem", helper.contains("UpdateManager.installApk(getApplication(), file)"))
+        assertTrue("diulang sekali sebelum menyerah", helper.contains("delay(SHIZUKU_INSTALL_RETRY_DELAY_MS)"))
+        assertTrue("jalur senyap memakai pemasang yang sama", src.contains("installViaShizukuWithRetry(file, promptForPermission = false)"))
         val download = src.substring(src.indexOf("fun downloadAndInstallUpdate("), src.indexOf("fun reinstallDownloadedUpdate("))
         assertTrue(download.contains("installUpdateApk(file)"))
         assertFalse("unduh tak boleh langsung memanggil installer sistem", download.contains("UpdateManager.installApk("))

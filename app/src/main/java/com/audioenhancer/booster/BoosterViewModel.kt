@@ -256,6 +256,8 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
     // (cek update pertama bisa selesai dan memanggil `startSilentUpdate` dari coroutine Main.immediate).
     private var silentUpdateJob: Job? = null
     private var silentInstalling = false
+    // Batch 369: berkas APK yang pemasangan Shizuku-nya sudah gagal sekali lewat tombol manual (tap kedua = jalan keluar installer sistem).
+    private var shizukuFailedApk: String? = null
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
@@ -593,11 +595,34 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
 
     /** Batch 344 (request user: pop-up pemasangan update dilewati lewat Shizuku): bila Shizuku hidup dan Boomly diberi izin, APK dipasang
      *  diam-diam lewat `pm install` (tanpa dialog installer sistem; app dimulai ulang oleh sistem lewat MY_PACKAGE_REPLACED seperti biasa).
-     *  Selain itu (Shizuku tak ada/tak hidup/izin ditolak/pemasangan gagal) jalur LAMA tetap dipakai: intent installer sistem. */
+     *  Batch 369 (request user: 'paket sudah diunduh tapi tetap pakai konfirmasi lama'): Shizuku yang hidup + berizin tetapi pemasangan gagal
+     *  TIDAK lagi langsung membuka installer sistem; gagal pertama = diulang sekali otomatis, lalu snackbar gagal (banner tetap, tombol bisa
+     *  diketuk lagi). Hanya bila berkas yang SAMA gagal lagi pada ketukan berikutnya, installer sistem dibuka sebagai jalan keluar agar update
+     *  tak buntu. Shizuku tak hidup/izin ditolak/berkas bukan APK Boomly = langsung installer sistem (perilaku lama). */
     private suspend fun installUpdateApk(file: File) {
-        if (ShizukuInstaller.install(getApplication(), file) != SilentInstallResult.INSTALLED) {
-            UpdateManager.installApk(getApplication(), file)
+        when (installViaShizukuWithRetry(file, promptForPermission = true)) {
+            SilentInstallResult.INSTALLED -> shizukuFailedApk = null
+            SilentInstallResult.FAILED -> {
+                if (shizukuFailedApk == file.absolutePath) {
+                    shizukuFailedApk = null
+                    UpdateManager.installApk(getApplication(), file)
+                } else {
+                    shizukuFailedApk = file.absolutePath
+                    updateDownloadFailed = true
+                }
+            }
+            SilentInstallResult.UNAVAILABLE, SilentInstallResult.DENIED -> UpdateManager.installApk(getApplication(), file)
         }
+    }
+
+    /** Batch 369: `ShizukuInstaller.install` dengan SATU kali ulang bila hasilnya `FAILED` (layanan shell baru bangun/lambat tersambung,
+     *  `pm install` terputus sesaat). `UNAVAILABLE`/`DENIED` tidak diulang (bukan galat sementara). Jalur manual dan senyap memakai ini. */
+    private suspend fun installViaShizukuWithRetry(file: File, promptForPermission: Boolean): SilentInstallResult {
+        val first = ShizukuInstaller.install(getApplication(), file, promptForPermission)
+        if (first != SilentInstallResult.FAILED) return first
+        android.util.Log.w(SilentUpdatePolicy.LOG_TAG, "pemasangan lewat Shizuku gagal, mengulang sekali dalam $SHIZUKU_INSTALL_RETRY_DELAY_MS ms")
+        delay(SHIZUKU_INSTALL_RETRY_DELAY_MS)
+        return ShizukuInstaller.install(getApplication(), file, promptForPermission)
     }
 
     fun dismissUpdateDownloadFailed() {
@@ -644,7 +669,7 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
     private suspend fun installSilently(info: UpdateManager.UpdateInfo, file: File) {
         silentInstalling = true
         try {
-            val result = ShizukuInstaller.install(getApplication(), file, promptForPermission = false)
+            val result = installViaShizukuWithRetry(file, promptForPermission = false)
             android.util.Log.i(SilentUpdatePolicy.LOG_TAG, "run ${info.runNumber}: pemasangan senyap = $result")
         } finally {
             silentInstalling = false
@@ -703,5 +728,8 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
         /** Batch 367: rilis terakhir yang sudah dicoba dipasang senyap; milik PROSES (bertahan walau ViewModel dibuat ulang). */
         @Volatile
         var silentTriedRun = 0
+
+        /** Batch 369: jeda sebelum pemasangan Shizuku diulang sekali setelah gagal. */
+        const val SHIZUKU_INSTALL_RETRY_DELAY_MS = 1_500L
     }
 }

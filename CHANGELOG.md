@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 369: pemasangan update lewat Shizuku tidak lagi langsung jatuh ke dialog konfirmasi sistem
+
+Atas permintaan user (APK sudah terunduh tetapi tetap muncul konfirmasi installer lama, bukan pemasangan senyap). Shizuku yang hidup dan berizin tetapi `pm install` gagal kini diulang sekali otomatis dan tidak lagi membuka installer sistem pada kegagalan pertama. 2 berkas kode + 2 `strings.xml` (pesan galat dipakai bersama unduh dan pasang, jadi dibuat generik ID+EN).
+
+- **`BoosterViewModel.kt`**: `installViaShizukuWithRetry` baru (ulang SATU kali setelah `SHIZUKU_INSTALL_RETRY_DELAY_MS` 1,5 dtk bila hasil `FAILED`; `UNAVAILABLE`/`DENIED` tidak diulang), dipakai jalur manual (`installUpdateApk`) dan jalur senyap B367 (`installSilently`). Jalur manual: `INSTALLED` = selesai; `FAILED` pertama = snackbar gagal, banner dan tombol tetap; `FAILED` kedua untuk berkas yang SAMA = installer sistem sebagai jalan keluar agar update tak buntu; `UNAVAILABLE`/`DENIED` (Shizuku mati, izin ditolak, bukan APK Boomly) = installer sistem seperti sebelumnya.
+- **`ShizukuInstallerTest.kt`**: tes teks-sumber B344 disesuaikan dengan kontrak baru (pemasang berulang, snackbar saat gagal pertama, installer sistem tetap ada sebagai cadangan, jalur senyap memakai pemasang yang sama).
+- **`strings.xml` (id, en)**: `update_download_failed_message` menjadi generik ("Gagal memproses update, coba lagi nanti" / "Failed to process update, please try again later").
+- **Penyebab belum terbukti**: tanpa log HP, penyebab kegagalan Shizuku (server mati, izin belum ada, atau `pm install` ditolak) belum diketahui. Cek Ekspor Log Debug, tag `UpdateInstall` (keluaran mentah `pm`) dan `SilentUpdate`.
+- **Validasi**: kurung seimbang PASS. Kompilasi/lint/detekt/tes/uji HP NOT VERIFIED (tanpa Gradle/kotlinc di sandbox).
+
 ## Batch 368: Modular 3D Relief Engine — Fase 2/6 (kartu, banner status, dan soket ikon memakai mesin relief)
 
 Atas permintaan user (lanjutkan fase 2 setelah pembaruan senyap B367 terpasang; pembuktiannya menyusul). Kartu `SkeuCard`, banner `SkeuTintedCard` dan kotak ikon (soket) di SEMUA tema berkedalaman kini digambar mesin relief (lempeng timbul/sumur cekung padat tanpa blur); komponen lain tetap mesin lama. 3 berkas kode (2 rencana fase + 1 tes penjaga yang kontraknya ikut berubah).
