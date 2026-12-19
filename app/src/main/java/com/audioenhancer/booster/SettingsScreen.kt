@@ -156,6 +156,8 @@ fun SettingsScreen(
             )
         }
 
+        // Batch 394 (Aurora Borealis Fase 4): garis kompas glyph di bawah judul; hanya tema HUD, lain = tanpa gambar/tata letak.
+        AuroraGlyphCompass(Modifier.padding(start = 22.dp, top = 10.dp, end = 22.dp))
         Spacer(modifier = Modifier.height(12.dp))
         Column(modifier = Modifier.padding(horizontal = 22.dp)) {
             SkeuTabBar(

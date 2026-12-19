@@ -104,6 +104,24 @@ class SpaceBackdropTest {
     }
 
     @Test
+    fun `aurora glyph kit is static hud only and never shows tofu`() {
+        val screen = code(sourceOf("src/main/java/com/audioenhancer/booster/BoosterScreen.kt"))
+        val settings = code(sourceOf("src/main/java/com/audioenhancer/booster/SettingsScreen.kt"))
+        listOf("internal fun AuroraGlyphCrown(", "internal fun AuroraGlyphCompass(").forEach { marker ->
+            val fn = bodyOf(screen, marker)
+            assertTrue("$marker: hanya tema HUD", fn.contains("if (spec == null || spec.kind != DepthOrnamentKind.HUD) return"))
+            listOf("InfiniteTransition", "withFrameNanos", "animate", "graphicsLayer", "Ellipsis", "BlurMaskFilter").forEach {
+                assertFalse("$marker tidak boleh memuat $it", fn.contains(it))
+            }
+            assertTrue("$marker: baris glyph tak membungkus", fn.contains("softWrap = false"))
+            assertTrue("$marker: pengganti ASCII bila glyph tak ada", fn.contains("rememberAuroraGlyphsSupported()"))
+        }
+        assertTrue("risiko tofu diperiksa lewat hasGlyph", bodyOf(screen, "private fun rememberAuroraGlyphsSupported()").contains("hasGlyph"))
+        assertTrue(screen.contains("AuroraGlyphCrown(Modifier.padding(top = 8.dp))"))
+        assertTrue(settings.contains("AuroraGlyphCompass(Modifier.padding(start = 22.dp, top = 10.dp, end = 22.dp))"))
+    }
+
+    @Test
     fun `hud ornament is baked with the plate as three static draw calls`() {
         val src = code(componentsSource)
         val draw = bodyOf(src, "private fun DrawScope.drawHudOrnament(")

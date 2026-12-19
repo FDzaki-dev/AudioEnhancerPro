@@ -614,6 +614,84 @@ private fun SpectrumBars(
     }
 }
 
+// ===== Batch 394 (Aurora Borealis Fase 4): kit glyph statis (spesifikasi bagian E) — mahkota header + garis kompas. Hanya tema berornamen HUD
+// (`DepthOrnamentKind.HUD`, kini Aurora Borealis); tema lain: tidak menggambar APA PUN (0 perubahan tata letak). Teks statis, tanpa animasi,
+// tanpa state; hairline = `Box` ber-brush gradasi yang dibuat sekali (`remember`). Tanpa elipsis: baris glyph tak pernah membungkus (`maxLines = 1`,
+// `softWrap = false`), hairline `weight(1f)` yang menyusut dulu bila ruang sempit/font besar.
+private val AURORA_GLYPH_PROBE = listOf("✦", "◈", "❖", "✧", "┼")
+
+/** Batch 394: apakah font sistem HP merender semua glyph kit (risiko kotak tofu, PROJECT_STATE Aurora Fase 4)? Diperiksa SEKALI per proses komposisi
+ *  lewat `Paint.hasGlyph` (API 23+, minSdk 31); bila ada yang hilang, kit memakai pengganti ASCII `* + o`. */
+@Composable
+private fun rememberAuroraGlyphsSupported(): Boolean = remember {
+    val probe = android.graphics.Paint()
+    AURORA_GLYPH_PROBE.all { probe.hasGlyph(it) }
+}
+
+/** Batch 394: warna hairline kit glyph — `rail` -> `ring` (atau kebalikannya) dari `DepthOrnament` HUD. Dibuat sekali per spesifikasi. */
+@Composable
+private fun rememberAuroraHairlines(spec: DepthOrnament): Pair<Brush, Brush> = remember(spec) {
+    val accent = spec.ring.copy(alpha = spec.ringAlpha)
+    Pair(
+        Brush.horizontalGradient(colors = listOf(Color.Transparent, spec.rail, accent)),
+        Brush.horizontalGradient(colors = listOf(accent, spec.rail, Color.Transparent))
+    )
+}
+
+/** Batch 394: mahkota header (`✦ ◈ ❖ ── AURORA BOREALIS ── ❖ ◈ ✦`) di bawah subjudul layar utama. Selain tema HUD = tidak menggambar apa pun. */
+@Composable
+internal fun AuroraGlyphCrown(modifier: Modifier = Modifier) {
+    val spec = LocalSkeuTokens.current.depth?.ornament
+    if (spec == null || spec.kind != DepthOrnamentKind.HUD) return
+    val glyphs = rememberAuroraGlyphsSupported()
+    val (leftLine, rightLine) = rememberAuroraHairlines(spec)
+    val accent = spec.ring.copy(alpha = spec.ringAlpha)
+    val label = LocalSkeuTokens.current.mutedText
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(if (glyphs) "✦ ◈ ❖" else "* + o", color = accent, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
+        Box(Modifier.weight(1f).height(1.dp).background(leftLine))
+        Text(
+            stringResource(R.string.theme_style_boreal_title).uppercase(),
+            color = label,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            softWrap = false
+        )
+        Box(Modifier.weight(1f).height(1.dp).background(rightLine))
+        Text(if (glyphs) "❖ ◈ ✦" else "o + *", color = accent, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
+    }
+}
+
+/** Batch 394: garis kompas (`┼ ── ✧ ── ◈ ── ✧ ── ┼`) pemisah di bawah judul layar Pengaturan. Selain tema HUD = tidak menggambar apa pun. */
+@Composable
+internal fun AuroraGlyphCompass(modifier: Modifier = Modifier) {
+    val spec = LocalSkeuTokens.current.depth?.ornament
+    if (spec == null || spec.kind != DepthOrnamentKind.HUD) return
+    val glyphs = rememberAuroraGlyphsSupported()
+    val (leftLine, rightLine) = rememberAuroraHairlines(spec)
+    val accent = spec.ring.copy(alpha = spec.ringAlpha)
+    val style = MaterialTheme.typography.labelSmall
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(if (glyphs) "┼" else "+", color = accent, style = style, maxLines = 1, softWrap = false)
+        Box(Modifier.weight(1f).height(1.dp).background(leftLine))
+        Text(if (glyphs) "✧" else "*", color = accent, style = style, maxLines = 1, softWrap = false)
+        Box(Modifier.weight(1f).height(1.dp).background(rightLine))
+        Text(if (glyphs) "◈" else "o", color = accent, style = style, maxLines = 1, softWrap = false)
+        Box(Modifier.weight(1f).height(1.dp).background(leftLine))
+        Text(if (glyphs) "✧" else "*", color = accent, style = style, maxLines = 1, softWrap = false)
+        Box(Modifier.weight(1f).height(1.dp).background(rightLine))
+        Text(if (glyphs) "┼" else "+", color = accent, style = style, maxLines = 1, softWrap = false)
+    }
+}
+
 // Batch 141: swipe lintas tab Mode Tab Horizontal TANPA pager. Jarak geser horizontal minimum
 // (dp) supaya dihitung sebagai niat pindah tab — di bawah ini diabaikan (cegah pindah tab
 // tak sengaja). Indeks tab terakhir = 3 (4 tab: Kontrol/Tampilan/Bantuan/Izin, sama dgn `tabLabels`).
@@ -1941,6 +2019,7 @@ fun BoosterScreen(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+            AuroraGlyphCrown(Modifier.padding(top = 8.dp)) // Batch 394: hanya tema HUD (Aurora Borealis); lain = tanpa gambar/tata letak
         }
 
         // Batch 13: power toggle "Aktif/Nonaktif". Ditaruh persis di posisi yang sama

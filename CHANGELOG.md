@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 394: tema Aurora Borealis Fase 4 — kit glyph statis (mahkota header + garis kompas)
+
+CI run 189 untuk B393 bersih (semua alat 0, tes 414/414). Fase 4 menambah kit glyph spesifikasi bagian E, hanya untuk tema berornamen HUD (Aurora Borealis).
+
+- **`BoosterScreen.kt`**: `AuroraGlyphCrown` (`✦ ◈ ❖ ── AURORA BOREALIS ── ❖ ◈ ✦`) di bawah subjudul layar utama dan `AuroraGlyphCompass` (`┼ ── ✧ ── ◈ ── ✧ ── ┼`). Teks statis, hairline berbrush gradasi dibuat sekali. Tema lain tidak menggambar apa pun, jadi tata letak mereka tidak berubah.
+- **`SettingsScreen.kt`**: kompas dipasang di bawah judul Pengaturan.
+- **Tanpa kotak tofu**: `Paint.hasGlyph` memeriksa glyph kit sekali; bila font HP tidak punya salah satunya, kit memakai pengganti ASCII (`* + o`). Baris glyph tidak membungkus (`maxLines = 1`, `softWrap = false`, tanpa elipsis) dan hairline menyusut lebih dulu di font besar.
+- **Tes**: `SpaceBackdropTest` +1 (hanya HUD, tanpa animasi/elipsis, pengganti ASCII, titik pasang).
+- **Belum**: pembatas ramai, penanda item, lencana (F4 sisa); siklus warna (F5, butuh keputusan). NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 393: tema Aurora Borealis Fase 3 — ornamen HUD kartu (siku, strip atas, silang, divider)
 
 CI run 188 untuk B392 bersih (semua alat 0, tes 413/413). Fase 3 menambah ornamen kartu spesifikasi bagian C + D, statis dan dipanggang bersama pelat.
