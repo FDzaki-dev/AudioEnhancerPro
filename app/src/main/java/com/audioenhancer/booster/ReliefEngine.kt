@@ -379,15 +379,30 @@ internal fun Modifier.reliefRecessed(tokens: ReliefTokens, shape: Shape, accent:
 
 /** (5) TACTILE PUSH ELEMENT (+Z <-> -Z): diam = timbul dgn ekstrusi 3 dp; ditekan = bergeser (3,3) dp lalu cekung dgn bayangan dalam 3 dp
  *  (isi konten ikut bergeser, seperti `transform: translate(3px, 3px)` spesifikasi). [pressed] dibaca di fase GAMBAR (bukan komposisi),
- *  jadi menekan hanya meng-invalidate gambar. Tanpa ripple: umpan balik = bentuk cekung itu sendiri. */
-internal fun Modifier.reliefPush(tokens: ReliefTokens, shape: Shape, pressed: State<Boolean>): Modifier =
-    reliefDraw("push", tokens, shape, pressed) {
+ *  jadi menekan hanya meng-invalidate gambar. Tanpa ripple: umpan balik = bentuk cekung itu sendiri.
+ *  Batch 370 (Fase 3): [accent] = isian aksen (tombol utama, pil terpilih); [held] = selalu dalam keadaan tertekan (pil/ubin terpilih). */
+internal fun Modifier.reliefPush(
+    tokens: ReliefTokens,
+    shape: Shape,
+    pressed: State<Boolean>,
+    accent: Boolean = false,
+    held: Boolean = false
+): Modifier =
+    reliefDraw("push", tokens, shape, pressed, accent, held) {
         val path = reliefPath(shape)
-        val rest = buildSlab(path, tokens.raisedBg, tokens.bevelLight, tokens.cavityDeep, tokens.extrudeWall, tokens.rimSeparator, RELIEF_PUSH_STEPS)
-        val down = buildWell(path, tokens.recessedBg, tokens.cavityDeep, tokens.cavityDeep, tokens.rimSeparator, 2f, 1.5f, PUSH_INSET_DP)
+        val rest = if (accent) {
+            buildSlab(path, tokens.accent, tokens.accentRim, tokens.accentWall, tokens.accentWall, tokens.rimSeparator, RELIEF_PUSH_STEPS)
+        } else {
+            buildSlab(path, tokens.raisedBg, tokens.bevelLight, tokens.cavityDeep, tokens.extrudeWall, tokens.rimSeparator, RELIEF_PUSH_STEPS)
+        }
+        val down = if (accent) {
+            buildWell(path, tokens.accent, tokens.accentWall, tokens.accentWall, tokens.accentRim, 2.5f, 1.5f, PUSH_INSET_DP)
+        } else {
+            buildWell(path, tokens.recessedBg, tokens.cavityDeep, tokens.cavityDeep, tokens.rimSeparator, 2f, 1.5f, PUSH_INSET_DP)
+        }
         val shift = PUSH_SHIFT_DP.dp.toPx()
         onDrawWithContent {
-            if (pressed.value) {
+            if (held || pressed.value) {
                 translate(shift, shift) {
                     drawWell(down)
                     this@onDrawWithContent.drawContent()

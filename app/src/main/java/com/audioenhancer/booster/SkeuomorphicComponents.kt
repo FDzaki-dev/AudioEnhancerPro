@@ -1467,8 +1467,8 @@ private enum class DepthKeyShape { Chamfer, Pill, Circle }
 /** Keadaan diam kunci: [Raised] = timbul; [Flat] = tak terlihat sampai aktif/ditekan (tab tak terpilih). */
 private enum class DepthRest { Raised, Flat }
 
-/** Kunci fisik serbaguna (tombol, pil, tab, tombol ikon). Diam = timbul (bayangan jatuh + permukaan
- *  + rim menurut bentuk); ditekan = cekung sesaat (lantai gelap + bayangan dalam + bibir terang).
+/** Kunci fisik serbaguna (tombol, pil, tombol ikon). Batch 370 (Fase 3 relief): digambar mesin relief (`reliefPush`): diam = timbul
+ *  (ekstrusi padat 3 dp, tanpa blur); ditekan = bergeser (3,3) dp lalu cekung. [enamel] != null = isian aksen; pil terpilih = tertahan cekung.
  *  [selected] != null = kunci terpilih-tunggal (semantik selectable); [selectedRecessed] true =
  *  terpilih tampak cekung (pil preset: "tertekan"), false = terpilih tampak timbul (tab: "terangkat").
  *  [enamel] != null = isian berwarna bergradasi (tombol utama, pil terpilih). Area sentuh diperluas
@@ -1499,24 +1499,13 @@ private fun DepthKeyBox(
         DepthKeyShape.Pill -> depth.chipShape ?: RoundedCornerShape(50)
         DepthKeyShape.Circle -> CircleShape
     }
+    val relief = LocalReliefTokens.current
     val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
+    // State TIDAK didelegasikan: `pressedState.value` dibaca HANYA di fase gambar (`reliefPush`), jadi menekan tak merekomposisi.
+    val pressedState = interactionSource.collectIsPressedAsState()
     val active = selected == true
-    val recessed = pressed || (active && selectedRecessed)
-    val flat = rest == DepthRest.Flat && !active && !pressed
-    val faceBrush: Brush? = when {
-        flat -> null
-        recessed && enamel != null -> {
-            val e = lerp(depth.wellFloor, enamel, 0.72f)
-            Brush.verticalGradient(listOf(lerp(e, depth.rimLight, 0.14f), e, lerp(e, Color.Black, 0.22f)))
-        }
-        recessed -> SolidColor(depth.wellFloor)
-        enamel != null ->
-            Brush.verticalGradient(
-                listOf(lerp(enamel, depth.rimLight, 0.18f), enamel, lerp(enamel, Color.Black, 0.25f))
-            )
-        else -> Brush.verticalGradient(listOf(depth.faceTop, depth.faceBottom))
-    }
+    val held = active && selectedRecessed
+    val flat = rest == DepthRest.Flat && !active && !pressedState.value
     Box(
         modifier = modifier
             .alpha(if (enabled) 1f else 0.38f)
@@ -1546,25 +1535,7 @@ private fun DepthKeyBox(
         Row(
             modifier = Modifier
                 .defaultMinSize(minWidth = minWidth, minHeight = minHeight)
-                .then(
-                    when {
-                        flat -> Modifier
-                        recessed -> Modifier.depthWellLip(shape, depth)
-                        else -> Modifier.depthCastShadow(shape, depth, DepthKeyShadow)
-                    }
-                )
-                .clip(shape)
-                .then(if (faceBrush != null) Modifier.background(faceBrush) else Modifier)
-                .then(
-                    when {
-                        flat -> Modifier
-                        recessed -> Modifier.depthWellInner(shape, depth)
-                        kind == DepthKeyShape.Chamfer -> Modifier.depthPlateSurface(depth, depth.keyCorner, DepthPartsKey, null, 1.2.dp)
-                        kind == DepthKeyShape.Pill && depth.chipShape != null -> Modifier.depthRingRim(depth, 1.2.dp, shape)
-                        kind == DepthKeyShape.Pill -> Modifier.depthPillRim(depth, 1.2.dp)
-                        else -> Modifier.depthRingRim(depth, 1.4.dp)
-                    }
-                )
+                .then(if (flat) Modifier else Modifier.reliefPush(relief, shape, pressedState, accent = enamel != null, held = held))
                 .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally)
@@ -1640,7 +1611,7 @@ internal fun SkeuOutlinedButton(
         enamel = null,
         selectedRecessed = false,
         rest = DepthRest.Raised,
-        contentColor = lerp(MaterialTheme.colorScheme.primary, depth.rimLight, 0.30f),
+        contentColor = lerp(MaterialTheme.colorScheme.primary, LocalReliefTokens.current.accentRim, 0.30f),
         minWidth = 58.dp,
         minHeight = 40.dp,
         contentPadding = contentPadding,
@@ -1673,7 +1644,7 @@ internal fun SkeuTextButton(
         enamel = null,
         selectedRecessed = false,
         rest = DepthRest.Raised,
-        contentColor = lerp(MaterialTheme.colorScheme.primary, depth.rimLight, 0.30f),
+        contentColor = lerp(MaterialTheme.colorScheme.primary, LocalReliefTokens.current.accentRim, 0.30f),
         minWidth = 48.dp,
         minHeight = 40.dp,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
@@ -2162,14 +2133,12 @@ internal fun SkeuTile(
             }
     ) {
         if (depth != null && (pressed || selected)) {
+            // Batch 370 (Fase 3): sumur relief (lantai + bibir + bayangan dalam padat); terpilih = bingkai aksen 1,5 dp di atas sumur.
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .depthWellLip(shape, depth)
-                    .then(if (selected) Modifier.border(1.5.dp, primary.copy(alpha = 0.75f), shape) else Modifier)
-                    .clip(shape)
-                    .background(if (selected) lerp(depth.wellFloor, primary, 0.28f) else depth.wellFloor)
-                    .depthWellInner(shape, depth),
+                    .reliefRecessed(LocalReliefTokens.current, shape)
+                    .then(if (selected) Modifier.border(1.5.dp, primary.copy(alpha = 0.75f), shape) else Modifier),
                 content = content
             )
         } else {

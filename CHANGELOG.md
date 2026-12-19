@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 370: Modular 3D Relief Engine — Fase 3/6 (tombol, pil, tombol ikon, dan ubin memakai mesin relief)
+
+Atas permintaan user (kerjakan fase 3 segera; B369 sudah terpasang, pembuktiannya menyusul). Semua kunci tekan di tema berkedalaman kini digambar mesin relief: diam = timbul (ekstrusi padat 3 dp), ditekan = bergeser (3,3) dp lalu cekung; tanpa blur dan tanpa ripple. 2 berkas kode.
+
+- **`ReliefEngine.kt`**: `reliefPush` mendapat parameter `accent` (isian aksen: tombol utama, pil terpilih) dan `held` (selalu tertekan: pil terpilih). `ReliefGroove` tak berubah. Keadaan `pressed` tetap dibaca di fase gambar (dijaga `ReliefEngineTest`).
+- **`SkeuomorphicComponents.kt`**: `DepthKeyBox` (dipakai `SkeuButton`, `SkeuOutlinedButton`, `SkeuTextButton`, `SkeuIconButton`, `SkeuPresetPill`) memakai `reliefPush` menggantikan bayangan jatuh/permukaan/bibir/sumur mesin lama; bentuk per-tema (`keyCorner`, `chipShape`, bulat) tetap dibawa. State tekan = `State` tanpa delegasi, tidak merekomposisi. Warna label tombol sekunder/teks dari `accentRim` token relief. `SkeuTile`: keadaan tertekan/terpilih = `reliefRecessed` (terpilih + bingkai aksen 1,5 dp), diam tetap `SkeuCard` relief (Fase 2). Cabang `depth == null` tidak berubah.
+- **Sisa mesin lama**: `depthPillRim` kini tak terpakai (dihapus di Fase 6); `depthWellLip`/`depthWellInner`/`depthCastShadow` masih dipakai slider, tab, dan komponen Fase 4-5.
+- **Catatan**: kunci kini menggambar 3 dp ke luar kanan-bawah (tidak di-clip); jarak antar-tombol sebelah-menyebelah perlu dicek di HP. Tes baru belum ditulis (batas berkas).
+- **Validasi**: keseimbangan kurung/kurawal PASS (sama dengan baseline). kotlinc tak tersedia di sandbox sesi ini. Kompilasi/lint/detekt/tes/uji HP NOT VERIFIED.
+
 ## Batch 369: pemasangan update lewat Shizuku tidak lagi langsung jatuh ke dialog konfirmasi sistem
 
 Atas permintaan user (APK sudah terunduh tetapi tetap muncul konfirmasi installer lama, bukan pemasangan senyap). Shizuku yang hidup dan berizin tetapi `pm install` gagal kini diulang sekali otomatis dan tidak lagi membuka installer sistem pada kegagalan pertama. 2 berkas kode + 2 `strings.xml` (pesan galat dipakai bersama unduh dan pasang, jadi dibuat generik ID+EN).
