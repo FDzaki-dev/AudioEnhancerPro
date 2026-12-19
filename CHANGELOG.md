@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 382: laporan CI jadi matrix paralel (fan-out/fan-in), 5 runner sekaligus
+
+Keluhan user: "gak ada run parallel?!" — benar, hanya `build.yml` dan `android-artifact.yml` yang paralel satu sama lain; di dalam `android-artifact.yml` lima invocation Gradle masih serial pada satu runner. Kini dipecah per bagian. Hanya `.github/workflows/android-artifact.yml` + skrip baru di `.github/scripts/`; kode aplikasi tidak berubah. NOT VERIFIED: belum ada run CI.
+
+- **Fan-out**: job `analyze` = matrix `part` (`static` = detekt+lintDebug, `typed` = detektDebug, `arch` = ArchitectureTest, `spotbugs`, `test` = tes unit penuh), `fail-fast: false`. Perintah Gradle persis sama dengan sebelumnya (`ci-part.sh`), tetap `--no-build-cache`. Tiap bagian: cache Gradle sendiri (simpan hanya saat miss, kunci bulanan), Robolectric offline hanya untuk `test`. Waktu dinding turun dari jumlah kelima bagian ke bagian terlama; harganya tiap runner mengompilasi Kotlin sendiri.
+- **Fan-in**: job `report` mengunduh `lf-part-*` (retensi 1 hari, `merge-multiple`), menggabung `gradle-exit-*.txt` jadi `gradle-exit.txt`, menjalankan perakit laporan yang dipindah verbatim ke `build-report.sh` (format, penanda proyek, aturan NOT VERIFIED tidak berubah), mengunggah `AEP_laporan-untuk-claude_run<N>`, lalu menghapus `lf-part-*` lewat API DELETE (non-blocking).
+- **Anti-tabrakan penggabungan**: `arch` membuang `test-results` (agar 12 tes ArchUnit tak menyamarkan kegagalan tes penuh), `test` membuang `reports/archunit`, `typed` membuang `detekt.xml` milik `static`.
+- **Skrip ekstraksi** (logika lama, tanpa perubahan perilaku): `bootstrap-wrapper.sh`, `gradle-retry.sh`, `robolectric-prefetch.sh`. Tabel lini masa durasi (`ci-timeline.sh`) juga ditambahkan di job `report` (memuat langkah semua job).
+- **Validasi**: YAML valid, `bash -n` semua skrip, uji asap perakit laporan pada masukan kosong (format sama, semua `NOT VERIFIED`, `n/a` untuk kode keluar). Belum teruji: unduh/gabung artifact sungguhan. Revert = `Boomly_v381.zip` (build.yml B381 + laporan serial) atau `Boomly_v380.zip`.
+
 ## Batch 381: percepatan CI build.yml (build debug duplikat dilewati, cache Gradle hemat tulis)
 
 Diminta user: refactor workflow build GitHub Actions agar berakselerasi tinggi dan tetap sesuai kebijakan proyek. Hanya `.github/workflows/build.yml` + skrip baru `.github/scripts/ci-timeline.sh`; kode aplikasi tidak berubah (sama dengan B380), `android-artifact.yml` tidak disentuh. NOT VERIFIED: belum ada run CI.
