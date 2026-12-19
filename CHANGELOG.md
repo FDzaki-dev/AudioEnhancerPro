@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 374: perbaikan kompilasi Batch 373 (referensi `drawOutline` tidak ada)
+
+Build run 407 gagal di `compileDebugKotlin` dengan dua galat `Unresolved reference: drawOutline` (impor dan satu pemakaian pada `ReliefSwitch`). Tidak ada perubahan perilaku dibanding yang direncanakan di Batch 373.
+
+- **Perbaikan**: impor `drawOutline` dibuang; tint lintasan switch memakai `drawPath(outline.toDepthPath(), warna)` (helper yang sudah dipakai berkas yang sama).
+- **Catatan**: berkas itu sendiri sudah mencatat sejak Batch 54 bahwa `drawOutline` tidak tersedia; pelajaran ditambahkan ke Batasan sandbox di `PROJECT_STATE.md`.
+- **Validasi**: log run 407 hanya memuat dua galat tersebut. NOT VERIFIED: kompilasi penuh/CI.
+
 ## Batch 373: Fase 4 mesin relief — slider, switch, dan pemisah grup bergaya timbul/cekung
 
 Lanjutan migrasi Mesin Relief (fase tertunda di `[RESUME POINT]` B372). Hanya tampilan; perilaku slider/switch (drag dari thumb, snap, haptic, toggle) tidak diubah.

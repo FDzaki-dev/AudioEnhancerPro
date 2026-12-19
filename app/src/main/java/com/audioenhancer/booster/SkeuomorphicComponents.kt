@@ -119,7 +119,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
@@ -3025,7 +3024,7 @@ private fun ReliefSwitch(
             .reliefRecessed(relief, trackShape, insetDp = RELIEF_SWITCH_INSET_DP)
             .drawBehind {
                 val a = tintAlpha
-                if (a > 0f) drawOutline(trackShape.createOutline(size, layoutDirection, this), accentColor.copy(alpha = a))
+                if (a > 0f) drawPath(trackShape.createOutline(size, layoutDirection, this).toDepthPath(), accentColor.copy(alpha = a))
             }
             .then(
                 if (onCheckedChange != null) {
