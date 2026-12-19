@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 392: tes latar datar disesuaikan dengan Aurora Borealis (CI run 187 kembali hijau)
+
+CI run 187 (B391) bersih di semua alat (ArchUnit 12/0, SpotBugs 0, detekt 0, typed 0, lint 0, kompilator 0) dengan satu tes gagal dari 413. Kode app tidak berubah.
+
+- **Penyebab**: `SpaceBackdropTest` (latar datar tema berkedalaman di-cache sebagai satu layer luring) masih menuntut string `MainActivity` sebelum B391. B391 sengaja menambah `!auroraBackdrop` pada `flatCachedBackdrop`, `|| auroraBackdrop` pada kondisi Surface, dan `BorealBackdropLayer` untuk Aurora Borealis.
+- **Perbaikan**: tes kini menuntut tiga string baru itu, ditambah satu assert bahwa Aurora memakai `BorealBackdropLayer`.
+- **Validasi**: NOT VERIFIED sampai CI ulang (harap 413/413).
+
 ## Batch 391: tema Aurora Borealis Fase 2 — kanvas ramai (bintang + kisi) dipanggang sekali
 
 Lanjutan arahan adopsi config Aurora Borealis (CI run 186 untuk B390 bersih: semua alat 0, 412/412). Fase 2 menambah kanvas ramai statis spesifikasi bagian 3A di belakang seluruh layar, tanpa animasi dan tanpa menambah beban gambar per frame. NOT VERIFIED: kompilasi/CI/HP.
