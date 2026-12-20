@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 410: perbaikan temuan CI run 205 (B409) — error lint API 28, 2 temuan detekt typed, 1 peringatan kompilator
+
+CI run 205 (B409): ArchUnit 12/0, SpotBugs 0, detekt 0, **tes unit 453/453 lulus** (3 tes merah B405 sudah hijau). Sisa temuan semuanya dari berkas B406/B408:
+
+- **lint Error** (`EngineProbe.kt`): `AudioEffect.EFFECT_TYPE_DYNAMICS_PROCESSING` butuh API 28 sedangkan `minSdk` = 24 (asumsi saya sebelumnya salah). Uji efek sekarang memeriksa tipe itu hanya bila `SDK_INT >= P`; di perangkat lebih lama daftar yang diperiksa 4 efek (bukan 5).
+- **detekt typed** 2x `NullableToStringCall` (`EngineProbe.kt:53`): pesan galat `eq` memakai `${expected ?: "null"}` / `${actual ?: "null"}`.
+- **Peringatan kompilator** `Name shadowed: edge` (`SkeuomorphicComponents.kt:1223`): kuas garis tepi knob B406 diganti nama `edgeBrush`.
+- Tidak diubah: 2 `PluralsCandidate` lama (string "%d preset(s)").
+- Alasan 2 berkas: batch khusus perbaikan CI. NOT VERIFIED (CI).
+
 ## Batch 409: perbaikan temuan CI run 201 (B405) — 3 tes merah, 1 import, 2 string tak terpakai
 
 Hasil laporan CI run 201: ArchUnit 12/0, SpotBugs 0, detekt 0, tes unit 441/444, detekt typed 1, lint 4 warning. Batch ini hanya membersihkan temuan (tanpa fitur baru, tanpa perubahan perilaku).

@@ -50,7 +50,7 @@ internal object EngineProbe {
 
         fun <T> eq(label: String, expected: T, actual: T) {
             checks++
-            if (expected != actual) failures.add("$label expected=$expected actual=$actual")
+            if (expected != actual) failures.add("$label expected=${expected ?: "null"} actual=${actual ?: "null"}")
         }
 
         fun near(label: String, expected: Float, actual: Float) {
@@ -202,13 +202,13 @@ internal object EngineProbe {
     /** Efek sistem yang dipakai mesin; tak ada di perangkat = WARN (bukan cacat R8, tapi mesin akan melewati efek itu). */
     private fun effectsResult(): EngineProbeResult = try {
         val types = AudioEffect.queryEffects()?.map { it.type }.orEmpty()
-        val wanted = listOf(
-            "EQUALIZER" to AudioEffect.EFFECT_TYPE_EQUALIZER,
-            "BASS_BOOST" to AudioEffect.EFFECT_TYPE_BASS_BOOST,
-            "VIRTUALIZER" to AudioEffect.EFFECT_TYPE_VIRTUALIZER,
-            "LOUDNESS_ENHANCER" to AudioEffect.EFFECT_TYPE_LOUDNESS_ENHANCER,
-            "DYNAMICS_PROCESSING" to AudioEffect.EFFECT_TYPE_DYNAMICS_PROCESSING
-        )
+        val wanted = ArrayList<Pair<String, java.util.UUID>>()
+        wanted.add("EQUALIZER" to AudioEffect.EFFECT_TYPE_EQUALIZER)
+        wanted.add("BASS_BOOST" to AudioEffect.EFFECT_TYPE_BASS_BOOST)
+        wanted.add("VIRTUALIZER" to AudioEffect.EFFECT_TYPE_VIRTUALIZER)
+        wanted.add("LOUDNESS_ENHANCER" to AudioEffect.EFFECT_TYPE_LOUDNESS_ENHANCER)
+        // minSdk aplikasi 24: tipe Dynamics Processing baru ada di API 28, jadi hanya diperiksa di perangkat yang mengenalnya.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) wanted.add("DYNAMICS_PROCESSING" to AudioEffect.EFFECT_TYPE_DYNAMICS_PROCESSING)
         val missing = wanted.filter { it.second !in types }.map { it.first }
         EngineProbeResult(
             EngineProbeId.EFFECTS,

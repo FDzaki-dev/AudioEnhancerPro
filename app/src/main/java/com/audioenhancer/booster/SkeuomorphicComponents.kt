@@ -1130,14 +1130,14 @@ private fun buildKnobMotif(
     )
     out.add(SkeuKnobMotifLayer(face, tint, Fill, brush = wash))
     val edgeInset = (if (compact) 0.6f else 0.7f) * d
-    val edge = Brush.linearGradient(
+    val edgeBrush = Brush.linearGradient(
         0f to depth.rimLight.copy(alpha = 0.98f),
         0.55f to depth.rimLight.copy(alpha = 0.55f),
         1f to decor.tint.copy(alpha = 0.90f),
         start = Offset(0f, 0f),
         end = Offset(w, h)
     )
-    out.add(SkeuKnobMotifLayer(knobInsetPath(shape, w, h, edgeInset, direction, den), tint, Stroke(width = (if (compact) 1.2f else 1.5f) * d), brush = edge))
+    out.add(SkeuKnobMotifLayer(knobInsetPath(shape, w, h, edgeInset, direction, den), tint, Stroke(width = (if (compact) 1.2f else 1.5f) * d), brush = edgeBrush))
     when (decor.motif) {
         DepthKnobMotif.BEAD -> if (compact) {
             val r = s / 2f - 3.5f * d
