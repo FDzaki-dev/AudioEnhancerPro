@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 401: tab Bantuan tanpa gulir vertikal — 3 ubin navigasi ke halaman Izin baterai, Izin DUMP, dan penjelasan fitur
+
+Permintaan user (lanjutan B399/B400, video HP: tab Bantuan masih kartu baterai panjang + kartu DUMP + tombol teks): tab Bantuan juga tidak boleh gulir vertikal.
+
+- **Tab Bantuan** kini `BantuanHub` = 3 ubin navigasi (`KontrolNavTile`): Izin baterai & autostart (ringkasan nyata dari status: tanpa batas / dibatasi / latar belakang dibatasi Android), Izin DUMP (ringkasan: efek ikut sesi pemutar lewat Shizuku), dan Penjelasan lengkap tiap fitur (membuka layar Bantuan yang sudah ada; panah ikon vektor tetap).
+- **Halaman penuh** `BantuanDestination`: tombol kembali + judul + kartu baterai (dipindah UTUH: tombol Autostart, status/izin baterai, peringatan latar belakang, catatan recents) atau `DumpAccessCard` (tak berubah; pendengar Shizuku tetap hanya hidup selagi kartu tampil). `bantuanPage` lewat `rememberSaveable`; Kembali sistem menutup halaman; geser tab diabaikan selagi halaman penuh terbuka.
+- Tab Izin (dashboard pemantau izin) belum diubah. **String** baru ID + EN (6); **tes** baru `BantuanNavigationTest` (5), 1 asersi `TampilanNavigationTest` disesuaikan.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 400: tab Tampilan tanpa gulir vertikal — ubin sakelar dan ubin navigasi Gaya Tampilan
 
 Permintaan user (lanjutan B399, video HP: tab Kontrol sudah 2 ubin, tab Tampilan masih kartu Warna ikut wallpaper + 7 ubin gaya = layar panjang): tab Tampilan juga tidak boleh gulir vertikal.

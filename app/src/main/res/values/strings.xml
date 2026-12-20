@@ -383,4 +383,10 @@
     <string name="tampilan_nav_style_default">Midnight Glass (bawaan)</string>
     <string name="tampilan_toggle_on">Aktif</string>
     <string name="tampilan_toggle_off">Nonaktif</string>
+    <string name="bantuan_battery_title">Izin baterai &amp; autostart</string>
+    <string name="bantuan_battery_limited">Dibatasi: ketuk untuk melihat cara mengizinkan</string>
+    <string name="bantuan_battery_restricted">Latar belakang dibatasi Android: ketuk untuk memperbaiki</string>
+    <string name="bantuan_dump_title">Izin DUMP</string>
+    <string name="bantuan_dump_summary">Efek ikut sesi pemutar, diberikan lewat Shizuku</string>
+    <string name="bantuan_help_summary">Penjelasan setiap kontrol dan efek, satu per satu</string>
 </resources>

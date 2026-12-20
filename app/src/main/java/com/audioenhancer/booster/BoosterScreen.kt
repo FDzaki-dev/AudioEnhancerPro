@@ -715,6 +715,11 @@ private const val KONTROL_PAGE_CONTROLS = 2
 // Batch 400: halaman tab Tampilan (disimpan lewat rememberSaveable): 0 = ubin navigasi (tab), 1 = halaman Gaya Tampilan (grid ubin gaya + sheet).
 private const val TAMPILAN_PAGE_HUB = 0
 private const val TAMPILAN_PAGE_STYLE = 1
+
+// Batch 401: halaman tab Bantuan (disimpan lewat rememberSaveable): 0 = ubin navigasi (tab), 1 = Izin baterai & autostart, 2 = Izin DUMP.
+private const val BANTUAN_PAGE_HUB = 0
+private const val BANTUAN_PAGE_BATTERY = 1
+private const val BANTUAN_PAGE_DUMP = 2
 private const val CONTROL_SHEET_BASS = 0
 private const val CONTROL_SHEET_VIRT = 1
 private const val CONTROL_SHEET_LOUD = 2
@@ -1161,6 +1166,9 @@ fun BoosterScreen(
     // Batch 400: tab Tampilan = 2 ubin (Warna ikut wallpaper, Gaya Tampilan); grid gaya dipindah ke halaman penuh. Kembali -> ubin navigasi (sheet gaya menutup dulu).
     var tampilanPage by rememberSaveable { mutableIntStateOf(TAMPILAN_PAGE_HUB) }
     BackHandler(enabled = tampilanPage != TAMPILAN_PAGE_HUB) { tampilanPage = TAMPILAN_PAGE_HUB }
+    // Batch 401: tab Bantuan = 3 ubin (Izin baterai & autostart, Izin DUMP, Penjelasan fitur); kartu lama dipindah ke halaman penuh. Kembali -> ubin navigasi.
+    var bantuanPage by rememberSaveable { mutableIntStateOf(BANTUAN_PAGE_HUB) }
+    BackHandler(enabled = bantuanPage != BANTUAN_PAGE_HUB) { bantuanPage = BANTUAN_PAGE_HUB }
     // Batch 399: gulir layar utama MATI selama isi muat di layar (tab Kontrol = 2 ubin): tanpa gulir, tanpa efek regang ujung; aktif lagi bila isi lebih tinggi
     // dari layar (fontScale besar / layar pendek / tab lain). `maxValue` hanya berubah saat tata letak berubah, bukan tiap piksel gulir.
     val mainScrollState = rememberScrollState()
@@ -1168,7 +1176,7 @@ fun BoosterScreen(
     val onSwipeTab: (Int) -> Unit = { delta ->
         val target = (selectedTabIndex + delta).coerceIn(0, HORIZONTAL_TAB_LAST_INDEX)
         // Batch 400: halaman penuh (Kontrol/Gaya Tampilan) menggantikan layar utama: gestur geser tab tak boleh memindahkan tab di baliknya.
-        if (target != selectedTabIndex && kontrolPage == KONTROL_PAGE_HUB && tampilanPage == TAMPILAN_PAGE_HUB) {
+        if (target != selectedTabIndex && kontrolPage == KONTROL_PAGE_HUB && tampilanPage == TAMPILAN_PAGE_HUB && bantuanPage == BANTUAN_PAGE_HUB) {
             selectedTabIndex = target
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
@@ -1884,17 +1892,51 @@ fun BoosterScreen(
     }
 
     @Composable
-    fun TabPageContent(page: Int) {
-        when (page) {
-        0 -> {
-            KontrolHub()
+    fun BantuanHub() {
+        val batterySummary = stringResource(
+            when {
+                backgroundRestricted -> R.string.bantuan_battery_restricted
+                batteryUnrestricted -> R.string.battery_status_unrestricted
+                else -> R.string.bantuan_battery_limited
+            }
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            KontrolNavTile(stringResource(R.string.bantuan_battery_title), batterySummary, Icons.Filled.Shield, MaterialTheme.colorScheme.primary) {
+                bantuanPage = BANTUAN_PAGE_BATTERY
+            }
+            KontrolNavTile(
+                stringResource(R.string.bantuan_dump_title),
+                stringResource(R.string.bantuan_dump_summary),
+                Icons.Filled.GraphicEq,
+                VirtualizerAccent
+            ) {
+                bantuanPage = BANTUAN_PAGE_DUMP
+            }
+            // Batch 95: panah = ikon vektor (bukan karakter Unicode); kini ubin ber-panah-ke-kanan seperti ubin navigasi lain.
+            KontrolNavTile(
+                stringResource(R.string.see_full_explanation),
+                stringResource(R.string.bantuan_help_summary),
+                Icons.AutoMirrored.Filled.HelpOutline,
+                MaterialTheme.colorScheme.primary,
+                onClick = onOpenHelp
+            )
         }
+    }
 
-        1 -> {
-            TampilanHub()
+    @Composable
+    fun BantuanDestination() {
+        val page = bantuanPage
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SkeuIconButton(onClick = { bantuanPage = BANTUAN_PAGE_HUB }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+            }
+            Text(
+                stringResource(if (page == BANTUAN_PAGE_BATTERY) R.string.bantuan_battery_title else R.string.bantuan_dump_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground
+            )
         }
-
-        2 -> {
+        if (page == BANTUAN_PAGE_BATTERY) {
         SkeuCard {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1953,29 +1995,25 @@ fun BoosterScreen(
                 Text(stringResource(R.string.battery_recents_note), style = MaterialTheme.typography.bodySmall)
             }
         }
-
-        // Batch 271: kartu mandiri izin DUMP (Shizuku) — lihat `DumpAccessCard`.
-        DumpAccessCard()
-
-        // Batch 95 (screenshot ke-3 user: baris ini kepotong jadi "'n" doang di layar
-        // sempit): SEBELUMNYA panah "→" nempel jadi 1 karakter di ekor string —
-        // begitu teks bungkus 2 baris (label + panah gak muat 1 baris di layar
-        // sempit/font besar), panah ke-isolasi sendirian di baris ke-2 dan
-        // ke-render aneh/nyaris tak terbaca. SEKARANG panah dipisah jadi Icon Compose
-        // asli (bukan karakter Unicode dalam string) — ikut wrap SEBAGAI SATU unit
-        // bareng ikonnya sendiri (gak bakal kepisah sendirian di baris baru), dan
-        // otomatis mirror RTL kalau suatu saat RTL didukung (belum di-scope, lihat
-        // PROJECT_STATE.md TODO). String `see_full_explanation` (ID+EN) dilucuti
-        // ekor " →"-nya — lihat strings.xml/values-en/strings.xml.
-        SkeuTextButton(onClick = onOpenHelp) {
-            Text(stringResource(R.string.see_full_explanation))
-            Spacer(modifier = Modifier.width(6.dp))
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp)
-            )
+        } else {
+            // Batch 271: kartu mandiri izin DUMP (Shizuku) — lihat `DumpAccessCard`.
+            DumpAccessCard()
         }
+    }
+
+    @Composable
+    fun TabPageContent(page: Int) {
+        when (page) {
+        0 -> {
+            KontrolHub()
+        }
+
+        1 -> {
+            TampilanHub()
+        }
+
+        2 -> {
+            BantuanHub()
         }
         // Batch 354 (request user): tab dashboard pemantau perizinan (hanya baca + pintasan; lihat PermissionDashboard.kt).
         3 -> {
@@ -2071,6 +2109,8 @@ fun BoosterScreen(
         KontrolDestination()
         } else if (tampilanPage != TAMPILAN_PAGE_HUB) {
         TampilanDestination()
+        } else if (bantuanPage != BANTUAN_PAGE_HUB) {
+        BantuanDestination()
         } else {
         // Batch 220: Column judul diberi weight(1f) + jarak 8dp ke ikon. Sebelumnya Column tanpa weight diukur
         // lebih dulu dgn lebar penuh, jadi subjudul panjang (ID: "Efek berlaku ke seluruh audio sistem", apalagi

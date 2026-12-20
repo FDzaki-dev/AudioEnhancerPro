@@ -76,7 +76,7 @@ class TampilanNavigationTest {
         val src = code(boosterSource)
         assertTrue(src.contains("var tampilanPage by rememberSaveable { mutableIntStateOf(TAMPILAN_PAGE_HUB) }"))
         assertTrue(src.contains("BackHandler(enabled = tampilanPage != TAMPILAN_PAGE_HUB) { tampilanPage = TAMPILAN_PAGE_HUB }"))
-        assertTrue(src.contains("} else if (tampilanPage != TAMPILAN_PAGE_HUB) {\n        TampilanDestination()\n        } else {"))
+        assertTrue(src.contains("} else if (tampilanPage != TAMPILAN_PAGE_HUB) {\n        TampilanDestination()\n        } else if (bantuanPage != BANTUAN_PAGE_HUB) {"))
         assertTrue(
             "geser tab diabaikan saat halaman penuh terbuka",
             src.contains("target != selectedTabIndex && kontrolPage == KONTROL_PAGE_HUB && tampilanPage == TAMPILAN_PAGE_HUB")

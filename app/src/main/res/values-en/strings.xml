@@ -382,4 +382,10 @@
     <string name="tampilan_nav_style_default">Midnight Glass (default)</string>
     <string name="tampilan_toggle_on">On</string>
     <string name="tampilan_toggle_off">Off</string>
+    <string name="bantuan_battery_title">Battery &amp; autostart permission</string>
+    <string name="bantuan_battery_limited">Restricted: tap to see how to allow it</string>
+    <string name="bantuan_battery_restricted">Background use restricted by Android: tap to fix</string>
+    <string name="bantuan_dump_title">DUMP permission</string>
+    <string name="bantuan_dump_summary">Effects follow the player session, granted via Shizuku</string>
+    <string name="bantuan_help_summary">Every control and effect explained, one by one</string>
 </resources>

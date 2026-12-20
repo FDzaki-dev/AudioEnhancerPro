@@ -85,6 +85,7 @@ app/src/main/res/xml/widget_booster_info.xml
 app/src/test/java/com/audioenhancer/booster/ArchitectureTest.kt
 app/src/test/java/com/audioenhancer/booster/AudioEnhancerServiceStateTest.kt
 app/src/test/java/com/audioenhancer/booster/AudioPathSnapshotTest.kt
+app/src/test/java/com/audioenhancer/booster/BantuanNavigationTest.kt
 app/src/test/java/com/audioenhancer/booster/BaselineProfileGuardTest.kt
 app/src/test/java/com/audioenhancer/booster/ClampLabelCenterTest.kt
 app/src/test/java/com/audioenhancer/booster/ClarityCurveTest.kt
@@ -128,7 +129,7 @@ docs/archive/PROJECT_STATE_FULL_B352.md
 docs/archive/PROJECT_STATE_LOG_B1-B142.md
 docs/archive/PROJECT_STATE_LOG_B353-B372.md
 docs/archive/PROJECT_STATE_STATUS_B372-B385.md
-docs/archive/PROJECT_STATE_STATUS_B386-B399.md
+docs/archive/PROJECT_STATE_STATUS_B386-B400.md
 docs/archive/roadmap.md
 docs/preset_loudness_check.py
 docs/preview/current.html
