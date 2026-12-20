@@ -252,6 +252,8 @@
     <string name="settings_tab_time">Waktu</string>
     <string name="settings_tab_audio">Audio</string>
     <string name="settings_tab_data">Data</string>
+    <string name="settings_data_nav_backup">Simpan atau pulihkan preset custom</string>
+    <string name="settings_data_nav_debuglog">Simpan log untuk dianalisis</string>
     <string name="settings_check_update_button">Cek Update Sekarang</string>
     <string name="settings_checking_update">Mengecek update…</string>
     <string name="settings_up_to_date">Sudah pakai versi terbaru</string>

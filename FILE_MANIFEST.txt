@@ -102,6 +102,7 @@ app/src/test/java/com/audioenhancer/booster/FormatFreqLabelTest.kt
 app/src/test/java/com/audioenhancer/booster/IdleBypassPolicyTest.kt
 app/src/test/java/com/audioenhancer/booster/IzinNavigationTest.kt
 app/src/test/java/com/audioenhancer/booster/KontrolNavigationTest.kt
+app/src/test/java/com/audioenhancer/booster/SettingsDataNavigationTest.kt
 app/src/test/java/com/audioenhancer/booster/TampilanNavigationTest.kt
 app/src/test/java/com/audioenhancer/booster/OrphanEffectsTest.kt
 app/src/test/java/com/audioenhancer/booster/OutputGainGuardTest.kt

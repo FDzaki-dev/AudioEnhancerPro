@@ -15,6 +15,7 @@ package com.audioenhancer.booster
 
 import android.content.Context
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
@@ -43,6 +44,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -119,8 +123,15 @@ fun SettingsScreen(
     val settingsTabLabels = remember(tabLabelApp, tabLabelTime, tabLabelAudio, tabLabelData) {
         listOf(tabLabelApp, tabLabelTime, tabLabelAudio, tabLabelData)
     }
+    // Batch 404: tab Data = 3 ubin (Cadangkan Preset / Log Debug / Statistik); isi tiap kartu = halaman sendiri (`dataPage`, tahan rotasi).
+    // Kembali (sistem atau panah judul) menutup halaman dulu, baru keluar dari Pengaturan; pindah tab mereset halaman.
+    var dataPage by rememberSaveable { mutableIntStateOf(DATA_PAGE_HUB) }
+    BackHandler(enabled = settingsTab == SETTINGS_TAB_LAST_INDEX && dataPage != DATA_PAGE_HUB) { dataPage = DATA_PAGE_HUB }
     val tabScroll = rememberScrollState()
-    LaunchedEffect(settingsTab) { tabScroll.scrollTo(0) }
+    LaunchedEffect(settingsTab, dataPage) {
+        if (settingsTab != SETTINGS_TAB_LAST_INDEX) dataPage = DATA_PAGE_HUB
+        tabScroll.scrollTo(0)
+    }
     // Batch 359: geser horizontal di isi tab = pindah tab (kiri = berikutnya, kanan = sebelumnya), tanpa pager/animasi.
     // `rememberUpdatedState` supaya detektor (key Unit, tak dibuat ulang) selalu membaca tab terkini.
     val currentSettingsTab by rememberUpdatedState(settingsTab)
@@ -136,7 +147,9 @@ fun SettingsScreen(
                 .padding(start = 22.dp, top = 22.dp, end = 22.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SkeuIconButton(onClick = onBack) {
+            SkeuIconButton(onClick = {
+                if (settingsTab == SETTINGS_TAB_LAST_INDEX && dataPage != DATA_PAGE_HUB) dataPage = DATA_PAGE_HUB else onBack()
+            }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
             }
             Spacer(modifier = Modifier.width(4.dp))
@@ -208,7 +221,8 @@ fun SettingsScreen(
                         onHorizontalDrag = { _, dragAmount -> totalDragPx += dragAmount }
                     )
                 }
-                .verticalScroll(tabScroll)
+                // Batch 404: gulir hanya hidup bila isi tab melebihi layar (jaring pengaman); selama muat = tanpa gulir & tanpa efek regang.
+                .verticalScroll(tabScroll, enabled = tabScroll.maxValue > 0)
                 .padding(start = 22.dp, end = 22.dp, bottom = 22.dp)
         ) {
         Spacer(modifier = Modifier.height(16.dp))
@@ -772,8 +786,7 @@ fun SettingsScreen(
         // Dispatchers.IO, BUKAN blocking Main thread — beda dari baca SharedPreferences
         // polos (`getCustomPresets`, dipakai sinkron di banyak tempat lain di codebase
         // ini termasuk cek isEmpty() di bawah, data kecil, bukan "I/O berat").
-        if (settingsTab == 3) {
-        SectionLabel(text = stringResource(R.string.settings_backup_section_title))
+        if (settingsTab == SETTINGS_TAB_LAST_INDEX) {
         val exportEmptyMsg = stringResource(R.string.settings_export_preset_empty)
         val exportFailedMsg = stringResource(R.string.settings_export_preset_failed)
         val importFailedMsg = stringResource(R.string.settings_import_preset_failed)
@@ -836,131 +849,163 @@ fun SettingsScreen(
             }
         }
 
-        SkeuCard {
-            Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
-                Text(
-                    stringResource(R.string.settings_backup_section_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalSkeuTokens.current.mutedText
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                SkeuOutlinedButton(
-                    onClick = {
-                        if (PrefsHelper.getCustomPresets(context).isEmpty()) {
-                            backupStatusIsError = true
-                            backupStatus = exportEmptyMsg
-                        } else {
-                            exportLauncher.launch("boomly_presets_backup.json")
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.settings_export_preset_button))
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                SkeuOutlinedButton(
-                    onClick = { importLauncher.launch(arrayOf("application/json", "text/plain")) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.settings_import_preset_button))
-                }
-                if (backupStatus != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        backupStatus ?: "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (backupStatusIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-        }
-
-        // Batch 240: ekspor log debug (logcat milik app sendiri) — tanpa adb/PC/izin. File ditulis di Dispatchers.IO.
-        Spacer(modifier = Modifier.height(20.dp))
-        SectionLabel(text = stringResource(R.string.settings_debuglog_section_title))
         val debugLogFailedMsg = stringResource(R.string.settings_debuglog_failed)
         var debugLogStatus by rememberSaveable { mutableStateOf<String?>(null) }
         var debugLogStatusIsError by rememberSaveable { mutableStateOf(false) }
         var debugLogBusy by remember { mutableStateOf(false) }
-        SkeuCard {
-            Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
-                Text(
-                    stringResource(R.string.settings_debuglog_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalSkeuTokens.current.mutedText
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                SkeuOutlinedButton(
-                    onClick = {
-                        debugLogBusy = true
-                        scope.launch {
-                            val savedPath = withContext(Dispatchers.IO) { DebugLogExporter.export(context) }
-                            debugLogStatusIsError = savedPath == null
-                            debugLogStatus = if (savedPath != null) {
-                                context.getString(R.string.settings_debuglog_saved, savedPath)
-                            } else {
-                                debugLogFailedMsg
-                            }
-                            debugLogBusy = false
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !debugLogBusy
-                ) {
-                    Text(stringResource(R.string.settings_debuglog_button))
-                }
-                if (debugLogStatus != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        debugLogStatus ?: "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (debugLogStatusIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-        }
-
-        // Batch 154 (Fase 8 E "Analytics lokal", Fase 9 M5): statistik pemakaian 100% on-device.
-        // Snapshot SEKALI saat layar dibuka (bukan ticking live; 0 timer/loop) dari `PrefsHelper`
-        // + `AudioEnhancerService.currentSessionMs()` (sesi yang sedang berjalan). Format teks
-        // lewat fungsi non-composable di bawah (plurals via Context, bukan LocalContext di sini).
-        Spacer(modifier = Modifier.height(20.dp))
-        SectionLabel(text = stringResource(R.string.settings_stats_section_title))
         var statsTotalMs by remember {
             mutableLongStateOf(PrefsHelper.getUsageTotalMs(context) + AudioEnhancerService.currentSessionMs())
         }
         var statsStartCount by remember { mutableIntStateOf(PrefsHelper.getUsageStartCount(context)) }
         var statsTopPreset by remember { mutableStateOf(PrefsHelper.getTopPreset(context)) }
-        SkeuCard {
-            Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
-                StatsRow(stringResource(R.string.settings_stats_total_label), formatUsageDuration(context, statsTotalMs))
-                Spacer(modifier = Modifier.height(8.dp))
-                StatsRow(stringResource(R.string.settings_stats_starts_label), formatUsageTimes(context, statsStartCount))
-                Spacer(modifier = Modifier.height(8.dp))
-                StatsRow(
-                    stringResource(R.string.settings_stats_top_label),
-                    statsTopPreset?.first ?: stringResource(R.string.settings_stats_none),
-                    statsTopPreset?.let { formatUsageTimes(context, it.second) }
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    stringResource(R.string.settings_stats_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalSkeuTokens.current.mutedText
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                SkeuOutlinedButton(
-                    onClick = {
-                        PrefsHelper.resetUsageStats(context)
-                        AudioEnhancerService.restartSessionClock()
-                        statsTotalMs = 0L
-                        statsStartCount = 0
-                        statsTopPreset = null
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.settings_stats_reset))
+        when (dataPage) {
+            DATA_PAGE_BACKUP -> {
+        SectionLabel(text = stringResource(R.string.settings_backup_section_title))
+            SkeuCard {
+                Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
+                    Text(
+                        stringResource(R.string.settings_backup_section_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalSkeuTokens.current.mutedText
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    SkeuOutlinedButton(
+                        onClick = {
+                            if (PrefsHelper.getCustomPresets(context).isEmpty()) {
+                                backupStatusIsError = true
+                                backupStatus = exportEmptyMsg
+                            } else {
+                                exportLauncher.launch("boomly_presets_backup.json")
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.settings_export_preset_button))
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    SkeuOutlinedButton(
+                        onClick = { importLauncher.launch(arrayOf("application/json", "text/plain")) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.settings_import_preset_button))
+                    }
+                    if (backupStatus != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            backupStatus ?: "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (backupStatusIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+            }
+            DATA_PAGE_DEBUG -> {
+            // Batch 240: ekspor log debug (logcat milik app sendiri) — tanpa adb/PC/izin. File ditulis di Dispatchers.IO.
+        SectionLabel(text = stringResource(R.string.settings_debuglog_section_title))
+            SkeuCard {
+                Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
+                    Text(
+                        stringResource(R.string.settings_debuglog_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalSkeuTokens.current.mutedText
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    SkeuOutlinedButton(
+                        onClick = {
+                            debugLogBusy = true
+                            scope.launch {
+                                val savedPath = withContext(Dispatchers.IO) { DebugLogExporter.export(context) }
+                                debugLogStatusIsError = savedPath == null
+                                debugLogStatus = if (savedPath != null) {
+                                    context.getString(R.string.settings_debuglog_saved, savedPath)
+                                } else {
+                                    debugLogFailedMsg
+                                }
+                                debugLogBusy = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !debugLogBusy
+                    ) {
+                        Text(stringResource(R.string.settings_debuglog_button))
+                    }
+                    if (debugLogStatus != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            debugLogStatus ?: "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (debugLogStatusIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+            }
+            DATA_PAGE_STATS -> {
+            // Batch 154 (Fase 8 E "Analytics lokal", Fase 9 M5): statistik pemakaian 100% on-device.
+            // Snapshot SEKALI saat layar dibuka (bukan ticking live; 0 timer/loop) dari `PrefsHelper`
+            // + `AudioEnhancerService.currentSessionMs()` (sesi yang sedang berjalan). Format teks
+            // lewat fungsi non-composable di bawah (plurals via Context, bukan LocalContext di sini).
+        SectionLabel(text = stringResource(R.string.settings_stats_section_title))
+            SkeuCard {
+                Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
+                    StatsRow(stringResource(R.string.settings_stats_total_label), formatUsageDuration(context, statsTotalMs))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    StatsRow(stringResource(R.string.settings_stats_starts_label), formatUsageTimes(context, statsStartCount))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    StatsRow(
+                        stringResource(R.string.settings_stats_top_label),
+                        statsTopPreset?.first ?: stringResource(R.string.settings_stats_none),
+                        statsTopPreset?.let { formatUsageTimes(context, it.second) }
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        stringResource(R.string.settings_stats_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalSkeuTokens.current.mutedText
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    SkeuOutlinedButton(
+                        onClick = {
+                            PrefsHelper.resetUsageStats(context)
+                            AudioEnhancerService.restartSessionClock()
+                            statsTotalMs = 0L
+                            statsStartCount = 0
+                            statsTopPreset = null
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.settings_stats_reset))
+                    }
+                }
+            }
+            }
+            else -> {
+                // Batch 404: tab Data = 3 ubin padat (tanpa gulir); tiap ubin membuka halaman penuh berisi kartu lama, dipindah UTUH.
+                val primary = MaterialTheme.colorScheme.primary
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KontrolNavTile(
+                        stringResource(R.string.settings_backup_section_title),
+                        stringResource(R.string.settings_data_nav_backup),
+                        Icons.Filled.Backup,
+                        primary,
+                        compact = true
+                    ) { dataPage = DATA_PAGE_BACKUP }
+                    KontrolNavTile(
+                        stringResource(R.string.settings_debuglog_section_title),
+                        stringResource(R.string.settings_data_nav_debuglog),
+                        Icons.Filled.BugReport,
+                        primary,
+                        compact = true
+                    ) { dataPage = DATA_PAGE_DEBUG }
+                    KontrolNavTile(
+                        stringResource(R.string.settings_stats_section_title),
+                        "${formatUsageDuration(context, statsTotalMs)} · ${formatUsageTimes(context, statsStartCount)}",
+                        Icons.Filled.Equalizer,
+                        primary,
+                        compact = true
+                    ) { dataPage = DATA_PAGE_STATS }
                 }
             }
         }
@@ -975,6 +1020,12 @@ fun SettingsScreen(
 // Batch 359: swipe lintas tab Pengaturan (4 tab: Aplikasi/Waktu/Audio/Data). Ambang jarak geser (dp) supaya tak pindah tab tak sengaja.
 private const val SETTINGS_TAB_SWIPE_THRESHOLD_DP = 56
 private const val SETTINGS_TAB_LAST_INDEX = 3
+
+// Batch 404: halaman tab Data (rememberSaveable): 0 = 3 ubin (tab), 1 = Cadangkan Preset, 2 = Log Debug, 3 = Statistik Pemakaian.
+private const val DATA_PAGE_HUB = 0
+private const val DATA_PAGE_BACKUP = 1
+private const val DATA_PAGE_DEBUG = 2
+private const val DATA_PAGE_STATS = 3
 
 // Murni: +1 = tab berikutnya (geser KIRI), -1 = sebelumnya (geser KANAN), 0 = belum lewat ambang. Ujung tanpa wrap-around (coerceIn di pemanggil).
 private fun settingsSwipeDelta(totalDragPx: Float, thresholdPx: Float): Int = when {

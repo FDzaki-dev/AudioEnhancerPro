@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 404: tab Data di Pengaturan tanpa gulir vertikal — 3 ubin padat ke halaman Cadangkan Preset, Log Debug, dan Statistik
+
+Permintaan user ("Next: tab data" + video HP v403): tab Izin dan Bantuan sudah cocok; tab Data Pengaturan masih 3 kartu tertumpuk yang digulir.
+
+- **Tab Data** kini hub 3 ubin `KontrolNavTile(compact = true)`: Cadangkan Preset, Log Debug, Statistik Pemakaian (ringkasan statistik = total waktu aktif + jumlah dinyalakan, dari state yang sama).
+- **Halaman penuh** per ubin (`dataPage`, `rememberSaveable`): judul bagian + kartu lama dipindah UTUH (ekspor/impor preset + status, ekspor log debug + status, statistik + reset). Launcher dan state tetap di tingkat tab, jadi tahan rotasi dan tak berubah perilakunya. Kembali (sistem atau panah judul) menutup halaman dulu; pindah tab mereset halaman.
+- **Gulir tab Pengaturan** `verticalScroll(tabScroll, enabled = tabScroll.maxValue > 0)`: hidup hanya bila isi melebihi layar (jaring pengaman), tanpa efek regang saat isi muat. Isi tab Aplikasi/Waktu/Audio tidak diubah.
+- **String** baru ID + EN (2); **tes** baru `SettingsDataNavigationTest` (4).
+- NOT VERIFIED (CI/HP).
+
 ## Batch 403: tab Izin tanpa gulir vertikal — 3 ubin padat ke halaman Izin inti, opsional, dan otomatis
 
 Permintaan user ("Lanjut" + video HP v402): tab Bantuan sudah muat tetapi tepi bawahnya masih memberi efek regang tipis, dan tab Izin masih dashboard panjang yang digulir.

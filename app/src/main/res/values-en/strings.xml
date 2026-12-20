@@ -252,6 +252,8 @@
     <string name="settings_tab_time">Time</string>
     <string name="settings_tab_audio">Audio</string>
     <string name="settings_tab_data">Data</string>
+    <string name="settings_data_nav_backup">Save or restore custom presets</string>
+    <string name="settings_data_nav_debuglog">Save a log for analysis</string>
     <string name="settings_check_update_button">Check for Update Now</string>
     <string name="settings_checking_update">Checking for update…</string>
     <string name="settings_up_to_date">You\'re on the latest version</string>
