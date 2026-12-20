@@ -400,7 +400,10 @@
     <string name="perm_exact_alarm_note">Alarm presisi tidak dipakai: heartbeat dimatikan permanen demi baterai, pemulihan lewat watchdog 15 menit.</string>
 
     <string name="kontrol_nav_presets_active">Aktif: %1$s</string>
-    <string name="kontrol_nav_presets_count">%1$d preset siap pakai</string>
+    <plurals name="kontrol_nav_presets_count">
+        <item quantity="one">%1$d preset siap pakai</item>
+        <item quantity="other">%1$d preset siap pakai</item>
+    </plurals>
     <string name="kontrol_nav_controls_summary">Bass %1$s · Virtualizer %2$s</string>
     <string name="tampilan_style_title">Gaya Tampilan</string>
     <string name="tampilan_nav_style_active">Aktif: %1$s</string>

@@ -72,6 +72,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -1747,7 +1748,7 @@ fun BoosterScreen(
         val presetSubtitle = if (currentPreset != null) {
             stringResource(R.string.kontrol_nav_presets_active, currentPreset)
         } else {
-            stringResource(R.string.kontrol_nav_presets_count, presetCount)
+            pluralStringResource(R.plurals.kontrol_nav_presets_count, presetCount, presetCount)
         }
         val controlsSubtitle = stringResource(
             R.string.kontrol_nav_controls_summary,

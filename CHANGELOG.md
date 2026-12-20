@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 412: hilangkan 2 warning lint terakhir (`PluralsCandidate`) — laporan CI jadi ✅ semua
+
+Laporan run 207 (B411): label ✅/❌ tampil; semua ✅ (ArchUnit 12/0, SpotBugs 0, detekt 0, detekt typed 0, tes 453/453, kompilator 0) KECUALI `lintDebug: ❌ 2 isu (0 error, 2 warning)` = string "%d preset(s)".
+
+- `kontrol_nav_presets_count` (ID+EN) dijadikan `<plurals>` (EN: "1 preset ready" / "N presets ready"; ID: "N preset siap pakai" untuk one/other) dan pemakainya di `BoosterScreen.kt` (subjudul ubin Preset Cepat) diganti `pluralStringResource(R.plurals.kontrol_nav_presets_count, n, n)`. Teks yang tampil sama kecuali EN "1 preset ready" (dulu "1 presets ready").
+- Alasan: target proyek lint 0 isu; tanpa perubahan perilaku lain. Tes `KontrolNavigationTest` tak berubah (mencari `name="kontrol_nav_presets_count"`, tetap ada).
+- NOT VERIFIED (CI).
+
 ## Batch 411: laporan CI diberi label ✅/❌ (bukan hanya LULUS/GAGAL)
 
 Permintaan user (bersama laporan run 206): "Sekaligus beri label ✅/❌ dibanding hanya LULUS/GAGAL doang!!".

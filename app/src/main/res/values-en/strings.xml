@@ -399,7 +399,10 @@
     <string name="perm_exact_alarm_note">Exact alarms are not used: the heartbeat is permanently off to save battery; recovery runs through the 15-minute watchdog.</string>
 
     <string name="kontrol_nav_presets_active">Active: %1$s</string>
-    <string name="kontrol_nav_presets_count">%1$d presets ready</string>
+    <plurals name="kontrol_nav_presets_count">
+        <item quantity="one">%1$d preset ready</item>
+        <item quantity="other">%1$d presets ready</item>
+    </plurals>
     <string name="kontrol_nav_controls_summary">Bass %1$s · Virtualizer %2$s</string>
     <string name="tampilan_style_title">Display Style</string>
     <string name="tampilan_nav_style_active">Active: %1$s</string>
