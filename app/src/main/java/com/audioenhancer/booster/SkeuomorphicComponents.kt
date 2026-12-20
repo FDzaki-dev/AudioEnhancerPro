@@ -1053,7 +1053,8 @@ private class SkeuKnobMotifLayer(
     val color: Color,
     val style: DrawStyle,
     val dx: Float = 0f,
-    val dy: Float = 0f
+    val dy: Float = 0f,
+    val brush: Brush? = null
 )
 
 /** Batch 405 (permintaan user: knob tiap tema "generik & hampa"): motif ukiran DI DALAM knob per tema (`DepthStyle.knobDecor`).
@@ -1066,7 +1067,10 @@ private fun Modifier.depthKnobMotif(depth: DepthStyle, shape: Shape, compact: Bo
         val layers = buildKnobMotif(decor, depth, shape, compact, size.width, size.height, this, layoutDirection)
         onDrawBehind {
             for (layer in layers) {
-                if (layer.dx == 0f && layer.dy == 0f) {
+                val brush = layer.brush
+                if (brush != null) {
+                    drawPath(layer.path, brush, style = layer.style)
+                } else if (layer.dx == 0f && layer.dy == 0f) {
                     drawPath(layer.path, layer.color, style = layer.style)
                 } else {
                     translate(layer.dx, layer.dy) { drawPath(layer.path, layer.color, style = layer.style) }
@@ -1102,18 +1106,38 @@ private fun buildKnobMotif(
     if (s < 12f * d) return emptyArray()
     val cx = w / 2f
     val cy = h / 2f
-    val shade = depth.rimShade.copy(alpha = 0.55f)
-    val light = depth.rimLight.copy(alpha = 0.20f)
+    // Batch 406 (user: siluet kurang tajam / menyatu dgn latar gelap): ukiran lebih pekat (0,55 -> 0,85 / 0,20 -> 0,36).
+    val shade = depth.rimShade.copy(alpha = 0.85f)
+    val light = depth.rimLight.copy(alpha = 0.36f)
     val tint = decor.tint.copy(alpha = decor.tintAlpha)
     val tint2 = decor.tint2.copy(alpha = decor.tintAlpha)
     val lit = 0.8f * d
-    val hair = Stroke(width = 1f * d)
-    val out = ArrayList<SkeuKnobMotifLayer>(4)
+    val hair = Stroke(width = 1.25f * d)
+    val out = ArrayList<SkeuKnobMotifLayer>(6)
     fun groove(path: Path, style: DrawStyle) {
         out.add(SkeuKnobMotifLayer(path, light, style, lit, lit))
         out.add(SkeuKnobMotifLayer(path, shade, style))
     }
     fun dot(x: Float, y: Float, r: Float): Path = Path().apply { addOval(Rect(Offset(x, y), r)) }
+    // Batch 406: SILUET knob (dua lapis sebelum motif): (1) lapisan wajah = kilau vertikal tipis supaya wajah knob lebih terang dari latar gelap;
+    // (2) garis tepi (keyline) 1,4 dp mengikuti bentuk knob, terang di sisi cahaya kiri-atas (rimLight) lalu memudar ke aksen tema di kanan-bawah.
+    val face = shape.createOutline(Size(w, h), direction, den).toDepthPath()
+    val wash = Brush.verticalGradient(
+        0f to depth.rimLight.copy(alpha = if (compact) 0.20f else 0.17f),
+        1f to depth.rimLight.copy(alpha = 0.03f),
+        startY = 0f,
+        endY = h
+    )
+    out.add(SkeuKnobMotifLayer(face, tint, Fill, brush = wash))
+    val edgeInset = (if (compact) 0.6f else 0.7f) * d
+    val edge = Brush.linearGradient(
+        0f to depth.rimLight.copy(alpha = 0.98f),
+        0.55f to depth.rimLight.copy(alpha = 0.55f),
+        1f to decor.tint.copy(alpha = 0.90f),
+        start = Offset(0f, 0f),
+        end = Offset(w, h)
+    )
+    out.add(SkeuKnobMotifLayer(knobInsetPath(shape, w, h, edgeInset, direction, den), tint, Stroke(width = (if (compact) 1.2f else 1.5f) * d), brush = edge))
     when (decor.motif) {
         DepthKnobMotif.BEAD -> if (compact) {
             val r = s / 2f - 3.5f * d
@@ -1225,8 +1249,8 @@ private fun buildKnobMotif(
         } else {
             groove(knobInsetPath(shape, w, h, 4.5f * d, direction, den), hair)
             val studs = Path().apply {
-                addOval(Rect(Offset(12f * d, 11f * d), 1.6f * d))
-                addOval(Rect(Offset(w - 12f * d, 11f * d), 1.6f * d))
+                addOval(Rect(Offset(14f * d, 12.5f * d), 1.6f * d))
+                addOval(Rect(Offset(w - 14f * d, 12.5f * d), 1.6f * d))
                 moveTo(cx, h - 14f * d)
                 lineTo(cx + 3f * d, h - 11f * d)
                 lineTo(cx, h - 8f * d)

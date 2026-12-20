@@ -1,5 +1,16 @@
 # Changelog
 
+## Batch 406: siluet knob dipertajam — garis tepi terang, wajah lebih terang dari latar, ukiran lebih pekat, bentuk lebih ekstrem
+
+Laporan user (setelah B405): "Siluet nya kurang tajam/menyatu dengan background gelap. Tuning lagi sampai mentok!!".
+
+- **Garis tepi (keyline)** di semua knob berkedalaman: kontur bentuk knob digaris 1,5 dp (thumb 1,2 dp), terang `rimLight` 98 % di sisi cahaya kiri-atas, memudar ke aksen tema di kanan-bawah (kuas gradien dibuat sekali di cache gambar). Berlaku juga bagi knob tanpa motif gambar (tombol daya Cosmic Orange).
+- **Lapisan wajah**: kilau vertikal `rimLight` (alpha 17-20 % di atas, 3 % di bawah) mengisi bentuk knob supaya wajahnya lebih terang daripada latar gelap.
+- **Ukiran lebih pekat**: alur gelap `rimShade` 55 -> 85 %, bibir terang `rimLight` 20 -> 36 %, garis dasar 1 -> 1,25 dp; alpha aksen tiap tema dinaikkan ke 85-98 % (Glass 90, Aurora 98, Neumo 98, Studio 90, Serene 98, Old Money 85, Cosmic Orange 90, Borealis 98).
+- **Bentuk lebih ekstrem** (`Theme.kt`): Aurora Glass alas 6 -> 2 %; Studio D sisi rata 8 -> 3 %; Old Money lencana potong 14/36 -> 20/44 %; Cosmic Orange ekor komet 8 -> 3 %; Borealis potong 26 -> 34 %. Paku bahu Old Money digeser (14, 12,5 dp) agar tak menyentuh bingkai.
+- Lapis gambar per knob sekarang <= 6 `drawPath` (2 siluet + motif), semua statis dari array tetap; tanpa animasi/layer/blur. Berkas tes tidak diubah (penjaga B405 tetap berlaku).
+- NOT VERIFIED (kompilasi/CI/HP). Sintaks `kotlinc` 1.9.25 dibandingkan baseline v404: tak ada galat sintaks baru.
+
 ## Batch 405: knob tiap tema dirombak — siluet unik + motif ukiran di dalam (tak lagi bentuk polos yang hampa)
 
 Permintaan user: "redesign bentuk knob dari masing-masing tema agar tidak generik & hampa!!". Dulu knob hanya bentuk dasar + titik/ikon di tengah, dan beberapa tema mirip (Cosmic Orange dan Serene sama-sama potong-sudut; Old Money dan Aurora Borealis nyaris persegi).

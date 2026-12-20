@@ -680,14 +680,14 @@ val GlassIconBoxRadius = 20.dp
 val AuroraArchCorners = DepthCorners(36.dp, 36.dp, 6.dp, 6.dp)
 val AuroraArchMirrorCorners = DepthCorners(6.dp, 6.dp, 36.dp, 36.dp)
 // Batch 405: knob Aurora Glass = jendela lengkung (setengah lingkaran di atas, alas nyaris tegas) — dulu 32/8 dp menyusut jadi hampir bulat di thumb 22 dp.
-val AuroraKnobShape: Shape = AbsoluteRoundedCornerShape(topLeftPercent = 50, topRightPercent = 50, bottomRightPercent = 6, bottomLeftPercent = 6)
+val AuroraKnobShape: Shape = AbsoluteRoundedCornerShape(topLeftPercent = 50, topRightPercent = 50, bottomRightPercent = 2, bottomLeftPercent = 2)
 val StudioBulletCorners = DepthCorners(3.dp, 32.dp, 32.dp, 3.dp)
 val StudioBulletMirrorCorners = DepthCorners(32.dp, 3.dp, 3.dp, 32.dp)
 // Batch 405: knob Studio Equalizer = tutup fader bentuk "D" (sisi kiri rata seperti muka modul rak, kanan setengah bulat), sama dgn bahasa kartu bullet.
-val StudioKnobShape: Shape = AbsoluteRoundedCornerShape(topLeftPercent = 8, topRightPercent = 50, bottomRightPercent = 50, bottomLeftPercent = 8)
+val StudioKnobShape: Shape = AbsoluteRoundedCornerShape(topLeftPercent = 3, topRightPercent = 50, bottomRightPercent = 50, bottomLeftPercent = 3)
 val SereneKnobShape: Shape = CutCornerShape(percent = 30)
 // Batch 405: knob Old Money = perisai/lencana (bahu atas terpotong tipis, bawah meruncing) — dulu persegi chamfer 12% yang nyaris tak berciri.
-val OldMoneyKnobShape: Shape = CutCornerShape(topStartPercent = 14, topEndPercent = 14, bottomEndPercent = 36, bottomStartPercent = 36)
+val OldMoneyKnobShape: Shape = CutCornerShape(topStartPercent = 20, topEndPercent = 20, bottomEndPercent = 44, bottomStartPercent = 44)
 // Batch 225/226: chip preset (tinggi 32dp) & trek slider (tinggi 14dp, naik dari 10dp di B226) ikut bahasa bentuk tiap tema; B226 mempertajam kontras
 // pojok besar-kecil (pojok kecil 1-2dp, trek 7dp) agar siluet terbaca. Midnight Glass = pil/trek bulat (null).
 val AuroraChipShape: Shape = AbsoluteRoundedCornerShape(16.dp, 16.dp, 2.dp, 2.dp)
@@ -718,7 +718,7 @@ val OldMoneyWellFloor = Color(0xFF14100D)
 val OldMoneyKnobShade = Color(0xFF4A423A) // sisi gelap kubah knob: taupe hangat NETRAL (bukan emas, B178)
 
 /** Batch 405: knob Old Money = lencana — bingkai ukir dalam, dua paku gading di bahu, belah ketupat di ujung bawah. */
-val OldMoneyKnobDecor = DepthKnobDecor(DepthKnobMotif.PLAQUE, tint = OldMoneyTextPrimary, tintAlpha = 0.55f)
+val OldMoneyKnobDecor = DepthKnobDecor(DepthKnobMotif.PLAQUE, tint = OldMoneyTextPrimary, tintAlpha = 0.85f)
 
 /** Batch 180: profil kedalaman fisik Old Money — lihat [DepthStyle]. Cahaya dari kiri-atas
  *  (vektor ke arah sumber, ternormalisasi). Sorot = gading `F2EADB` (satu hue dgn teks utama),
@@ -859,7 +859,7 @@ data class DepthKnobDecor(
 // ukir bingkai (ciri khas Old Money, tidak dibawa ke tema lain).
 
 /** Batch 405: knob Midnight Glass = manik kaca — cincin cekung di dalam lingkaran + kilau sabit di sisi cahaya. */
-val GlassKnobDecor = DepthKnobDecor(DepthKnobMotif.BEAD, tint = Color(0xFFD7E2FF), tintAlpha = 0.62f)
+val GlassKnobDecor = DepthKnobDecor(DepthKnobMotif.BEAD, tint = Color(0xFFD7E2FF), tintAlpha = 0.90f)
 
 /** Midnight Glass: pelat navy tegas di atas latar biru-hitam, sudut membulat 32dp (B219). */
 val GlassDepth = DepthStyle(
@@ -885,7 +885,7 @@ val GlassDepth = DepthStyle(
 )
 
 /** Batch 405: knob Aurora Glass = jendela lengkung — lengkung dalam + batu kunci beraksen. */
-val AuroraKnobDecor = DepthKnobDecor(DepthKnobMotif.ARCH, tint = RadicalAccent, tintAlpha = 0.85f)
+val AuroraKnobDecor = DepthKnobDecor(DepthKnobMotif.ARCH, tint = RadicalAccent, tintAlpha = 0.98f)
 
 /** Aurora Glass: sama dgn Midnight tapi lebih vivid & sorot sedikit lebih kuat. */
 val AuroraDepth = DepthStyle(
@@ -923,7 +923,7 @@ val NeumoLeafMirrorCorners = DepthCorners(4.dp, 28.dp, 4.dp, 28.dp)
 val NeumoKnobCorners = DepthCorners(32.dp, 6.dp, 32.dp, 6.dp)
 
 /** Batch 405: knob Neumorphism = daun — tulang daun diagonal (ujung kiri-bawah ke kanan-atas) dengan urat cabang. */
-val NeumoKnobDecor = DepthKnobDecor(DepthKnobMotif.VEIN, tint = NeumoMistyPine, tintAlpha = 0.80f)
+val NeumoKnobDecor = DepthKnobDecor(DepthKnobMotif.VEIN, tint = NeumoMistyPine, tintAlpha = 0.98f)
 
 /** Neumorphism (Blade Runner): slate gelap, bentuk "leaf" asimetris (B217), tombol/tab pil, bevel tipis. */
 val NeumoDepth = DepthStyle(
@@ -954,7 +954,7 @@ val NeumoDepth = DepthStyle(
 )
 
 /** Batch 405: knob Studio Equalizer = tutup fader — alur genggam tegak + garis tepi muka modul beraksen hijau neon. */
-val StudioKnobDecor = DepthKnobDecor(DepthKnobMotif.GRIP, tint = StudioEqAccent, tintAlpha = 0.55f)
+val StudioKnobDecor = DepthKnobDecor(DepthKnobMotif.GRIP, tint = StudioEqAccent, tintAlpha = 0.90f)
 
 /** Studio Equalizer: abu-abu studio, sudut membulat 20dp, sorot netral. */
 val StudioEqDepth = DepthStyle(
@@ -985,7 +985,7 @@ val StudioEqDepth = DepthStyle(
 )
 
 /** Batch 405: knob Serene M3 = bezel oktagon — oktagon dalam + empat paku mata angin sage. */
-val SereneKnobDecor = DepthKnobDecor(DepthKnobMotif.BEZEL, tint = SereneAccent, tintAlpha = 0.75f)
+val SereneKnobDecor = DepthKnobDecor(DepthKnobMotif.BEZEL, tint = SereneAccent, tintAlpha = 0.98f)
 
 /** Serene M3: hijau-abu sage, sudut cut-corner (chamfer) seperti bentuk aslinya, efek paling halus. */
 val SereneDepth = DepthStyle(
@@ -1050,7 +1050,7 @@ val SpaceScreenBackgroundBrush: Brush = Brush.verticalGradient(
 val SpaceOrbitCorners = DepthCorners(44.dp, 6.dp, 6.dp, 6.dp)
 val SpaceOrbitMirrorCorners = DepthCorners(6.dp, 6.dp, 44.dp, 6.dp)
 // Batch 405: knob Cosmic Orange = tetesan/komet (tiga sisi bulat, satu ekor lancip ke kanan-bawah, menjauhi sumber cahaya kiri-atas) — dulu potong 42% yang mirip Serene.
-val SpaceKnobShape: Shape = AbsoluteRoundedCornerShape(topLeftPercent = 50, topRightPercent = 50, bottomRightPercent = 8, bottomLeftPercent = 50)
+val SpaceKnobShape: Shape = AbsoluteRoundedCornerShape(topLeftPercent = 50, topRightPercent = 50, bottomRightPercent = 3, bottomLeftPercent = 50)
 val SpaceChipShape: Shape = AbsoluteRoundedCornerShape(16.dp, 2.dp, 2.dp, 2.dp)
 val SpaceTrackShape: Shape = AbsoluteRoundedCornerShape(7.dp, 1.dp, 1.dp, 1.dp)
 
@@ -1066,7 +1066,7 @@ val SpaceCardOrnament = DepthOrnament(
 )
 
 /** Batch 405: knob Cosmic Orange = komet — thumb: cincin orbit tipis + satelit emas (tombol daya sudah punya orbit ornamen B349). */
-val SpaceKnobDecor = DepthKnobDecor(DepthKnobMotif.ORBIT, tint = SpaceAccent, tintAlpha = 0.55f, tint2 = SpaceGold)
+val SpaceKnobDecor = DepthKnobDecor(DepthKnobMotif.ORBIT, tint = SpaceAccent, tintAlpha = 0.90f, tint2 = SpaceGold)
 
 /** Batch 324: profil kedalaman fisik Space — mesin SAMA dgn tema lain (lihat [DepthStyle]). Batch 347: sorot = krem hangat (cahaya bara),
  *  bayangan = hitam kecokelatan, lantai sumur nyaris void supaya cekungan terbaca dari luminansi. Sudut ROUND dgn pojok "orbit" per-pojok. */
@@ -1137,7 +1137,7 @@ val BorealScreenBackgroundBrush: Brush = Brush.verticalGradient(
 // Bahasa bentuk "instrumen kutub": kartu 12 dp seragam (spesifikasi `.aurora-ornate-card` radius 12), knob = modul persegi membulat, chip/trek rapat.
 val BorealCardCorners = DepthCorners(12.dp, 12.dp, 12.dp, 12.dp)
 // Batch 405: knob Aurora Borealis = pelat instrumen (pojok kiri-atas dan kanan-bawah terpotong, dua siku lain tegas untuk siku HUD) — dulu persegi membulat 6 dp.
-val BorealKnobShape: Shape = CutCornerShape(topStartPercent = 26, topEndPercent = 0, bottomEndPercent = 26, bottomStartPercent = 0)
+val BorealKnobShape: Shape = CutCornerShape(topStartPercent = 34, topEndPercent = 0, bottomEndPercent = 34, bottomStartPercent = 0)
 val BorealChipShape: Shape = RoundedCornerShape(8.dp)
 val BorealTrackShape: Shape = RoundedCornerShape(3.dp)
 
@@ -1156,7 +1156,7 @@ val BorealCardOrnament = DepthOrnament(
 )
 
 /** Batch 405: knob Aurora Borealis = pelat instrumen — siku HUD sian di dua pojok tegas + empat tanda silang zamrud. */
-val BorealKnobDecor = DepthKnobDecor(DepthKnobMotif.RETICLE, tint = BorealSecondary, tintAlpha = 0.85f, tint2 = BorealAccent)
+val BorealKnobDecor = DepthKnobDecor(DepthKnobMotif.RETICLE, tint = BorealSecondary, tintAlpha = 0.98f, tint2 = BorealAccent)
 
 /** Batch 390: profil kedalaman Aurora Borealis — mesin SAMA dgn tema lain (lihat [DepthStyle]). Sorot = putih kebiruan (`text-primary` alpha rendah),
  *  bayangan = biru-hitam spesifikasi (rgba 4,7,15), lantai sumur = `bg-well`. Tanpa ornamen/alur ukir di Fase 1. */
