@@ -1170,6 +1170,9 @@ fun BoosterScreen(
     // Batch 401: tab Bantuan = 3 ubin (Izin baterai & autostart, Izin DUMP, Penjelasan fitur); kartu lama dipindah ke halaman penuh. Kembali -> ubin navigasi.
     var bantuanPage by rememberSaveable { mutableIntStateOf(BANTUAN_PAGE_HUB) }
     BackHandler(enabled = bantuanPage != BANTUAN_PAGE_HUB) { bantuanPage = BANTUAN_PAGE_HUB }
+    // Batch 402: tab Izin = 3 ubin (Izin inti / opsional / otomatis); isi lama dipindah ke halaman penuh per kelompok. Kembali -> ubin navigasi.
+    var izinPage by rememberSaveable { mutableIntStateOf(IZIN_PAGE_HUB) }
+    BackHandler(enabled = izinPage != IZIN_PAGE_HUB) { izinPage = IZIN_PAGE_HUB }
     // Batch 399: gulir layar utama MATI selama isi muat di layar (tab Kontrol = 2 ubin): tanpa gulir, tanpa efek regang ujung; aktif lagi bila isi lebih tinggi
     // dari layar (fontScale besar / layar pendek / tab lain). `maxValue` hanya berubah saat tata letak berubah, bukan tiap piksel gulir.
     val mainScrollState = rememberScrollState()
@@ -1177,7 +1180,7 @@ fun BoosterScreen(
     val onSwipeTab: (Int) -> Unit = { delta ->
         val target = (selectedTabIndex + delta).coerceIn(0, HORIZONTAL_TAB_LAST_INDEX)
         // Batch 400: halaman penuh (Kontrol/Gaya Tampilan) menggantikan layar utama: gestur geser tab tak boleh memindahkan tab di baliknya.
-        if (target != selectedTabIndex && kontrolPage == KONTROL_PAGE_HUB && tampilanPage == TAMPILAN_PAGE_HUB && bantuanPage == BANTUAN_PAGE_HUB) {
+        if (target != selectedTabIndex && kontrolPage == KONTROL_PAGE_HUB && tampilanPage == TAMPILAN_PAGE_HUB && bantuanPage == BANTUAN_PAGE_HUB && izinPage == IZIN_PAGE_HUB) {
             selectedTabIndex = target
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
@@ -1901,8 +1904,8 @@ fun BoosterScreen(
                 else -> R.string.bantuan_battery_limited
             }
         )
-        // Batch 402: ubin varian padat + jarak 8 dp: 3 ubin muat di sisa layar (di bawah header/visualizer/tab) tanpa terpotong dan tanpa gulir.
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Batch 402: ubin varian padat + jarak 6 dp: 3 ubin muat di sisa layar (di bawah header/visualizer/tab) tanpa terpotong dan tanpa gulir.
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             KontrolNavTile(
                 stringResource(R.string.bantuan_battery_title),
                 batterySummary,
@@ -2034,10 +2037,45 @@ fun BoosterScreen(
             onOpenNotificationSettings = onOpenNotificationSettings,
             onRequestBatteryExemption = onRequestBatteryExemption,
             onOpenAppInfo = onOpenAppInfo,
-            onRecordAudioResult = onRecordAudioPermissionResult
+            onRecordAudioResult = onRecordAudioPermissionResult,
+            page = IZIN_PAGE_HUB,
+            onOpenPage = { izinPage = it }
         )
         }
         }
+    }
+
+    // Batch 402: halaman penuh tab Izin (kembali + judul kelompok + isi kelompok, dipindah UTUH dari tab lama).
+    @Composable
+    fun IzinDestination() {
+        val page = izinPage
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SkeuIconButton(onClick = { izinPage = IZIN_PAGE_HUB }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+            }
+            Text(
+                stringResource(
+                    when (page) {
+                        IZIN_PAGE_CORE -> R.string.perm_dash_group_core
+                        IZIN_PAGE_OPTIONAL -> R.string.perm_dash_group_optional
+                        else -> R.string.perm_dash_group_auto
+                    }
+                ),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+        PermissionDashboardTab(
+            notificationGranted = notificationPermissionGranted,
+            batteryUnrestricted = batteryUnrestricted,
+            backgroundRestricted = backgroundRestricted,
+            onOpenNotificationSettings = onOpenNotificationSettings,
+            onRequestBatteryExemption = onRequestBatteryExemption,
+            onOpenAppInfo = onOpenAppInfo,
+            onRecordAudioResult = onRecordAudioPermissionResult,
+            page = page,
+            onOpenPage = { izinPage = it }
+        )
     }
 
     // Di layar lebar (tablet/foldable), konten dibatasi max 600dp dan ditengahkan supaya
@@ -2121,6 +2159,8 @@ fun BoosterScreen(
         TampilanDestination()
         } else if (bantuanPage != BANTUAN_PAGE_HUB) {
         BantuanDestination()
+        } else if (izinPage != IZIN_PAGE_HUB) {
+        IzinDestination()
         } else {
         // Batch 220: Column judul diberi weight(1f) + jarak 8dp ke ikon. Sebelumnya Column tanpa weight diukur
         // lebih dulu dgn lebar penuh, jadi subjudul panjang (ID: "Efek berlaku ke seluruh audio sistem", apalagi
@@ -2488,7 +2528,7 @@ fun BoosterScreen(
 /** Batch 399 (dipakai ulang tab Tampilan B400, +[trailing]/[stateText] untuk ubin sakelar): ubin navigasi tab Kontrol — pintu ke halaman penuh (Preset Cepat / Kontrol). Lencana ikon bergradasi statis (dibuat sekali per aksen),
  *  judul + ringkasan keadaan langsung, panah di kanan; umpan balik sentuh = [SkeuTile] (cekung langsung). Tanpa animasi, tanpa elipsis. */
 @Composable
-private fun KontrolNavTile(
+internal fun KontrolNavTile(
     title: String,
     subtitle: String,
     icon: ImageVector,
@@ -2499,11 +2539,11 @@ private fun KontrolNavTile(
     onClick: () -> Unit
 ) {
     val badge = remember(accent) { Brush.linearGradient(listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.10f))) }
-    // Batch 402: varian padat (tab Bantuan, 3 ubin harus muat tanpa gulir & tanpa terpotong): padding, lencana, ikon, jarak, dan judul lebih kecil.
+    // Batch 402: varian padat (tab Bantuan + tab Izin, 3 ubin harus muat tanpa gulir & tanpa terpotong; padding vertikal 10 -> 8 dp setelah video HP v402): padding, lencana, ikon, jarak, dan judul lebih kecil.
     val baseTitle = MaterialTheme.typography.titleMedium
     val titleStyle = remember(compact, baseTitle) { if (compact) baseTitle.copy(fontSize = 14.sp, lineHeight = 20.sp) else baseTitle }
     val tilePadH = if (compact) 12.dp else 16.dp
-    val tilePadV = if (compact) 10.dp else 16.dp
+    val tilePadV = if (compact) 8.dp else 16.dp
     val badgeSize = if (compact) 40.dp else 52.dp
     val badgeIconSize = if (compact) 22.dp else 28.dp
     val rowGap = if (compact) 10.dp else 14.dp

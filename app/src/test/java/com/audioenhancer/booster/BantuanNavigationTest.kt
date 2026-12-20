@@ -79,7 +79,7 @@ class BantuanNavigationTest {
         val src = code(boosterSource)
         assertTrue(src.contains("var bantuanPage by rememberSaveable { mutableIntStateOf(BANTUAN_PAGE_HUB) }"))
         assertTrue(src.contains("BackHandler(enabled = bantuanPage != BANTUAN_PAGE_HUB) { bantuanPage = BANTUAN_PAGE_HUB }"))
-        assertTrue(src.contains("} else if (bantuanPage != BANTUAN_PAGE_HUB) {\n        BantuanDestination()\n        } else {"))
+        assertTrue(src.contains("} else if (bantuanPage != BANTUAN_PAGE_HUB) {\n        BantuanDestination()\n        } else if (izinPage != IZIN_PAGE_HUB) {\n        IzinDestination()\n        } else {"))
         assertTrue(src.contains("tampilanPage == TAMPILAN_PAGE_HUB && bantuanPage == BANTUAN_PAGE_HUB"))
     }
 
@@ -88,10 +88,10 @@ class BantuanNavigationTest {
         val src = code(boosterSource)
         val hub = bodyOf(src, "fun BantuanHub() {")
         assertEquals("ketiga ubin memakai varian padat", 3, Regex("compact = true").findAll(hub).count())
-        assertTrue("jarak antar ubin dipadatkan", hub.contains("Arrangement.spacedBy(8.dp)"))
+        assertTrue("jarak antar ubin dipadatkan", hub.contains("Arrangement.spacedBy(6.dp)"))
         val tile = bodyOf(src, "private fun KontrolNavTile(")
         assertTrue(tile.contains("compact: Boolean = false"))
-        assertTrue("varian padat memperkecil padding vertikal", tile.contains("if (compact) 10.dp else 16.dp"))
+        assertTrue("varian padat memperkecil padding vertikal", tile.contains("if (compact) 8.dp else 16.dp"))
         assertTrue("varian padat memperkecil lencana", tile.contains("if (compact) 40.dp else 52.dp"))
     }
 

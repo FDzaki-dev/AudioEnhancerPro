@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 403: tab Izin tanpa gulir vertikal — 3 ubin padat ke halaman Izin inti, opsional, dan otomatis
+
+Permintaan user ("Lanjut" + video HP v402): tab Bantuan sudah muat tetapi tepi bawahnya masih memberi efek regang tipis, dan tab Izin masih dashboard panjang yang digulir.
+
+- **Tab Izin** kini hub 3 ubin `KontrolNavTile(compact = true)`: Izin inti, Izin opsional, Izin otomatis (ringkasan "N dari M izin siap" per kelompok dari daftar izin yang sama; ubin inti berwarna galat bila izin inti kurang; pesan keseluruhan tampil hanya bila belum semua siap).
+- **Halaman penuh** `IzinDestination`: tombol kembali + judul kelompok + kartu kelompok dipindah UTUH (baterai/notifikasi, DUMP/rekam audio/pasang aplikasi, izin otomatis + tombol info aplikasi). `izinPage` lewat `rememberSaveable` + `BackHandler`; geser tab diabaikan selagi halaman terbuka. Pendengar Shizuku tetap berpasangan start/stop.
+- **Margin Bantuan**: padding vertikal ubin padat 10 -> 8 dp dan jarak `BantuanHub` 8 -> 6 dp (3 ubin kini punya sisa ruang, bukan pas-pasan). `KontrolNavTile` menjadi `internal`; tampilan tab Kontrol/Tampilan tidak berubah.
+- **Tes** baru `IzinNavigationTest` (4); 3 asersi `BantuanNavigationTest` disesuaikan. Tanpa string baru.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 402: ubin tab Bantuan dipadatkan — 3 ubin muat tanpa terpotong dan tanpa gulir vertikal
 
 Laporan user (screenshot tema Aurora Borealis, tab Bantuan B401): ubin kebesaran, ubin ke-3 (Penjelasan lengkap) terpotong di tepi bawah, dan layar masih bisa digulir vertikal.
