@@ -89,7 +89,7 @@ class BantuanNavigationTest {
         val hub = bodyOf(src, "fun BantuanHub() {")
         assertEquals("ketiga ubin memakai varian padat", 3, Regex("compact = true").findAll(hub).count())
         assertTrue("jarak antar ubin dipadatkan", hub.contains("Arrangement.spacedBy(6.dp)"))
-        val tile = bodyOf(src, "private fun KontrolNavTile(")
+        val tile = bodyOf(src, "internal fun KontrolNavTile(")
         assertTrue(tile.contains("compact: Boolean = false"))
         assertTrue("varian padat memperkecil padding vertikal", tile.contains("if (compact) 8.dp else 16.dp"))
         assertTrue("varian padat memperkecil lencana", tile.contains("if (compact) 40.dp else 52.dp"))

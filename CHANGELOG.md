@@ -1,5 +1,16 @@
 # Changelog
 
+## Batch 409: perbaikan temuan CI run 201 (B405) — 3 tes merah, 1 import, 2 string tak terpakai
+
+Hasil laporan CI run 201: ArchUnit 12/0, SpotBugs 0, detekt 0, tes unit 441/444, detekt typed 1, lint 4 warning. Batch ini hanya membersihkan temuan (tanpa fitur baru, tanpa perubahan perilaku).
+
+- **3 tes merah** (`BantuanNavigationTest`, `KontrolNavigationTest`, `TampilanNavigationTest`): mencari `private fun KontrolNavTile(` padahal sejak B403 fungsi itu `internal` (dipakai lintas berkas); penanda diganti `internal fun KontrolNavTile(`.
+- **detekt typed**: hapus import `automirrored.filled.ArrowForward` tak terpakai di `BoosterScreen.kt`.
+- **lint UnusedResources**: hapus string `perm_dash_title` dan `perm_dash_overall_ready` (ID+EN), sisa hub Izin lama sebelum B402.
+- Tidak diubah: 2 warning `PluralsCandidate` lama (satu di `strings.xml:381`, string berisi "%d preset"; mengubahnya = ganti pemakai ke `pluralStringResource`, di luar lingkup batch bersih-bersih).
+- Alasan 5 berkas: batch khusus perbaikan CI (presedan B383/B392) = 3 tes + `BoosterScreen.kt` + string ID/EN.
+- NOT VERIFIED (CI). Perubahan hanya penghapusan/penggantian teks, tanpa logika.
+
 ## Batch 408: tab Izin — hub ke menu "Uji mesin (R8)" (instrumentasi mekanisme mesin saat R8 shrinking aktif)
 
 Permintaan user: "Tambahkan di tab izin. Hub yang mengarah ke menu khusus instrumentasi engine app, untuk menguji apakah ada kecacatan mekanisme saat R8 shrinking diaktifkan".

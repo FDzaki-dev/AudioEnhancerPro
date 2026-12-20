@@ -86,7 +86,7 @@ class TampilanNavigationTest {
     @Test
     fun `nav tile supports a switch without animation and strings exist in both languages`() {
         val src = code(boosterSource)
-        val tile = bodyOf(src, "private fun KontrolNavTile(")
+        val tile = bodyOf(src, "internal fun KontrolNavTile(")
         assertTrue(tile.contains("trailing: (@Composable () -> Unit)? = null"))
         assertTrue(tile.contains("stateDescription = stateText"))
         listOf("InfiniteTransition", "animate", "TextOverflow.Ellipsis", "BlurMaskFilter", "RenderEffect").forEach {

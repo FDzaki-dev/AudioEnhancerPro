@@ -88,7 +88,7 @@ class KontrolNavigationTest {
     @Test
     fun `nav tile is static and strings exist in both languages`() {
         val src = code(boosterSource)
-        val tile = bodyOf(src, "private fun KontrolNavTile(")
+        val tile = bodyOf(src, "internal fun KontrolNavTile(")
         assertTrue(tile.contains("SkeuTile("))
         listOf("InfiniteTransition", "animate", "TextOverflow.Ellipsis", "BlurMaskFilter", "RenderEffect").forEach {
             assertFalse("ubin navigasi tak boleh memuat $it", tile.contains(it))

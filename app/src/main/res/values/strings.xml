@@ -348,12 +348,10 @@
 
     <!-- Batch 354 (request user): tab dashboard pemantau perizinan (PermissionDashboard.kt) -->
     <string name="tab_permissions_label">Izin</string>
-    <string name="perm_dash_title">Pemantau Perizinan Boomly</string>
     <plurals name="perm_dash_summary_count">
         <item quantity="one">%1$d dari %2$d izin siap</item>
         <item quantity="other">%1$d dari %2$d izin siap</item>
     </plurals>
-    <string name="perm_dash_overall_ready">Semua izin Boomly siap. Enhancer bisa aktif terus tanpa hambatan.</string>
     <string name="perm_dash_overall_optional">Fungsi inti siap. Beberapa izin opsional belum aktif (fitur tambahan saja).</string>
     <string name="perm_dash_overall_core">Ada izin inti yang belum siap: Enhancer bisa terhenti atau notifikasinya tak tampil.</string>
     <string name="perm_dash_group_core">Izin inti</string>
