@@ -48,9 +48,9 @@ detekt_report() {
     n=$(grep -c '<error ' "$xml" 2>/dev/null)
     n=${n:-0}
     if [ "$n" = "0" ]; then
-      echo "$label: LULUS (0 temuan)"
+      echo "$label: ✅ LULUS (0 temuan)"
     else
-      echo "$label: $n temuan"
+      echo "$label: ❌ $n temuan"
       {
         echo "$label (maks 60):"
         awk 'function dec(x) { gsub(/&quot;/, "\"", x); gsub(/&apos;/, "\047", x); gsub(/&lt;/, "<", x); gsub(/&gt;/, ">", x); gsub(/&amp;/, "\\&", x); return x } /<file name=/ { match($0, /name="[^"]*"/); f = substr($0, RSTART + 6, RLENGTH - 7); sub(/.*\/com\/audioenhancer\/booster\//, "", f) } /<error / { match($0, /line="[0-9]+"/); l = substr($0, RSTART + 6, RLENGTH - 7); match($0, /message="[^"]*"/); m = dec(substr($0, RSTART + 9, RLENGTH - 10)); match($0, /source="[^"]*"/); s = substr($0, RSTART + 8, RLENGTH - 9); print "- " s " @ " f ":" l " - " substr(m, 1, 140) }' "$xml" | head -n 60
@@ -58,7 +58,7 @@ detekt_report() {
     fi
     return 0
   fi
-  echo "$label: NOT VERIFIED (laporan XML tidak terbentuk; lihat kutipan log)"
+  echo "$label: ❔ NOT VERIFIED (laporan XML tidak terbentuk; lihat kutipan log)"
   echo "Laporan XML $label tidak ada." >> "$out"
   return 1
 }
@@ -72,17 +72,17 @@ if [ -s "$ARCH" ]; then
     A_VIOL=$(sed -n 's/^VIOLATIONS=//p' "$ARCH" | head -n 1)
     A_RULES=$(sed -n 's/^RULES=//p' "$ARCH" | head -n 1)
     if [ "$A_VIOL" = "0" ]; then
-      ARCH_SUMMARY="ArchUnit: LULUS (${A_RULES:-?} aturan, 0 pelanggaran)"
+      ARCH_SUMMARY="ArchUnit: ✅ LULUS (${A_RULES:-?} aturan, 0 pelanggaran)"
     else
-      ARCH_SUMMARY="ArchUnit: ${A_VIOL:-?} PELANGGARAN"
+      ARCH_SUMMARY="ArchUnit: ❌ ${A_VIOL:-?} PELANGGARAN"
     fi
   else
-    ARCH_SUMMARY="ArchUnit: NOT VERIFIED (alat gagal jalan)"
+    ARCH_SUMMARY="ArchUnit: ❔ NOT VERIFIED (alat gagal jalan)"
     NEED_ARCH_LOG=1
   fi
   grep -v '^\[PASS\] ' "$ARCH" > report-arch.tmp
 else
-  ARCH_SUMMARY="ArchUnit: NOT VERIFIED (laporan tidak terbentuk: tes dilewati/gagal; lihat kutipan log)"
+  ARCH_SUMMARY="ArchUnit: ❔ NOT VERIFIED (laporan tidak terbentuk: tes dilewati/gagal; lihat kutipan log)"
   echo "Berkas $ARCH tidak ada." > report-arch.tmp
   NEED_ARCH_LOG=1
 fi
@@ -94,9 +94,9 @@ fi
 NEED_SB_LOG=0
 if [ -s "$SARIF" ] && jq -e '.runs' "$SARIF" > /dev/null 2>&1 && S_COUNT=$(jq '[.runs[].results[]?] | length' "$SARIF" 2>/dev/null) && [ -n "$S_COUNT" ]; then
   if [ "$S_COUNT" = "0" ]; then
-    SARIF_SUMMARY="SpotBugs: LULUS (0 temuan)"
+    SARIF_SUMMARY="SpotBugs: ✅ LULUS (0 temuan)"
   else
-    SARIF_SUMMARY="SpotBugs: $S_COUNT temuan"
+    SARIF_SUMMARY="SpotBugs: ❌ $S_COUNT temuan"
   fi
   {
     if [ "$S_COUNT" -gt 0 ]; then
@@ -108,7 +108,7 @@ if [ -s "$SARIF" ] && jq -e '.runs' "$SARIF" > /dev/null 2>&1 && S_COUNT=$(jq '[
     fi
   } > report-sarif.tmp
 else
-  SARIF_SUMMARY="SpotBugs: NOT VERIFIED (SARIF tidak terbentuk / tidak valid / jq gagal; lihat kutipan log)"
+  SARIF_SUMMARY="SpotBugs: ❔ NOT VERIFIED (SARIF tidak terbentuk / tidak valid / jq gagal; lihat kutipan log)"
   echo "Berkas $SARIF tidak ada atau tidak bisa dibaca." > report-sarif.tmp
   NEED_SB_LOG=1
 fi
@@ -133,16 +133,16 @@ if [ -f "$LINT_XML" ]; then
   LNW=${LNW:-0}
   LNI=${LNI:-0}
   if [ "$LNT" = "0" ]; then
-    LINT_SUMMARY="lintDebug: LULUS (0 isu)"
+    LINT_SUMMARY="lintDebug: ✅ LULUS (0 isu)"
   else
-    LINT_SUMMARY="lintDebug: $LNT isu ($LNE error, $LNW warning, $LNI info)"
+    LINT_SUMMARY="lintDebug: ❌ $LNT isu ($LNE error, $LNW warning, $LNI info)"
     {
       echo "lintDebug (maks 60 baris):"
       grep -E '^[^[:space:]].*: (Fatal|Error|Warning|Information): ' "$LINT_TXT" 2>/dev/null | cut -c1-220 | head -n 60
     } >> report-static.tmp
   fi
 else
-  LINT_SUMMARY="lintDebug: NOT VERIFIED (lint-results-debug.xml tidak terbentuk; lihat kutipan log)"
+  LINT_SUMMARY="lintDebug: ❔ NOT VERIFIED (lint-results-debug.xml tidak terbentuk; lihat kutipan log)"
   echo "Berkas $LINT_XML tidak ada." >> report-static.tmp
   NEED_STATIC_LOG=1
 fi
@@ -160,19 +160,19 @@ if ls "$TEST_DIR"/*.xml > /dev/null 2>&1; then
   set -- $T_SUM
   T_TOTAL=${1:-0}; T_FAIL=$(( ${2:-0} + ${3:-0} )); T_SKIP=${4:-0}
   if [ "$T_TOTAL" = "0" ]; then
-    TEST_SUMMARY="Tes unit: NOT VERIFIED (0 tes dieksekusi; lihat kutipan log)"
+    TEST_SUMMARY="Tes unit: ❔ NOT VERIFIED (0 tes dieksekusi; lihat kutipan log)"
     NEED_TEST_LOG=1
   elif [ "$T_FAIL" = "0" ]; then
-    TEST_SUMMARY="Tes unit: LULUS ($T_TOTAL tes, $T_SKIP dilewati)"
+    TEST_SUMMARY="Tes unit: ✅ LULUS ($T_TOTAL tes, $T_SKIP dilewati)"
   else
-    TEST_SUMMARY="Tes unit: GAGAL ($T_FAIL gagal dari $T_TOTAL tes)"
+    TEST_SUMMARY="Tes unit: ❌ GAGAL ($T_FAIL gagal dari $T_TOTAL tes)"
     {
       echo "Tes gagal (maks 40):"
       awk 'function dec(x) { gsub(/&quot;/, "\"", x); gsub(/&apos;/, "\047", x); gsub(/&lt;/, "<", x); gsub(/&gt;/, ">", x); gsub(/&amp;/, "\\&", x); return x } /<testcase / { match($0, /classname="[^"]*"/); c = substr($0, RSTART + 11, RLENGTH - 12); match($0, / name="[^"]*"/); n = dec(substr($0, RSTART + 7, RLENGTH - 8)); sub(/.*\./, "", c) } /<(failure|error) / { match($0, /message="[^"]*"/); m = dec(substr($0, RSTART + 9, RLENGTH - 10)); print "- " c "." n ": " substr(m, 1, 160) }' "$TEST_DIR"/*.xml | head -n 40
     } >> report-test.tmp
   fi
 else
-  TEST_SUMMARY="Tes unit: NOT VERIFIED (laporan tes tidak terbentuk: kompilasi/tes gagal sebelum jalan; lihat kutipan log)"
+  TEST_SUMMARY="Tes unit: ❔ NOT VERIFIED (laporan tes tidak terbentuk: kompilasi/tes gagal sebelum jalan; lihat kutipan log)"
   echo "Direktori $TEST_DIR tidak ada / kosong." >> report-test.tmp
   NEED_TEST_LOG=1
 fi
@@ -186,11 +186,11 @@ if grep -q -E '^> Task :app:compileDebugKotlin$' gradle-static.log gradle-typed.
   KW=$(wc -l < kwarn.list | tr -d ' ')
   KW=${KW:-0}
   if [ "$KW" = "0" ]; then
-    KWARN_SUMMARY="Peringatan kompilator Kotlin: LULUS (0)"
+    KWARN_SUMMARY="Peringatan kompilator Kotlin: ✅ LULUS (0)"
   else
     KWD=$(grep -c 'deprecated' kwarn.list)
     KWD=${KWD:-0}
-    KWARN_SUMMARY="Peringatan kompilator Kotlin: $KW ($KWD deprecated, $((KW - KWD)) lainnya)"
+    KWARN_SUMMARY="Peringatan kompilator Kotlin: ❌ $KW ($KWD deprecated, $((KW - KWD)) lainnya)"
     {
       if [ "$((KW - KWD))" -gt 0 ]; then
         echo "Selain deprecated (maks 40):"
@@ -203,7 +203,7 @@ if grep -q -E '^> Task :app:compileDebugKotlin$' gradle-static.log gradle-typed.
     } > report-kwarn.tmp
   fi
 else
-  KWARN_SUMMARY="Peringatan kompilator Kotlin: NOT VERIFIED (tak ada tugas :app:compileDebugKotlin yang dieksekusi / log tidak ada)"
+  KWARN_SUMMARY="Peringatan kompilator Kotlin: ❔ NOT VERIFIED (tak ada tugas :app:compileDebugKotlin yang dieksekusi / log tidak ada)"
   echo "Tak ada baris '> Task :app:compileDebugKotlin' yang dieksekusi di gradle-static.log / gradle-typed.log / gradle-arch.log / gradle-spotbugs.log / gradle-test.log." > report-kwarn.tmp
 fi
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 411: laporan CI diberi label ✅/❌ (bukan hanya LULUS/GAGAL)
+
+Permintaan user (bersama laporan run 206): "Sekaligus beri label ✅/❌ dibanding hanya LULUS/GAGAL doang!!".
+
+- `.github/scripts/build-report.sh` (hanya skrip laporan; workflow tidak disentuh): baris RINGKASAN sekarang `✅ LULUS (...)` bila 0 temuan dan `❌ ...` bila ada temuan/gagal: detekt, detekt typed, ArchUnit (`❌ N PELANGGARAN`), SpotBugs, lintDebug (`❌ N isu`; warning pun dihitung karena target proyek = 0), tes unit (`❌ GAGAL`), peringatan kompilator Kotlin. `NOT VERIFIED` diberi `❔` (alat tak jalan / laporan tak ada; BUKAN berarti bersih). Kata LULUS/GAGAL/NOT VERIFIED dipertahankan, hanya ditambah ikon. `bash -n` lolos; tak ada skrip/tes lain yang membaca baris ringkasan itu.
+- Hasil laporan run 206 (B410): ArchUnit 12/0, SpotBugs 0, detekt 0, detekt typed 0, tes 453/453, peringatan kompilator 0; sisa HANYA 2 warning lint `PluralsCandidate` lama ("%d preset(s)" di `strings.xml`). Error API 28, `NullableToStringCall`, dan `Name shadowed` B410 terbukti hilang.
+- Tanpa perubahan kode aplikasi. NOT VERIFIED (label baru baru terlihat di laporan run berikutnya).
+
 ## Batch 410: perbaikan temuan CI run 205 (B409) — error lint API 28, 2 temuan detekt typed, 1 peringatan kompilator
 
 CI run 205 (B409): ArchUnit 12/0, SpotBugs 0, detekt 0, **tes unit 453/453 lulus** (3 tes merah B405 sudah hijau). Sisa temuan semuanya dari berkas B406/B408:
