@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 402: ubin tab Bantuan dipadatkan — 3 ubin muat tanpa terpotong dan tanpa gulir vertikal
+
+Laporan user (screenshot tema Aurora Borealis, tab Bantuan B401): ubin kebesaran, ubin ke-3 (Penjelasan lengkap) terpotong di tepi bawah, dan layar masih bisa digulir vertikal.
+
+- **Akar masalah**: ubin navigasi B401 memakai ukuran tab Kontrol/Tampilan (padding 16 dp, lencana 52 dp, judul `titleMedium`); judul "Izin baterai & autostart" dan ringkasannya membungkus jadi 4 baris, sehingga 3 ubin melebihi sisa layar di bawah header + Visualizer + bilah tab dan pengaman gulir (`maxValue > 0`) hidup.
+- **`KontrolNavTile`** +param `compact` (bawaan `false`: tab Kontrol/Tampilan tidak berubah sama sekali). Varian padat: padding 12 x 10 dp, lencana 40 dp, ikon 22 dp, jarak 10 dp, judul 14 sp (`titleMedium.copy`, jadi keluarga font tema tetap), panah 24 dp.
+- **`BantuanHub`**: 3 ubin `compact = true`, jarak antar-ubin 12 -> 8 dp.
+- **Tes** baru 1 (`BantuanNavigationTest`). Tanpa string baru.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 401: tab Bantuan tanpa gulir vertikal — 3 ubin navigasi ke halaman Izin baterai, Izin DUMP, dan penjelasan fitur
 
 Permintaan user (lanjutan B399/B400, video HP: tab Bantuan masih kartu baterai panjang + kartu DUMP + tombol teks): tab Bantuan juga tidak boleh gulir vertikal.

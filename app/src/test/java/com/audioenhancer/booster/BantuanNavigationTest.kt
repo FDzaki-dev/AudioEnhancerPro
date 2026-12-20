@@ -84,6 +84,18 @@ class BantuanNavigationTest {
     }
 
     @Test
+    fun `hub tiles are compact so three fit without clipping or scroll`() {
+        val src = code(boosterSource)
+        val hub = bodyOf(src, "fun BantuanHub() {")
+        assertEquals("ketiga ubin memakai varian padat", 3, Regex("compact = true").findAll(hub).count())
+        assertTrue("jarak antar ubin dipadatkan", hub.contains("Arrangement.spacedBy(8.dp)"))
+        val tile = bodyOf(src, "private fun KontrolNavTile(")
+        assertTrue(tile.contains("compact: Boolean = false"))
+        assertTrue("varian padat memperkecil padding vertikal", tile.contains("if (compact) 10.dp else 16.dp"))
+        assertTrue("varian padat memperkecil lencana", tile.contains("if (compact) 40.dp else 52.dp"))
+    }
+
+    @Test
     fun `strings exist in both languages`() {
         val keys = listOf(
             "bantuan_battery_title", "bantuan_battery_limited", "bantuan_battery_restricted",

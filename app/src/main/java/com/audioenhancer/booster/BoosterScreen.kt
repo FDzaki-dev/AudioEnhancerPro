@@ -80,6 +80,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
@@ -1900,15 +1901,23 @@ fun BoosterScreen(
                 else -> R.string.bantuan_battery_limited
             }
         )
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            KontrolNavTile(stringResource(R.string.bantuan_battery_title), batterySummary, Icons.Filled.Shield, MaterialTheme.colorScheme.primary) {
+        // Batch 402: ubin varian padat + jarak 8 dp: 3 ubin muat di sisa layar (di bawah header/visualizer/tab) tanpa terpotong dan tanpa gulir.
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            KontrolNavTile(
+                stringResource(R.string.bantuan_battery_title),
+                batterySummary,
+                Icons.Filled.Shield,
+                MaterialTheme.colorScheme.primary,
+                compact = true
+            ) {
                 bantuanPage = BANTUAN_PAGE_BATTERY
             }
             KontrolNavTile(
                 stringResource(R.string.bantuan_dump_title),
                 stringResource(R.string.bantuan_dump_summary),
                 Icons.Filled.GraphicEq,
-                VirtualizerAccent
+                VirtualizerAccent,
+                compact = true
             ) {
                 bantuanPage = BANTUAN_PAGE_DUMP
             }
@@ -1918,6 +1927,7 @@ fun BoosterScreen(
                 stringResource(R.string.bantuan_help_summary),
                 Icons.AutoMirrored.Filled.HelpOutline,
                 MaterialTheme.colorScheme.primary,
+                compact = true,
                 onClick = onOpenHelp
             )
         }
@@ -2485,33 +2495,42 @@ private fun KontrolNavTile(
     accent: Color,
     stateText: String? = null,
     trailing: (@Composable () -> Unit)? = null,
+    compact: Boolean = false,
     onClick: () -> Unit
 ) {
     val badge = remember(accent) { Brush.linearGradient(listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.10f))) }
+    // Batch 402: varian padat (tab Bantuan, 3 ubin harus muat tanpa gulir & tanpa terpotong): padding, lencana, ikon, jarak, dan judul lebih kecil.
+    val baseTitle = MaterialTheme.typography.titleMedium
+    val titleStyle = remember(compact, baseTitle) { if (compact) baseTitle.copy(fontSize = 14.sp, lineHeight = 20.sp) else baseTitle }
+    val tilePadH = if (compact) 12.dp else 16.dp
+    val tilePadV = if (compact) 10.dp else 16.dp
+    val badgeSize = if (compact) 40.dp else 52.dp
+    val badgeIconSize = if (compact) 22.dp else 28.dp
+    val rowGap = if (compact) 10.dp else 14.dp
     SkeuTile(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics { if (stateText != null) stateDescription = stateText }
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(horizontal = tilePadH, vertical = tilePadV),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(rowGap)
         ) {
             Box(
-                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(badge),
+                modifier = Modifier.size(badgeSize).clip(RoundedCornerShape(if (compact) 12.dp else 16.dp)).background(badge),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(badgeIconSize))
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(title, style = titleStyle, fontWeight = FontWeight.Bold)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = LocalSkeuTokens.current.mutedText)
             }
             // Batch 400: ubin sakelar (Warna ikut wallpaper) memakai [trailing] = SkeuSwitch; ubin navigasi tetap panah.
             if (trailing != null) {
                 trailing()
             } else {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = accent, modifier = Modifier.size(if (compact) 24.dp else 28.dp))
             }
         }
     }
