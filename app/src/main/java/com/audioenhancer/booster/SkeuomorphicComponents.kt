@@ -105,6 +105,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
@@ -112,6 +113,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.DrawStyle
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
@@ -148,6 +151,7 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -1041,6 +1045,233 @@ private fun Modifier.depthKnobOrbit(spec: DepthOrnament): Modifier = if (spec.ki
             drawCircle(star, radius = 2.1f * d, center = sat)
         }
     }
+}
+
+/** Batch 405: satu lapis gambar motif knob = path + warna + gaya + geseran (garis ukir = lapis terang bergeser di bawah lapis gelap). */
+private class SkeuKnobMotifLayer(
+    val path: Path,
+    val color: Color,
+    val style: DrawStyle,
+    val dx: Float = 0f,
+    val dy: Float = 0f
+)
+
+/** Batch 405 (permintaan user: knob tiap tema "generik & hampa"): motif ukiran DI DALAM knob per tema (`DepthStyle.knobDecor`).
+ *  Semua geometri dibangun SEKALI di cache gambar ([buildKnobMotif], kunci: motif, warna profil, bentuk, mode) dan fase gambar hanya mengulang
+ *  <= 4 lapis `drawPath` dari array tetap: tanpa alokasi, animasi, layer luring, blur, atau state. [compact] = thumb slider 22 dp (tengah dibiarkan
+ *  kosong untuk titik aksen fitur). `knobDecor == null` = knob polos seperti sebelumnya. */
+private fun Modifier.depthKnobMotif(depth: DepthStyle, shape: Shape, compact: Boolean): Modifier {
+    val decor = depth.knobDecor ?: return this
+    return depthDraw("knobMotif", decor, depth.rimLight, depth.rimShade, shape, compact) {
+        val layers = buildKnobMotif(decor, depth, shape, compact, size.width, size.height, this, layoutDirection)
+        onDrawBehind {
+            for (layer in layers) {
+                if (layer.dx == 0f && layer.dy == 0f) {
+                    drawPath(layer.path, layer.color, style = layer.style)
+                } else {
+                    translate(layer.dx, layer.dy) { drawPath(layer.path, layer.color, style = layer.style) }
+                }
+            }
+        }
+    }
+}
+
+/** Batch 405: garis tepi bentuk knob yang diciutkan [inset] px ke dalam (salinan, bukan path milik outline). */
+private fun knobInsetPath(shape: Shape, w: Float, h: Float, inset: Float, direction: LayoutDirection, den: Density): Path {
+    val out = Path()
+    val iw = w - 2f * inset
+    val ih = h - 2f * inset
+    if (iw > 0f && ih > 0f) out.addPath(shape.createOutline(Size(iw, ih), direction, den).toDepthPath(), Offset(inset, inset))
+    return out
+}
+
+/** Batch 405: geometri motif knob per tema (lihat `DepthKnobMotif`). Garis ukir = bayangan `rimShade` + bibir terang `rimLight` bergeser 0,8 dp
+ *  (cahaya kiri-atas); aksen = `decor.tint`/`tint2`. Knob < 12 dp = tanpa motif. Dipanggil hanya dari blok cache gambar. */
+private fun buildKnobMotif(
+    decor: DepthKnobDecor,
+    depth: DepthStyle,
+    shape: Shape,
+    compact: Boolean,
+    w: Float,
+    h: Float,
+    den: Density,
+    direction: LayoutDirection
+): Array<SkeuKnobMotifLayer> {
+    val d = den.density
+    val s = min(w, h)
+    if (s < 12f * d) return emptyArray()
+    val cx = w / 2f
+    val cy = h / 2f
+    val shade = depth.rimShade.copy(alpha = 0.55f)
+    val light = depth.rimLight.copy(alpha = 0.20f)
+    val tint = decor.tint.copy(alpha = decor.tintAlpha)
+    val tint2 = decor.tint2.copy(alpha = decor.tintAlpha)
+    val lit = 0.8f * d
+    val hair = Stroke(width = 1f * d)
+    val out = ArrayList<SkeuKnobMotifLayer>(4)
+    fun groove(path: Path, style: DrawStyle) {
+        out.add(SkeuKnobMotifLayer(path, light, style, lit, lit))
+        out.add(SkeuKnobMotifLayer(path, shade, style))
+    }
+    fun dot(x: Float, y: Float, r: Float): Path = Path().apply { addOval(Rect(Offset(x, y), r)) }
+    when (decor.motif) {
+        DepthKnobMotif.BEAD -> if (compact) {
+            val r = s / 2f - 3.5f * d
+            groove(dot(cx, cy, r), hair)
+            out.add(SkeuKnobMotifLayer(dot(cx - r * 0.55f, cy - r * 0.55f, 1.5f * d), tint, Fill))
+        } else {
+            val r = s / 2f - 5f * d
+            groove(dot(cx, cy, r), hair)
+            val crescent = Path().apply { arcTo(Rect(Offset(cx, cy), r - 4f * d), 200f, 55f, true) }
+            out.add(SkeuKnobMotifLayer(crescent, tint, Stroke(width = 2.2f * d, cap = StrokeCap.Round)))
+        }
+        DepthKnobMotif.ARCH -> {
+            val inset = (if (compact) 3f else 5f) * d
+            groove(knobInsetPath(shape, w, h, inset, direction, den), hair)
+            if (!compact) {
+                val key = Path().apply {
+                    moveTo(cx, inset)
+                    lineTo(cx, inset + 6f * d)
+                }
+                out.add(SkeuKnobMotifLayer(key, tint, Stroke(width = 2.4f * d, cap = StrokeCap.Round)))
+            }
+        }
+        DepthKnobMotif.VEIN -> {
+            val m = (if (compact) 5f else 9f) * d
+            val ax = m
+            val ay = h - m
+            val bx = w - m
+            val by = m
+            val len = sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay))
+            val ux = (bx - ax) / len
+            val uy = (by - ay) / len
+            val vein = Path()
+            if (compact) {
+                vein.moveTo(ax, ay)
+                vein.lineTo(bx, by)
+            } else {
+                val gap = 17f * d
+                val c1x = cx - ux * gap
+                val c1y = cy - uy * gap
+                val c2x = cx + ux * gap
+                val c2y = cy + uy * gap
+                vein.moveTo(ax, ay)
+                vein.lineTo(c1x, c1y)
+                vein.moveTo(c2x, c2y)
+                vein.lineTo(bx, by)
+                // Urat cabang miring ke arah ujung daun terdekat (seg 0 ke ujung kiri-bawah, seg 1 ke ujung kanan-atas).
+                for (seg in 0..1) {
+                    val sx = if (seg == 0) ax else c2x
+                    val sy = if (seg == 0) ay else c2y
+                    val ex = if (seg == 0) c1x else bx
+                    val ey = if (seg == 0) c1y else by
+                    val fwd = if (seg == 0) -1f else 1f
+                    for (t in floatArrayOf(0.4f, 0.75f)) {
+                        val px = sx + (ex - sx) * t
+                        val py = sy + (ey - sy) * t
+                        for (side in floatArrayOf(-1f, 1f)) {
+                            vein.moveTo(px, py)
+                            vein.lineTo(px + ux * fwd * 6f * d - uy * side * 5f * d, py + uy * fwd * 6f * d + ux * side * 5f * d)
+                        }
+                    }
+                }
+            }
+            groove(vein, Stroke(width = 1.4f * d, cap = StrokeCap.Round))
+            if (!compact) {
+                val buds = Path().apply {
+                    addOval(Rect(Offset(ax, ay), 1.7f * d))
+                    addOval(Rect(Offset(bx, by), 1.7f * d))
+                }
+                out.add(SkeuKnobMotifLayer(buds, tint, Fill))
+            }
+        }
+        DepthKnobMotif.GRIP -> {
+            val k = if (compact) 1f else s / (64f * d)
+            val xs = if (compact) floatArrayOf(-7f, 7f) else floatArrayOf(-23.5f, -19f, 19f, 23.5f)
+            val rh = (if (compact) 4f else 9.5f * k) * d
+            val ridges = Path()
+            for (x in xs) {
+                ridges.moveTo(cx + x * k * d, cy - rh)
+                ridges.lineTo(cx + x * k * d, cy + rh)
+            }
+            groove(ridges, Stroke(width = 1.8f * d, cap = StrokeCap.Round))
+            if (!compact) {
+                val edge = Path().apply {
+                    moveTo(4f * d, cy - 9f * d * k)
+                    lineTo(4f * d, cy + 9f * d * k)
+                }
+                out.add(SkeuKnobMotifLayer(edge, tint, Stroke(width = 1.6f * d, cap = StrokeCap.Round)))
+            }
+        }
+        DepthKnobMotif.BEZEL -> {
+            val inset = (if (compact) 3f else 5f) * d
+            groove(knobInsetPath(shape, w, h, inset, direction, den), hair)
+            if (!compact) {
+                val studs = Path().apply {
+                    addOval(Rect(Offset(cx, inset), 1.7f * d))
+                    addOval(Rect(Offset(w - inset, cy), 1.7f * d))
+                    addOval(Rect(Offset(cx, h - inset), 1.7f * d))
+                    addOval(Rect(Offset(inset, cy), 1.7f * d))
+                }
+                out.add(SkeuKnobMotifLayer(studs, tint, Fill))
+            }
+        }
+        DepthKnobMotif.PLAQUE -> if (compact) {
+            val studs = Path().apply {
+                addOval(Rect(Offset(cx - 7f * d, cy), 1.2f * d))
+                addOval(Rect(Offset(cx + 7f * d, cy), 1.2f * d))
+            }
+            out.add(SkeuKnobMotifLayer(studs, tint, Fill))
+        } else {
+            groove(knobInsetPath(shape, w, h, 4.5f * d, direction, den), hair)
+            val studs = Path().apply {
+                addOval(Rect(Offset(12f * d, 11f * d), 1.6f * d))
+                addOval(Rect(Offset(w - 12f * d, 11f * d), 1.6f * d))
+                moveTo(cx, h - 14f * d)
+                lineTo(cx + 3f * d, h - 11f * d)
+                lineTo(cx, h - 8f * d)
+                lineTo(cx - 3f * d, h - 11f * d)
+                close()
+            }
+            out.add(SkeuKnobMotifLayer(studs, tint, Fill))
+        }
+        // Tombol daya Cosmic Orange sudah punya orbit ornamen (`depthKnobOrbit`, B349): motif ORBIT hanya untuk thumb.
+        DepthKnobMotif.ORBIT -> if (compact) {
+            val r = s / 2f - 3f * d
+            val ring = dot(cx, cy, r)
+            out.add(SkeuKnobMotifLayer(ring, tint, Stroke(width = 0.9f * d)))
+            out.add(SkeuKnobMotifLayer(dot(cx + 0.77f * r, cy - 0.64f * r, 1.5f * d), tint2, Fill))
+        }
+        DepthKnobMotif.RETICLE -> {
+            val m = (if (compact) 3f else 6.5f) * d
+            val leg = (if (compact) 4f else 10f) * d
+            val brackets = Path().apply {
+                moveTo(w - m - leg, m)
+                lineTo(w - m, m)
+                lineTo(w - m, m + leg)
+                moveTo(m, h - m - leg)
+                lineTo(m, h - m)
+                lineTo(m + leg, h - m)
+            }
+            out.add(SkeuKnobMotifLayer(brackets, tint, Stroke(width = (if (compact) 1f else 1.5f) * d)))
+            if (!compact) {
+                val t = 8.5f * d
+                val tl = 3.5f * d
+                val ticks = Path().apply {
+                    moveTo(cx, t)
+                    lineTo(cx, t + tl)
+                    moveTo(w - t, cy)
+                    lineTo(w - t - tl, cy)
+                    moveTo(cx, h - t)
+                    lineTo(cx, h - t - tl)
+                    moveTo(t, cy)
+                    lineTo(t + tl, cy)
+                }
+                out.add(SkeuKnobMotifLayer(ticks, tint2, Stroke(width = 1.3f * d, cap = StrokeCap.Round)))
+            }
+        }
+    }
+    return out.toTypedArray()
 }
 
 /** Batch 349: garis hias di kanan label seksi (kilau 4 sudut di pangkal + garis jingga memudar); hanya dipakai bila `DepthStyle.ornament` ada.
@@ -2296,6 +2527,8 @@ internal fun SkeuPowerButton(
                             .reliefPush(LocalReliefTokens.current, shape, isPressedState, held = pressed)
                             .clip(shape)
                             .depthPlateSurface(depth, depth.keyCorner, DepthPartsGrain)
+                            // Batch 405: motif ukiran knob per tema, di dalam isi reliefPush (ikut bergeser saat ditekan), di belakang ikon.
+                            .depthKnobMotif(depth, shape, compact = false)
                     }
                 )
                 .then(
@@ -2450,7 +2683,9 @@ private fun SkeuSliderThumb(accentColor: Color, enabled: Boolean) {
         Box(
             modifier = Modifier
                 .size(SkeuSliderThumbSize)
-                .reliefRaised(LocalReliefTokens.current, shape),
+                .reliefRaised(LocalReliefTokens.current, shape)
+                // Batch 405: motif ringkas di atas lempeng; titik aksen fitur di tengah tetap di paling atas.
+                .depthKnobMotif(depth, shape, compact = true),
             contentAlignment = Alignment.Center
         ) {
             Box(

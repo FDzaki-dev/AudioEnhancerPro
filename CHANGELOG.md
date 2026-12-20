@@ -1,5 +1,16 @@
 # Changelog
 
+## Batch 405: knob tiap tema dirombak — siluet unik + motif ukiran di dalam (tak lagi bentuk polos yang hampa)
+
+Permintaan user: "redesign bentuk knob dari masing-masing tema agar tidak generik & hampa!!". Dulu knob hanya bentuk dasar + titik/ikon di tengah, dan beberapa tema mirip (Cosmic Orange dan Serene sama-sama potong-sudut; Old Money dan Aurora Borealis nyaris persegi).
+
+- **Siluet baru** (`Theme.kt`): Aurora Glass = jendela lengkung (50 % atas, alas 6 %); Studio Equalizer = tutup fader "D"; Old Money = lencana/perisai (bahu terpotong, bawah meruncing); Cosmic Orange = komet/tetesan (satu ekor lancip ke kanan-bawah); Aurora Borealis = pelat instrumen (kiri-atas dan kanan-bawah terpotong). Midnight Glass (lingkaran), Neumorphism (daun 32/6) dan Serene (oktagon) tetap.
+- **Motif ukiran per tema** (`DepthStyle.knobDecor`, `DepthKnobDecor`/`DepthKnobMotif` baru): Glass = manik kaca (cincin cekung + kilau sabit), Aurora = lengkung dalam + batu kunci, Neumorphism = tulang daun + urat cabang, Studio = alur genggam fader + garis tepi muka modul, Serene = bezel oktagon dalam + 4 paku mata angin, Old Money = bingkai lencana + 2 paku gading + belah ketupat, Cosmic Orange = cincin orbit + satelit di thumb (tombol daya tetap memakai orbit ornamen B349), Aurora Borealis = siku HUD sian + 4 tanda silang zamrud.
+- **Gambar** (`SkeuomorphicComponents.kt`): `depthKnobMotif` membangun geometri SEKALI di cache gambar (`buildKnobMotif`); fase gambar hanya mengulang <= 4 lapis `drawPath` dari array tetap (garis ukir = lapis gelap `rimShade` + bibir terang `rimLight` bergeser 0,8 dp). Tanpa animasi, layer luring, blur, atau alokasi per frame. Tombol daya 64 dp memakai motif penuh (di dalam isi `reliefPush`, ikut bergeser saat ditekan, di belakang ikon); thumb slider 22 dp memakai versi ringkas (tengah dikosongkan untuk titik aksen fitur); thumb switch 16 dp tetap polos.
+- **Tes** baru 1 (`SpaceBackdropTest`): 8 dekor = 8 motif berbeda, dekor di atas profil pemakainya, bentuk Space/Old Money/Borealis tak kembali ke bentuk lama, motif dibangun di blok cache dan statis, urutan terhadap `reliefPush`/`reliefRaised`.
+- Alasan >2 berkas kode: kontrak data `DepthStyle` bertambah satu field (`Theme.kt`) + penggambaran (`SkeuomorphicComponents.kt`) + tes penjaga.
+- NOT VERIFIED (kompilasi/CI/HP). Sintaks kedua berkas dicek `kotlinc` 1.9.25: tak ada galat sintaks baru dibanding v404 (galat sisa = referensi Compose/Android tak ter-resolve tanpa classpath).
+
 ## Batch 404: tab Data di Pengaturan tanpa gulir vertikal — 3 ubin padat ke halaman Cadangkan Preset, Log Debug, dan Statistik
 
 Permintaan user ("Next: tab data" + video HP v403): tab Izin dan Bantuan sudah cocok; tab Data Pengaturan masih 3 kartu tertumpuk yang digulir.

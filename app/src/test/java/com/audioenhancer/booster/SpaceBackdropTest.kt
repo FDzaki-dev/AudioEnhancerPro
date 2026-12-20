@@ -364,4 +364,42 @@ class SpaceBackdropTest {
         assertTrue(src.contains("private fun rememberItemMarkerSupported(): Boolean = remember { android.graphics.Paint().hasGlyph("))
         assertFalse("tanpa animasi", label.contains("animate"))
     }
+
+    // ---- Batch 405: knob tiap tema = siluet unik + motif ukiran statis (permintaan user: knob "generik & hampa") ----
+
+    @Test
+    fun `every depth theme carries its own knob decor drawn once in the draw cache`() {
+        val theme = code(themeSource)
+        val assigned = Regex("""\bknobDecor\s*=\s*(\w+)""").findAll(theme).map { it.groupValues[1] }.toList()
+        assertEquals("8 profil kedalaman = 8 dekor knob", 8, assigned.size)
+        assertEquals("tiap tema punya objek dekor sendiri", 8, assigned.toSet().size)
+        val motifs = assigned.map { name ->
+            val decl = theme.substringAfter("val $name = DepthKnobDecor(").substringBefore("\n")
+            checkNotNull(Regex("""DepthKnobMotif\.(\w+)""").find(decl)) { "motif $name tidak ditemukan" }.groupValues[1]
+        }
+        assertEquals("motif tiap tema BEDA", 8, motifs.toSet().size)
+        assigned.forEach { name ->
+            assertTrue(
+                "$name wajib di atas profil pemakainya (inisialisasi berurutan)",
+                theme.indexOf("val $name = DepthKnobDecor(") in 0 until theme.indexOf("knobDecor = $name")
+            )
+        }
+        assertFalse("knob Cosmic Orange bukan potong-sudut lagi (itu bahasa Serene)", theme.substringAfter("val SpaceKnobShape: Shape = ").substringBefore("\n").contains("CutCornerShape"))
+        assertFalse("knob Old Money bukan persegi chamfer 12% lagi", theme.substringAfter("val OldMoneyKnobShape: Shape = ").substringBefore("\n").contains("percent = 12"))
+        assertTrue("knob Aurora Borealis = pelat instrumen berpojok terpotong", theme.substringAfter("val BorealKnobShape: Shape = ").substringBefore("\n").contains("CutCornerShape"))
+
+        val src = code(componentsSource)
+        val modifier = bodyOf(src, "private fun Modifier.depthKnobMotif(")
+        assertTrue(modifier.contains("depthDraw(\"knobMotif\""))
+        assertTrue("geometri dibangun di blok cache, gambar hanya mengulang lapis", modifier.contains("buildKnobMotif(") && modifier.contains("onDrawBehind"))
+        assertFalse("fase gambar tak boleh membangun Path", modifier.contains("Path()"))
+        listOf("remember", "animate", "InfiniteTransition", "withFrameNanos", "Offscreen", "blur", "RenderEffect").forEach { banned ->
+            assertFalse("motif knob statis: tanpa $banned", modifier.contains(banned) || bodyOf(src, "private fun buildKnobMotif(").contains(banned))
+        }
+        val power = bodyOf(src, "internal fun SkeuPowerButton(")
+        assertTrue("motif tombol daya SETELAH butiran, di dalam isi reliefPush", power.indexOf("depthPlateSurface(") in 0 until power.indexOf("depthKnobMotif(depth, shape, compact = false)"))
+        val thumb = bodyOf(src, "private fun SkeuSliderThumb(")
+        assertTrue("motif thumb slider SETELAH lempeng relief", thumb.indexOf("reliefRaised(") in 0 until thumb.indexOf("depthKnobMotif(depth, shape, compact = true)"))
+        assertFalse("thumb switch 16 dp tetap polos", bodyOf(src, "private fun ReliefSwitch(").contains("depthKnobMotif"))
+    }
 }
