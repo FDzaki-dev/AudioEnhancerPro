@@ -1,18 +1,39 @@
 package com.audioenhancer.booster
 
 import android.app.Application
+import android.content.ComponentName
 import android.content.Context
+import android.content.ServiceConnection
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.media.audiofx.AudioEffect
+import android.media.audiofx.BassBoost
+import android.media.audiofx.DynamicsProcessing
+import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
+import android.media.audiofx.Virtualizer
 import android.os.Build
+import android.os.IBinder
+import android.os.Parcel
+import android.util.Log
 import androidx.work.WorkerParameters
 import java.util.Calendar
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
+import rikka.shizuku.Shizuku
 
 /** Batch 408 (permintaan user: menu instrumentasi mesin di tab Izin untuk menguji kecacatan mekanisme saat R8 shrinking aktif). */
 internal enum class EngineProbeId {
-    R8_MODE, COMPONENTS, NAMED_CLASSES, CONSTRUCTORS, MATH_LABELS, MATH_CURVES, MATH_GUARDS, SCHEDULE, STORAGE, EFFECTS, SERVICE_STATE, RESOURCES
+    R8_MODE, COMPONENTS, NAMED_CLASSES, CONSTRUCTORS, MATH_LABELS, MATH_CURVES, MATH_GUARDS, SCHEDULE, STORAGE, EFFECTS,
+
+    /** Batch 413: pembuatan efek NYATA singkat (sesi kosong, tak pernah dinyalakan, selalu dilepas). */
+    EFFECTS_LIVE,
+
+    /** Batch 413: ikatan UserService Shizuku (proses terpisah) + satu transaksi tanpa efek samping. */
+    SHIZUKU,
+    SERVICE_STATE, RESOURCES
 }
 
 /** PASS = sesuai harapan, FAIL = mekanisme rusak, WARN = tak dapat dipastikan / tak mewakili rilis, INFO = hanya keterangan. */
@@ -28,7 +49,10 @@ internal data class EngineProbeSummary(val pass: Int, val fail: Int, val warn: I
  * pengaburan/pemangkasan dan lolos di tes JVM (yang memakai kelas asli): kelas yang dicari lewat NAMA (komponen manifest, Worker yang namanya disimpan
  * WorkManager, layanan Shizuku), konstruktor yang dicari lewat refleksi (Worker, ViewModel, layanan Shizuku), nilai emas hitungan mesin audio
  * (kurva kompresor/kejernihan, pembatas gain, bypass idle, jadwal, label) yang sama dgn tes unit, baca-tulis penyimpanan, efek audio sistem, dan sumber daya.
- * Hanya MEMBACA: tak menyentuh service, efek aktif, atau pengaturan pengguna (penyimpanan uji memakai berkas prefs sementara yang dihapus lagi).
+ * Tak mengubah service, efek aktif, atau pengaturan pengguna: penyimpanan uji memakai berkas prefs sementara yang dihapus lagi. Batch 413 menambah dua uji
+ * yang menyentuh sistem tanpa efek yang terdengar: [effectsLiveResult] membuat lalu melepas efek di sesi audio kosong baru (bukan sesi 0, bukan sesi pemutar,
+ * tak pernah dinyalakan) dan [shizukuResult] mengikat UserService di proses TERPISAH (tag sendiri) lalu mengirim satu transaksi dengan token antarmuka yang
+ * sengaja salah, yang ditolak layanan SEBELUM perintah apa pun dijalankan.
  */
 internal object EngineProbe {
 
@@ -39,6 +63,18 @@ internal object EngineProbe {
     private const val SCHEDULE_MINUTE = 7 * 60 + 5
     private const val MAX_SHOWN_FAILURES = 3
     private const val MAX_TAB = 3
+
+    /** Batch 413: prioritas terendah untuk efek uji (tak pernah merebut kendali dari efek mesin yang sedang hidup). */
+    private const val LIVE_PRIORITY = 0
+
+    /** Batch 413: tag + akhiran proses SENDIRI, beda dari `ReverbAccessPolicy.SERVICE_TAG`: melepas layanan uji tak menyentuh proses izin DUMP/pasang senyap. */
+    private const val PROBE_TAG = "boomly-engine-probe"
+    private const val PROBE_PROCESS_SUFFIX = "probe"
+    private const val SHELL_UID = 2000
+    private const val ROOT_UID = 0
+
+    /** Batch 413: token antarmuka yang SALAH; wajib beda dari `ShizukuGrantService.DESCRIPTOR` (dijaga tes) supaya `enforceInterface` menolak sebelum perintah jalan. */
+    internal const val WRONG_TOKEN = "com.audioenhancer.booster.EngineProbe.wrongToken"
 
     /** Nama kelas berubah dari nama sumber = R8 mengaburkan (build rilis); sama = R8 mati / build debug. */
     fun isObfuscated(): Boolean =
@@ -106,6 +142,8 @@ internal object EngineProbe {
         constructorsResult(),
         storageResult(context),
         effectsResult(),
+        effectsLiveResult(context),
+        shizukuResult(context),
         serviceStateResult(),
         resourcesResult(context)
     )
@@ -217,6 +255,135 @@ internal object EngineProbe {
         )
     } catch (e: Throwable) {
         EngineProbeResult(EngineProbeId.EFFECTS, EngineProbeStatus.FAIL, "${e.javaClass.name}: ${e.message.orEmpty()}")
+    }
+
+    /** Batch 413: UID server Shizuku yang sah = shell (adb) atau root. */
+    internal fun isShellUid(uid: Int): Boolean = uid == SHELL_UID || uid == ROOT_UID
+
+    /**
+     * Batch 413: membuat SUNGGUHAN tiap jenis efek yang dipakai mesin di sesi audio kosong (`generateAudioSessionId`, bukan sesi 0 dan bukan sesi pemutar, jadi tak ada audio
+     * yang diproses), tak pernah dinyalakan, dan SELALU dilepas di `finally`. Gagal membuat di perangkat = WARN (perangkat/OEM tak mendukung), bukan cacat R8.
+     */
+    private fun effectsLiveResult(context: Context): EngineProbeResult = try {
+        val session = context.getSystemService(AudioManager::class.java)?.generateAudioSessionId() ?: AudioManager.ERROR
+        if (session <= 0) {
+            EngineProbeResult(EngineProbeId.EFFECTS_LIVE, EngineProbeStatus.WARN, "session=$session")
+        } else {
+            val creators = ArrayList<Pair<String, () -> AudioEffect>>()
+            creators.add("EQUALIZER" to { Equalizer(LIVE_PRIORITY, session) })
+            creators.add("BASS_BOOST" to { BassBoost(LIVE_PRIORITY, session) })
+            creators.add("VIRTUALIZER" to { Virtualizer(LIVE_PRIORITY, session) })
+            creators.add("LOUDNESS_ENHANCER" to { LoudnessEnhancer(session) })
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) creators.add("DYNAMICS_PROCESSING" to { DynamicsProcessing(session) })
+            val failed = creators.mapNotNull { (name, create) -> createAndRelease(create)?.let { "$name:$it" } }
+            EngineProbeResult(
+                EngineProbeId.EFFECTS_LIVE,
+                if (failed.isEmpty()) EngineProbeStatus.PASS else EngineProbeStatus.WARN,
+                "${creators.size - failed.size}/${creators.size}" + if (failed.isEmpty()) "" else " failed=${failed.joinToString(",")}"
+            )
+        }
+    } catch (e: LinkageError) {
+        EngineProbeResult(EngineProbeId.EFFECTS_LIVE, EngineProbeStatus.FAIL, "${e.javaClass.name}: ${e.message.orEmpty()}")
+    } catch (e: Exception) {
+        EngineProbeResult(EngineProbeId.EFFECTS_LIVE, EngineProbeStatus.WARN, "${e.javaClass.simpleName}: ${e.message.orEmpty()}")
+    }
+
+    /** Buat satu efek lalu lepas. null = berhasil; selain itu alasan singkat (nama jenis galat atau "noControl"). */
+    private fun createAndRelease(create: () -> AudioEffect): String? {
+        var effect: AudioEffect? = null
+        return try {
+            effect = create()
+            if (effect.hasControl()) null else "noControl"
+        } catch (e: Exception) {
+            e.javaClass.simpleName
+        } finally {
+            effect?.release()
+        }
+    }
+
+    private class ProbeConnection : ServiceConnection {
+        val latch = CountDownLatch(1)
+
+        @Volatile var binder: IBinder? = null
+
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            binder = service
+            latch.countDown()
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) = Unit
+    }
+
+    /**
+     * Batch 413: uji Shizuku, BUKAN pemicu dialog: Shizuku tak hidup / izin Shizuku belum diberikan = WARN (bukan cacat R8). Bila siap, ikat `ShizukuGrantService`
+     * di proses terpisah (tag [PROBE_TAG]), pastikan binder hidup, lalu kirim `CODE_GRANT` dengan token antarmuka SALAH: `enforceInterface` melempar SecurityException
+     * SEBELUM `pm grant` jalan, jadi terbukti kelas layanan terbentuk lewat nama, `onTransact` menerima transaksi, dan tak ada perintah yang dijalankan.
+     * Layanan uji dilepas dengan `remove=true` di `finally`.
+     */
+    private fun shizukuResult(context: Context): EngineProbeResult = try {
+        shizukuProbe(context)
+    } catch (e: LinkageError) {
+        EngineProbeResult(EngineProbeId.SHIZUKU, EngineProbeStatus.FAIL, "${e.javaClass.name}: ${e.message.orEmpty()}")
+    } catch (e: Exception) {
+        EngineProbeResult(EngineProbeId.SHIZUKU, EngineProbeStatus.WARN, "${e.javaClass.simpleName}: ${e.message.orEmpty()}")
+    }
+
+    private fun shizukuProbe(context: Context): EngineProbeResult {
+        if (!Shizuku.pingBinder()) return shizukuWarn("binder=false")
+        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) return shizukuWarn("binder=true permission=false")
+        val uid = Shizuku.getUid()
+        val info = "version=${Shizuku.getVersion()} uid=$uid"
+        val connection = ProbeConnection()
+        val args = Shizuku.UserServiceArgs(ComponentName(context.packageName, ShizukuGrantService::class.java.name))
+            .tag(PROBE_TAG)
+            .processNameSuffix(PROBE_PROCESS_SUFFIX)
+            .daemon(false)
+            .version(ReverbAccessPolicy.SERVICE_VERSION)
+        Shizuku.bindUserService(args, connection)
+        try {
+            val binder = if (connection.latch.await(ReverbAccessPolicy.CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)) connection.binder else null
+            if (binder == null) return shizukuWarn("$info bind=timeout")
+            val problem = when {
+                !isShellUid(uid) -> "uid is neither shell nor root"
+                !binder.pingBinder() -> "service binder not alive"
+                else -> wrongTokenProblem(binder)
+            }
+            return if (problem == null) {
+                EngineProbeResult(EngineProbeId.SHIZUKU, EngineProbeStatus.PASS, "$info bind=ok dispatch=ok")
+            } else {
+                EngineProbeResult(EngineProbeId.SHIZUKU, EngineProbeStatus.FAIL, "$info $problem")
+            }
+        } finally {
+            try {
+                Shizuku.unbindUserService(args, connection, true)
+            } catch (e: Exception) {
+                Log.w("EngineProbe", "unbindUserService gagal", e)
+            }
+        }
+    }
+
+    private fun shizukuWarn(detail: String): EngineProbeResult = EngineProbeResult(EngineProbeId.SHIZUKU, EngineProbeStatus.WARN, detail)
+
+    /** null = layanan menolak token salah dengan SecurityException (yang diharapkan); selain itu alasan singkat. */
+    private fun wrongTokenProblem(binder: IBinder): String? {
+        val data = Parcel.obtain()
+        val reply = Parcel.obtain()
+        return try {
+            data.writeInterfaceToken(WRONG_TOKEN)
+            if (!binder.transact(ShizukuGrantService.CODE_GRANT, data, reply, 0)) {
+                "transact rejected"
+            } else {
+                try {
+                    reply.readException()
+                    "wrong token was accepted"
+                } catch (e: SecurityException) {
+                    null
+                }
+            }
+        } finally {
+            data.recycle()
+            reply.recycle()
+        }
     }
 
     private fun serviceStateResult(): EngineProbeResult =

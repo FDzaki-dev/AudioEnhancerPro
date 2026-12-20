@@ -420,14 +420,16 @@ private fun engineProbeTitle(id: EngineProbeId): Int = when (id) {
     EngineProbeId.SCHEDULE -> R.string.engine_probe_schedule
     EngineProbeId.STORAGE -> R.string.engine_probe_storage
     EngineProbeId.EFFECTS -> R.string.engine_probe_effects
+    EngineProbeId.EFFECTS_LIVE -> R.string.engine_probe_effects_live
+    EngineProbeId.SHIZUKU -> R.string.engine_probe_shizuku
     EngineProbeId.SERVICE_STATE -> R.string.engine_probe_service_state
     EngineProbeId.RESOURCES -> R.string.engine_probe_resources
 }
 
 /**
  * Batch 408 (permintaan user: menu khusus instrumentasi mesin di tab Izin, untuk menguji kecacatan mekanisme saat R8 shrinking aktif): halaman penuh `IZIN_PAGE_ENGINE`.
- * Tombol menjalankan `EngineProbe.runAll` di `Dispatchers.Default` (hasil hanya di memori halaman), menampilkan ringkasan + satu baris per uji (judul, detail netral bahasa,
- * status) dan tombol salin laporan teks. Hanya membaca: tak menyentuh service, efek aktif, atau pengaturan. Tanpa animasi, tanpa elipsis, teks membungkus.
+ * Tombol menjalankan `EngineProbe.runAll` di `Dispatchers.IO` (Batch 413: uji Shizuku menunggu sambungan layanan sampai 8 dtk; hasil hanya di memori halaman), menampilkan ringkasan + satu baris per uji (judul, detail netral bahasa,
+ * status) dan tombol salin laporan teks. Tak menyentuh service, efek aktif, atau pengaturan (Batch 413: efek uji hanya di sesi audio kosong dan dilepas lagi). Tanpa animasi, tanpa elipsis, teks membungkus.
  */
 @Composable
 private fun EngineProbePage() {
@@ -447,7 +449,7 @@ private fun EngineProbePage() {
                         running = true
                         copied = false
                         scope.launch {
-                            results = withContext(Dispatchers.Default) { EngineProbe.runAll(context) }
+                            results = withContext(Dispatchers.IO) { EngineProbe.runAll(context) }
                             running = false
                         }
                     }

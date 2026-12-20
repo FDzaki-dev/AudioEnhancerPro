@@ -1,5 +1,19 @@
 # Changelog
 
+## Batch 413: Uji mesin diperluas — pembuatan efek nyata + uji layanan Shizuku (14 uji)
+
+Permintaan user: pilihan 1 dari RESUME POINT ("Option 1 dikerjakan") setelah laporan CI run 208 (B412) hijau semua (ArchUnit 12/0, SpotBugs 0, detekt 0, detekt typed 0, lint 0 isu, tes 453/453, kompilator 0).
+
+- `EngineProbe.kt`: `EngineProbeId` +`EFFECTS_LIVE`, +`SHIZUKU` (urutan: setelah `EFFECTS`).
+  - `EFFECTS_LIVE`: membuat Equalizer, BassBoost, Virtualizer, LoudnessEnhancer (dan DynamicsProcessing bila API >= 28) di sesi dari `AudioManager.generateAudioSessionId()` (bukan sesi 0, bukan sesi pemutar) dengan prioritas 0 (`LIVE_PRIORITY`), memeriksa `hasControl()`, tak pernah menyalakan, SELALU `release()` di `finally`. Gagal membuat = WARN `failed=<JENIS>:<galat>` (dukungan perangkat); `LinkageError` = FAIL.
+  - `SHIZUKU`: tak memicu dialog. Binder mati / izin Shizuku belum ada = WARN. Bila siap: ikat `ShizukuGrantService` dgn tag SENDIRI `boomly-engine-probe` + akhiran proses `probe` (proses terpisah dari izin DUMP/pasang senyap), tunggu sambungan <= `CONNECT_TIMEOUT_MS`, cek `uid` ∈ {2000, 0}, `pingBinder()`, lalu kirim `CODE_GRANT` dgn token antarmuka SALAH (`WRONG_TOKEN`): layanan harus menolak dgn `SecurityException` dari `enforceInterface` SEBELUM `pm grant` jalan (terbukti kelas layanan dibuat lewat nama, `onTransact` menerima transaksi, dan tak ada perintah dijalankan). Dilepas `unbindUserService(..., remove=true)` di `finally`.
+  - `isShellUid(uid)` (JVM murni, dites).
+- `PermissionDashboard.kt`: pemetaan judul 2 id baru; halaman Uji mesin kini `Dispatchers.IO` (uji Shizuku menunggu sambungan sampai 8 dtk).
+- `strings.xml` ID+EN: `engine_probe_effects_live`, `engine_probe_shizuku`; `engine_probe_intro` disesuaikan.
+- `EngineProbeTest.kt`: tes "read only" diganti tes yang tetap menjaga prefs pengguna; +3 tes (efek hidup: sesi kosong/prioritas 0/tak dinyalakan/dilepas; uji Shizuku: tag sendiri, hanya `CODE_GRANT` + token salah, tak memakai REVOKE/INSTALL/COMPILE/DESTROY/requestPermission, `WRONG_TOKEN != DESCRIPTOR`; `isShellUid`); tes judul/string otomatis mencakup 2 id baru; tes halaman memeriksa `Dispatchers.IO`.
+- Alasan 4 berkas: dua `EngineProbeId` baru WAJIB punya judul, pemetaan, string ID+EN, dan tes (kontrak dijaga tes). Layanan shell (`ShizukuGrant.kt`), `SERVICE_VERSION` (3), dan `proguard-rules.pro` TIDAK diubah.
+- NOT VERIFIED (kompilasi/CI/HP; sandbox tanpa `kotlinc`/Gradle).
+
 ## Batch 412: hilangkan 2 warning lint terakhir (`PluralsCandidate`) — laporan CI jadi ✅ semua
 
 Laporan run 207 (B411): label ✅/❌ tampil; semua ✅ (ArchUnit 12/0, SpotBugs 0, detekt 0, detekt typed 0, tes 453/453, kompilator 0) KECUALI `lintDebug: ❌ 2 isu (0 error, 2 warning)` = string "%d preset(s)".

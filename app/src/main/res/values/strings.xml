@@ -359,7 +359,7 @@
     <string name="perm_dash_group_auto">Izin otomatis</string>
     <string name="perm_dash_group_engine">Uji mesin (R8)</string>
     <string name="perm_dash_engine_subtitle">Periksa mekanisme mesin pada build rilis</string>
-    <string name="engine_probe_intro">Menjalankan pemeriksaan di perangkat ini untuk memastikan pengaburan dan pemangkasan R8 tidak merusak mekanisme mesin: komponen manifest, kelas yang dicari lewat nama, konstruktor refleksi, hitungan mesin audio, penyimpanan, efek sistem, dan sumber daya. Hanya membaca, tidak mengubah pengaturan atau efek yang aktif. Paling bermakna pada APK rilis.</string>
+    <string name="engine_probe_intro">Menjalankan pemeriksaan di perangkat ini untuk memastikan pengaburan dan pemangkasan R8 tidak merusak mekanisme mesin: komponen manifest, kelas yang dicari lewat nama, konstruktor refleksi, hitungan mesin audio, penyimpanan, efek sistem (termasuk pembuatan singkat di sesi kosong), ikatan layanan Shizuku, dan sumber daya. Tidak mengubah pengaturan atau efek yang aktif. Paling bermakna pada APK rilis.</string>
     <string name="engine_probe_run">Jalankan uji</string>
     <string name="engine_probe_running">Menguji</string>
     <string name="engine_probe_summary">Lulus %1$d, gagal %2$d, peringatan %3$d</string>
@@ -379,6 +379,8 @@
     <string name="engine_probe_schedule">Jadwal otomatis</string>
     <string name="engine_probe_storage">Penyimpanan</string>
     <string name="engine_probe_effects">Efek audio sistem</string>
+    <string name="engine_probe_effects_live">Pembuatan efek nyata</string>
+    <string name="engine_probe_shizuku">Layanan Shizuku</string>
     <string name="engine_probe_service_state">Status mesin</string>
     <string name="engine_probe_resources">Sumber daya</string>
     <string name="perm_status_granted">Siap</string>

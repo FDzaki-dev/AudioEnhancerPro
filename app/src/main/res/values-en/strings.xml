@@ -358,7 +358,7 @@
     <string name="perm_dash_group_auto">Automatic permissions</string>
     <string name="perm_dash_group_engine">Engine test (R8)</string>
     <string name="perm_dash_engine_subtitle">Check engine mechanisms on the release build</string>
-    <string name="engine_probe_intro">Runs checks on this device to make sure R8 obfuscation and shrinking did not break engine mechanisms: manifest components, classes looked up by name, reflection constructors, audio engine math, storage, system effects, and resources. Read-only, it does not change settings or active effects. Most meaningful on the release APK.</string>
+    <string name="engine_probe_intro">Runs checks on this device to make sure R8 obfuscation and shrinking did not break engine mechanisms: manifest components, classes looked up by name, reflection constructors, audio engine math, storage, system effects (including a brief creation on an empty session), Shizuku service binding, and resources. It does not change settings or active effects. Most meaningful on the release APK.</string>
     <string name="engine_probe_run">Run test</string>
     <string name="engine_probe_running">Testing</string>
     <string name="engine_probe_summary">Passed %1$d, failed %2$d, warnings %3$d</string>
@@ -378,6 +378,8 @@
     <string name="engine_probe_schedule">Automatic schedule</string>
     <string name="engine_probe_storage">Storage</string>
     <string name="engine_probe_effects">System audio effects</string>
+    <string name="engine_probe_effects_live">Real effect creation</string>
+    <string name="engine_probe_shizuku">Shizuku service</string>
     <string name="engine_probe_service_state">Engine status</string>
     <string name="engine_probe_resources">Resources</string>
     <string name="perm_status_granted">Ready</string>
