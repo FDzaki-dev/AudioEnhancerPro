@@ -24,14 +24,15 @@ class IzinNavigationTest {
         source.replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("//[^\n]*"), "")
 
     @Test
-    fun `hub shows exactly three compact tiles that open the pages`() {
+    fun `hub shows exactly four compact tiles that open the pages`() {
         val src = code(dashboardSource)
         val hub = src.substringAfter("else -> {\n            val (coreReady, coreTotal)").substringBefore("private fun PermissionRow(")
-        assertEquals(3, Regex("KontrolNavTile\\(").findAll(hub).count())
-        assertEquals("ketiga ubin memakai varian padat", 3, Regex("compact = true").findAll(hub).count())
+        assertEquals("3 ubin izin + 1 ubin Uji mesin (B408)", 4, Regex("KontrolNavTile\\(").findAll(hub).count())
+        assertEquals("semua ubin memakai varian padat", 4, Regex("compact = true").findAll(hub).count())
         assertTrue(hub.contains("onOpenPage(IZIN_PAGE_CORE)"))
         assertTrue(hub.contains("onOpenPage(IZIN_PAGE_OPTIONAL)"))
         assertTrue(hub.contains("onOpenPage(IZIN_PAGE_AUTO)"))
+        assertTrue(hub.contains("onOpenPage(IZIN_PAGE_ENGINE)"))
         assertTrue("jarak antar-ubin padat", hub.contains("Arrangement.spacedBy(8.dp)"))
         assertFalse("hub tak boleh memuat kartu izin", hub.contains("PermissionRow("))
         assertFalse("hub tak boleh memuat kartu", hub.contains("SkeuCard"))
@@ -71,7 +72,7 @@ class IzinNavigationTest {
         val src = code(dashboardSource)
         assertTrue(src.contains("ShizukuGrant.start(context)"))
         assertTrue(src.contains("ShizukuGrant.stop()"))
-        listOf("IZIN_PAGE_HUB = 0", "IZIN_PAGE_CORE = 1", "IZIN_PAGE_OPTIONAL = 2", "IZIN_PAGE_AUTO = 3").forEach {
+        listOf("IZIN_PAGE_HUB = 0", "IZIN_PAGE_CORE = 1", "IZIN_PAGE_OPTIONAL = 2", "IZIN_PAGE_AUTO = 3", "IZIN_PAGE_ENGINE = 4").forEach {
             assertTrue("konstanta hilang: $it", src.contains(it))
         }
     }

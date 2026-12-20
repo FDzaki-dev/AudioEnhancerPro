@@ -42,6 +42,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import android.content.ClipData
+import android.content.ClipboardManager
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
@@ -53,11 +63,13 @@ import androidx.lifecycle.LifecycleOwner
  */
 internal enum class PermissionId { NOTIFICATIONS, BATTERY, DUMP, RECORD_AUDIO, INSTALL_PACKAGES, AUTO_NORMAL }
 
-/** Batch 402: halaman tab Izin (disimpan `rememberSaveable` di `BoosterScreen`): 0 = 3 ubin navigasi (tab), 1 = Izin inti, 2 = Izin opsional, 3 = Izin otomatis. */
+/** Batch 402: halaman tab Izin (disimpan `rememberSaveable` di `BoosterScreen`): 0 = ubin navigasi (tab; 3 ubin izin + B408 ubin Uji mesin), 1 = Izin inti, 2 = Izin opsional, 3 = Izin otomatis, 4 = Uji mesin (R8). */
 internal const val IZIN_PAGE_HUB = 0
 internal const val IZIN_PAGE_CORE = 1
 internal const val IZIN_PAGE_OPTIONAL = 2
 internal const val IZIN_PAGE_AUTO = 3
+/** Batch 408: halaman Uji mesin (R8) — instrumentasi mekanisme mesin untuk build rilis (lihat `EngineProbe`). */
+internal const val IZIN_PAGE_ENGINE = 4
 
 /** CORE = tanpanya fungsi utama (always-on) terganggu; OPTIONAL = fitur tambahan; AUTOMATIC = izin normal otomatis saat pasang. */
 internal enum class PermissionTier { CORE, OPTIONAL, AUTOMATIC }
@@ -304,6 +316,9 @@ internal fun PermissionDashboardTab(
             onOpenAppInfo()
         }) { Text(stringResource(R.string.perm_action_app_info)) }
         }
+        IZIN_PAGE_ENGINE -> {
+        EngineProbePage()
+        }
         else -> {
             val (coreReady, coreTotal) = tierSummary(PermissionTier.CORE)
             val (optReady, optTotal) = tierSummary(PermissionTier.OPTIONAL)
@@ -331,6 +346,14 @@ internal fun PermissionDashboardTab(
                     primary,
                     compact = true
                 ) { onOpenPage(IZIN_PAGE_AUTO) }
+                // Batch 408: pintu ke instrumentasi mesin (uji mekanisme saat R8 aktif); statis, tanpa status langsung.
+                KontrolNavTile(
+                    stringResource(R.string.perm_dash_group_engine),
+                    stringResource(R.string.perm_dash_engine_subtitle),
+                    Icons.Filled.BugReport,
+                    primary,
+                    compact = true
+                ) { onOpenPage(IZIN_PAGE_ENGINE) }
                 // Pesan keseluruhan hanya bila ada yang perlu perhatian (semua siap = ringkasan ubin sudah cukup).
                 if (overall != PermissionOverall.ALL_READY) {
                     Text(
@@ -381,6 +404,107 @@ private fun PermissionRow(
         if (!granted && actionLabel != null) {
             Spacer(modifier = Modifier.height(6.dp))
             SkeuOutlinedButton(onClick = onAction) { Text(actionLabel) }
+        }
+    }
+}
+
+/** Batch 408: judul baris hasil uji; id -> string (urutan = `EngineProbeId`). */
+private fun engineProbeTitle(id: EngineProbeId): Int = when (id) {
+    EngineProbeId.R8_MODE -> R.string.engine_probe_r8_mode
+    EngineProbeId.COMPONENTS -> R.string.engine_probe_components
+    EngineProbeId.NAMED_CLASSES -> R.string.engine_probe_named_classes
+    EngineProbeId.CONSTRUCTORS -> R.string.engine_probe_constructors
+    EngineProbeId.MATH_LABELS -> R.string.engine_probe_math_labels
+    EngineProbeId.MATH_CURVES -> R.string.engine_probe_math_curves
+    EngineProbeId.MATH_GUARDS -> R.string.engine_probe_math_guards
+    EngineProbeId.SCHEDULE -> R.string.engine_probe_schedule
+    EngineProbeId.STORAGE -> R.string.engine_probe_storage
+    EngineProbeId.EFFECTS -> R.string.engine_probe_effects
+    EngineProbeId.SERVICE_STATE -> R.string.engine_probe_service_state
+    EngineProbeId.RESOURCES -> R.string.engine_probe_resources
+}
+
+/**
+ * Batch 408 (permintaan user: menu khusus instrumentasi mesin di tab Izin, untuk menguji kecacatan mekanisme saat R8 shrinking aktif): halaman penuh `IZIN_PAGE_ENGINE`.
+ * Tombol menjalankan `EngineProbe.runAll` di `Dispatchers.Default` (hasil hanya di memori halaman), menampilkan ringkasan + satu baris per uji (judul, detail netral bahasa,
+ * status) dan tombol salin laporan teks. Hanya membaca: tak menyentuh service, efek aktif, atau pengaturan. Tanpa animasi, tanpa elipsis, teks membungkus.
+ */
+@Composable
+private fun EngineProbePage() {
+    val context = LocalContext.current
+    val haptics = rememberAppHaptics()
+    val scope = rememberCoroutineScope()
+    var results by remember { mutableStateOf<List<EngineProbeResult>?>(null) }
+    var running by remember { mutableStateOf(false) }
+    var copied by remember { mutableStateOf(false) }
+    SkeuCard {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.engine_probe_intro), style = MaterialTheme.typography.bodySmall)
+            SkeuButton(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (!running) {
+                        running = true
+                        copied = false
+                        scope.launch {
+                            results = withContext(Dispatchers.Default) { EngineProbe.runAll(context) }
+                            running = false
+                        }
+                    }
+                },
+                enabled = !running
+            ) { Text(stringResource(if (running) R.string.engine_probe_running else R.string.engine_probe_run)) }
+            val current = results
+            if (current != null) {
+                val summary = EngineProbe.summarize(current)
+                Text(
+                    stringResource(R.string.engine_probe_summary, summary.pass, summary.fail, summary.warn),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (summary.fail > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                )
+                current.forEach { EngineProbeRow(it) }
+                SkeuOutlinedButton(onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    val report = EngineProbe.formatReport(EngineProbe.header(context), current)
+                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("EngineProbe", report))
+                    copied = true
+                }) { Text(stringResource(R.string.engine_probe_copy)) }
+                if (copied) Text(stringResource(R.string.engine_probe_copied), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EngineProbeRow(result: EngineProbeResult) {
+    val scheme = MaterialTheme.colorScheme
+    val color = when (result.status) {
+        EngineProbeStatus.PASS -> scheme.primary
+        EngineProbeStatus.FAIL -> scheme.error
+        EngineProbeStatus.WARN -> scheme.tertiary
+        EngineProbeStatus.INFO -> scheme.onSurfaceVariant
+    }
+    val icon = when (result.status) {
+        EngineProbeStatus.PASS -> Icons.Filled.CheckCircle
+        EngineProbeStatus.FAIL -> Icons.Filled.Close
+        EngineProbeStatus.WARN -> Icons.Filled.Warning
+        EngineProbeStatus.INFO -> Icons.Filled.Info
+    }
+    val statusLabel = stringResource(
+        when (result.status) {
+            EngineProbeStatus.PASS -> R.string.engine_probe_status_pass
+            EngineProbeStatus.FAIL -> R.string.engine_probe_status_fail
+            EngineProbeStatus.WARN -> R.string.engine_probe_status_warn
+            EngineProbeStatus.INFO -> R.string.engine_probe_status_info
+        }
+    )
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.padding(top = 2.dp).size(18.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(engineProbeTitle(result.id)), fontWeight = FontWeight.Bold)
+            Text(result.detail, style = MaterialTheme.typography.bodySmall)
+            Text(statusLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = color, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }

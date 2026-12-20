@@ -1,5 +1,16 @@
 # Changelog
 
+## Batch 408: tab Izin — hub ke menu "Uji mesin (R8)" (instrumentasi mekanisme mesin saat R8 shrinking aktif)
+
+Permintaan user: "Tambahkan di tab izin. Hub yang mengarah ke menu khusus instrumentasi engine app, untuk menguji apakah ada kecacatan mekanisme saat R8 shrinking diaktifkan".
+
+- **Ubin ke-4** di hub tab Izin (`PermissionDashboard.kt`, `IZIN_PAGE_ENGINE = 4`) membuka halaman penuh Uji mesin (judul di `BoosterScreen.kt`). Tombol "Jalankan uji" memanggil `EngineProbe.runAll` di `Dispatchers.Default`; hasil = ringkasan (lulus/gagal/peringatan) + satu baris per uji (judul, detail netral bahasa, status) + tombol "Salin laporan" (teks siap tempel).
+- **12 uji** (`EngineProbe.kt`, baru): mode R8 (nama dikaburkan atau tidak; WARN bila tidak, karena hasil tak mewakili rilis), komponen manifest (semua Activity/Service/Receiver/Provider bisa dimuat lewat nama), kelas yang dicari lewat nama (ShizukuGrantService, ScheduleWorker, ServiceWatchdogWorker: nama runtime = nama sumber), konstruktor refleksi (layanan Shizuku, Worker, ViewModel), nilai emas hitungan mesin (label frekuensi/posisi, kurva kompresor+kejernihan, pembatas gain+bypass idle, jadwal), baca-tulis penyimpanan (berkas prefs sementara, dihapus lagi), efek audio sistem, status mesin, sumber daya.
+- Hanya MEMBACA: tak menyentuh service, efek aktif, atau pengaturan pengguna.
+- **Tes**: `EngineProbeTest` baru (6 tes: nilai emas lolos di build tanpa R8, mode WARN, ringkasan+format laporan, judul dua bahasa+pemetaan, hanya-baca, thread+keep rule) dan `IzinNavigationTest` diperbarui (hub 4 ubin padat, konstanta halaman).
+- Alasan 5 berkas kode: fitur baru (berkas probe + tesnya) + kontrak halaman Izin berubah (`IZIN_PAGE_ENGINE`) + judul di `BoosterScreen.kt`; resource: 22 string ID+EN.
+- NOT VERIFIED (kompilasi/CI/HP). Sintaks `kotlinc` 1.9.25: tanpa galat sintaks; galat sisa = tipe Android/Compose tak ter-resolve tanpa classpath.
+
 ## Batch 407: pulihkan tab yang terakhir diakses (layar utama + Pengaturan)
 
 Permintaan user: "tambahkan mekanisme pulihkan tab yang terakhir diakses".

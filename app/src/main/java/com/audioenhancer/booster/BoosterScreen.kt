@@ -2064,6 +2064,7 @@ fun BoosterScreen(
                     when (page) {
                         IZIN_PAGE_CORE -> R.string.perm_dash_group_core
                         IZIN_PAGE_OPTIONAL -> R.string.perm_dash_group_optional
+                        IZIN_PAGE_ENGINE -> R.string.perm_dash_group_engine
                         else -> R.string.perm_dash_group_auto
                     }
                 ),
