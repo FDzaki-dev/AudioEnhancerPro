@@ -115,7 +115,12 @@ fun SettingsScreen(
     // hanya isi tab yang ditampilkan (1-3 kartu, bukan 9 kartu dalam 1 scroll panjang). Scroll vertikal di isi tab tinggal jaring
     // pengaman bila konten tak muat (layar kecil / fontScale besar), bukan lagi cara utama menjangkau menu. Padding horizontal
     // ada DI DALAM area scroll supaya bayangan kartu tak terclip (alasan sama Batch 220). Tanpa HorizontalPager (B104-B105).
-    var settingsTab by rememberSaveable { mutableIntStateOf(0) }
+    // Batch 407 (pulihkan tab terakhir): peluncuran dingin membuka tab Pengaturan yang terakhir dipakai; rotasi/pemulihan proses tetap lewat `rememberSaveable`.
+    var settingsTab by rememberSaveable { mutableIntStateOf(PrefsHelper.getLastSettingsTab(context, SETTINGS_TAB_LAST_INDEX)) }
+    LaunchedEffect(settingsTab) {
+        val tab = settingsTab
+        withContext(Dispatchers.IO) { PrefsHelper.setLastSettingsTab(context, tab) }
+    }
     val tabLabelApp = stringResource(R.string.settings_app_section_title)
     val tabLabelTime = stringResource(R.string.settings_tab_time)
     val tabLabelAudio = stringResource(R.string.settings_tab_audio)

@@ -1159,7 +1159,13 @@ fun BoosterScreen(
     // tinggi, tetap 1 scrollport (lesson Batch 104-105: pager auto-height = regresi UI).
     // `latestOnSwipeTab` pakai `rememberUpdatedState` supaya blok `pointerInput(Unit)` TIDAK
     // restart tiap tab berubah (lesson Batch 138-140: key `value` = restart paksa di tengah gestur).
-    var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
+    // Batch 407 (pulihkan tab terakhir): nilai awal = tab terakhir yang tersimpan (peluncuran dingin); `rememberSaveable` tetap menang saat rotasi /
+    // proses dipulihkan sistem. Halaman dalam tab (Kontrol/Tampilan/Bantuan/Izin) sengaja TIDAK dipulihkan: selalu mulai dari ubin navigasi.
+    var selectedTabIndex by rememberSaveable { mutableIntStateOf(PrefsHelper.getLastMainTab(context, HORIZONTAL_TAB_LAST_INDEX)) }
+    LaunchedEffect(selectedTabIndex) {
+        val tab = selectedTabIndex
+        withContext(Dispatchers.IO) { PrefsHelper.setLastMainTab(context, tab) }
+    }
     var controlSheet by rememberSaveable { mutableIntStateOf(CONTROL_SHEET_NONE) }
     var kontrolPage by rememberSaveable { mutableIntStateOf(KONTROL_PAGE_HUB) }
     // Batch 399: Kembali dari halaman Preset Cepat/Kontrol -> ubin navigasi (sheet kontrol menangani Kembali-nya sendiri lebih dulu).

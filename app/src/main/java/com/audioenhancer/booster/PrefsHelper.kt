@@ -42,6 +42,8 @@ object PrefsHelper {
     private const val KEY_LAST_SEEN_CRASH = "last_seen_crash_ts"
     private const val KEY_USER_WANTS_RUNNING = "user_wants_running"
     private const val KEY_APP_THEME_STYLE = "app_theme_style"
+    private const val KEY_LAST_MAIN_TAB = "last_main_tab" // Batch 407
+    private const val KEY_LAST_SETTINGS_TAB = "last_settings_tab" // Batch 407
     // Batch 97: revert eksplisit user — layar utama BALIK ke 1 Column vertikal (pra-Batch
     // 94) sebagai DEFAULT. Struktur tab horizontal (TabRow+HorizontalPager, Batch 94-96)
     // TETAP ADA di kode (tidak dihapus), sekarang jadi opsi custom opt-in di SettingsScreen.kt.
@@ -557,6 +559,25 @@ object PrefsHelper {
 
     // --- Crash log: timestamp file crash terakhir yang SUDAH dilihat user, biar banner
     // "sempat crash" cuma nongol sekali per insiden, bukan tiap kali app dibuka ---
+    // --- Batch 407 (permintaan user: pulihkan tab yang terakhir diakses): indeks tab layar utama (Kontrol/Tampilan/Bantuan/Izin) dan tab Pengaturan
+    // (Aplikasi/Waktu/Audio/Data) disimpan terpisah. Absen atau di luar 0..lastIndex (mis. jumlah tab berubah di versi baru) = 0, bukan galat. ---
+    fun getLastMainTab(context: Context, lastIndex: Int): Int = readTab(context, KEY_LAST_MAIN_TAB, lastIndex)
+
+    fun setLastMainTab(context: Context, index: Int) = writeTab(context, KEY_LAST_MAIN_TAB, index)
+
+    fun getLastSettingsTab(context: Context, lastIndex: Int): Int = readTab(context, KEY_LAST_SETTINGS_TAB, lastIndex)
+
+    fun setLastSettingsTab(context: Context, index: Int) = writeTab(context, KEY_LAST_SETTINGS_TAB, index)
+
+    private fun readTab(context: Context, key: String, lastIndex: Int): Int {
+        val stored = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(key, 0)
+        return if (stored in 0..lastIndex) stored else 0
+    }
+
+    private fun writeTab(context: Context, key: String, index: Int) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putInt(key, index.coerceAtLeast(0)).apply()
+    }
+
     fun getLastSeenCrashTimestamp(context: Context): Long =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getLong(KEY_LAST_SEEN_CRASH, 0L)
 

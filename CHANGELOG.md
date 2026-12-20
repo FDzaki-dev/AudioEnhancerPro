@@ -1,5 +1,17 @@
 # Changelog
 
+## Batch 407: pulihkan tab yang terakhir diakses (layar utama + Pengaturan)
+
+Permintaan user: "tambahkan mekanisme pulihkan tab yang terakhir diakses".
+
+- **Penyimpanan** (`PrefsHelper.kt`): dua key baru, `last_main_tab` (tab layar utama: Kontrol/Tampilan/Bantuan/Izin) dan `last_settings_tab` (tab Pengaturan: Aplikasi/Waktu/Audio/Data), dengan getter/setter `getLastMainTab`/`setLastMainTab`/`getLastSettingsTab`/`setLastSettingsTab`. Nilai absen atau di luar `0..lastIndex` (mis. jumlah tab berubah di versi baru) dibaca sebagai tab pertama, indeks negatif ditulis 0.
+- **Layar utama** (`BoosterScreen.kt`): `selectedTabIndex` dimulai dari tab tersimpan; `rememberSaveable` tetap menang saat rotasi/proses dipulihkan sistem. Setiap perubahan tab ditulis di `Dispatchers.IO` lewat `LaunchedEffect`. Tampak di mode tab horizontal (mode vertikal menampilkan keempat halaman berurutan, tak ada tab terpilih).
+- **Pengaturan** (`SettingsScreen.kt`): `settingsTab` dimulai dari tab tersimpan dengan pola yang sama.
+- Halaman DI DALAM tab (ubin Kontrol/Tampilan/Bantuan/Izin/Data) sengaja tidak dipulihkan: tab terpulihkan selalu mulai dari ubin navigasinya (perilaku B399-B404 tak berubah). Tombol Kembali, gestur geser tab, dan intent pintasan/widget tidak diubah.
+- **Tes** +3 di `PrefsHelperTest` (Robolectric): default tab pertama, round-trip dua key mandiri, nilai di luar rentang jatuh ke tab pertama.
+- Alasan 4 berkas kode: kontrak data `PrefsHelper` bertambah dua key + dua layar pemakai + tes.
+- NOT VERIFIED (kompilasi/CI/HP). Sintaks `kotlinc` 1.9.25 dibandingkan baseline v406: tak ada galat sintaks baru.
+
 ## Batch 406: siluet knob dipertajam — garis tepi terang, wajah lebih terang dari latar, ukiran lebih pekat, bentuk lebih ekstrem
 
 Laporan user (setelah B405): "Siluet nya kurang tajam/menyatu dengan background gelap. Tuning lagi sampai mentok!!".

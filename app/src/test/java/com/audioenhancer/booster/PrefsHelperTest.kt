@@ -251,4 +251,30 @@ class PrefsHelperTest {
         PrefsHelper.setAppThemeStyle(context, PrefsHelper.APP_THEME_AMOLED_GLASS)
         assertEquals(PrefsHelper.APP_THEME_AMOLED_GLASS, PrefsHelper.getAppThemeStyle(context))
     }
+
+    // Batch 407: pulihkan tab yang terakhir diakses (layar utama + Pengaturan, dua key terpisah).
+    @Test
+    fun `last tabs default to the first tab`() {
+        assertEquals(0, PrefsHelper.getLastMainTab(context, 3))
+        assertEquals(0, PrefsHelper.getLastSettingsTab(context, 3))
+    }
+
+    @Test
+    fun `last main tab and last settings tab round-trip independently`() {
+        PrefsHelper.setLastMainTab(context, 2)
+        PrefsHelper.setLastSettingsTab(context, 3)
+        assertEquals(2, PrefsHelper.getLastMainTab(context, 3))
+        assertEquals(3, PrefsHelper.getLastSettingsTab(context, 3))
+        PrefsHelper.setLastMainTab(context, 1)
+        assertEquals(1, PrefsHelper.getLastMainTab(context, 3))
+        assertEquals(3, PrefsHelper.getLastSettingsTab(context, 3))
+    }
+
+    @Test
+    fun `stored tab outside the current range falls back to the first tab`() {
+        PrefsHelper.setLastMainTab(context, 3)
+        assertEquals("jumlah tab menyusut di versi baru", 0, PrefsHelper.getLastMainTab(context, 2))
+        PrefsHelper.setLastSettingsTab(context, -5)
+        assertEquals("indeks negatif ditulis sebagai 0", 0, PrefsHelper.getLastSettingsTab(context, 3))
+    }
 }
