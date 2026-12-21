@@ -59,6 +59,14 @@ class TampilanNavigationTest {
     }
 
     @Test
+    fun `hub tiles are compact with tight spacing so the tab never overflows or scrolls`() {
+        val hub = bodyOf(code(boosterSource), "fun TampilanHub() {")
+        assertEquals("kedua ubin varian padat", 2, Regex("compact = true").findAll(hub).count())
+        assertTrue("jarak ubin 6 dp (sama dgn Bantuan)", hub.contains("Arrangement.spacedBy(6.dp)"))
+        assertFalse("tak ada jarak 12 dp lagi", hub.contains("Arrangement.spacedBy(12.dp)"))
+    }
+
+    @Test
     fun `style grid and sheet moved whole into the destination`() {
         val src = code(boosterSource)
         val dest = bodyOf(src, "fun TampilanDestination() {")

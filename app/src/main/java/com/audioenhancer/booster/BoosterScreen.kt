@@ -1831,7 +1831,9 @@ fun BoosterScreen(
 
     @Composable
     fun TampilanHub() {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Batch 416 (video HP: ubin kebesaran, kepotong, layar jadi bisa digulir): ubin varian padat + jarak 6 dp seperti tab Bantuan/Izin. Ubin sakelar
+        // dulu membungkus judul 2 baris + deskripsi 4 baris (±142 dp); varian padat (judul 14 sp, padding 8 dp) memadatkannya ke ±85 dp.
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                 val stateText = stringResource(if (useDynamicColor) R.string.tampilan_toggle_on else R.string.tampilan_toggle_off)
                 KontrolNavTile(
@@ -1840,7 +1842,8 @@ fun BoosterScreen(
                     Icons.Filled.Palette,
                     MaterialTheme.colorScheme.primary,
                     stateText = stateText,
-                    trailing = { SkeuSwitch(checked = useDynamicColor, onCheckedChange = null) }
+                    trailing = { SkeuSwitch(checked = useDynamicColor, onCheckedChange = null) },
+                    compact = true
                 ) {
                     val on = !useDynamicColor
                     onUseDynamicColorChange(on)
@@ -1857,7 +1860,8 @@ fun BoosterScreen(
                     stringResource(R.string.tampilan_nav_style_default)
                 },
                 activeOption?.icon ?: Icons.Filled.Palette,
-                MaterialTheme.colorScheme.primary
+                MaterialTheme.colorScheme.primary,
+                compact = true
             ) {
                 tampilanPage = TAMPILAN_PAGE_STYLE
             }
@@ -2378,7 +2382,9 @@ fun BoosterScreen(
             }
         }
 
-        AuroraGlyphDivider() // Batch 415: hanya tema HUD (Aurora Borealis); lain = tanpa gambar/tata letak
+        // Batch 416: HANYA mode gulir vertikal (default). Mode tab horizontal = layar viewport-fit tanpa gulir; pembatas (±35 dp dgn jarak) membuat hub tab
+        // Tampilan/Bantuan/Izin meluap + terpotong (video HP user setelah B415).
+        if (!useHorizontalLayout) AuroraGlyphDivider() // Batch 415: hanya tema HUD (Aurora Borealis); lain = tanpa gambar/tata letak
 
         // Batch 120 (Fase 8E, part 2/2 - lihat PROJECT_STATE.md RESUME POINT): kartu
         // spectrum visualizer. 3 kondisi tampilan: (a) izin RECORD_AUDIO belum ada ->

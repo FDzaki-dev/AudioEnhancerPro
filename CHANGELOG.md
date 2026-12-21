@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 416: koreksi hub/ubin kebesaran — kliping dan gulir vertikal di mode tab horizontal
+
+Keluhan user (video HP, tema Aurora Borealis): "Ubin/hub kebesaran sampai kliping dan bisa scrolling vertikal!!". Akar yang terbaca dari video: tinggi di atas bilah tab (header + toggle + status + visualizer) ditambah ubin melebihi layar 812 dp; pembatas ramai B415 menambah ±35 dp (teks 16 dp + dua jarak), dan ubin sakelar "Warna ikut wallpaper" membungkus judul 2 baris + deskripsi 4 baris (±142 dp).
+
+- `BoosterScreen.kt`: `AuroraGlyphDivider` kini hanya `if (!useHorizontalLayout)` (mode gulir vertikal default, yang memang menggulir); mode tab horizontal (viewport-fit) tanpa pembatas. `TampilanHub`: kedua ubin `compact = true` (judul 14 sp, padding 8 dp, lencana 40 dp) dan jarak ubin 12 -> 6 dp, sama dgn tab Bantuan/Izin.
+- `SpaceBackdropTest.kt` +asersi (divider tak dipakai di mode tab horizontal); `TampilanNavigationTest.kt` +1 tes (ubin padat + jarak 6 dp).
+- Tanpa string baru, tanpa perubahan layanan/izin. Tema lain tak terpengaruh oleh perubahan divider (sudah tak menggambar apa pun).
+- NOT VERIFIED (CI/HP; sintaks `kotlinc` bersih). Bila tab masih meluap di HP: kandidat berikutnya = ringkas header/visualizer di mode tab (bukan gulir internal tab).
+
 ## Batch 415: Aurora Borealis Fase 4 — pembatas ramai (pemisah antar-grup di layar utama)
 
 Arahan user: "Segera" (lanjut item tak-terblokir berikutnya di RESUME POINT: Aurora Fase 4). Penempatan memakai usul PROJECT_STATE (pemisah antar-grup di layar utama).

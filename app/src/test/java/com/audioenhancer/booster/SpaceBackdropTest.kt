@@ -120,6 +120,7 @@ class SpaceBackdropTest {
         assertTrue(screen.contains("AuroraGlyphCrown(Modifier.padding(top = 8.dp))"))
         assertTrue("pembatas ramai: satu pemisah antar-grup di layar utama, sebelum kartu visualizer", screen.indexOf("AuroraGlyphDivider() ") in 0 until screen.indexOf("val recordAudioLauncher"))
         assertEquals("pembatas ramai dipanggil tepat sekali", 1, screen.split("AuroraGlyphDivider()").size - 1)
+        assertTrue("B416: tak dipakai di mode tab horizontal (viewport-fit, tanpa gulir)", screen.contains("if (!useHorizontalLayout) AuroraGlyphDivider()"))
         val pattern = screen.substringAfter("private val AURORA_DIVIDER_PATTERN = listOf(").substringBefore(")\n")
         val probe = screen.substringAfter("private val AURORA_GLYPH_PROBE = listOf(").substringBefore(")\n")
         Regex("\"(.)\"").findAll(pattern).map { it.groupValues[1] }.forEach {
