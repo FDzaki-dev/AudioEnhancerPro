@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 422: perbaikan temuan CI run 217 (B421)
+
+Laporan run 217 (B421, mencakup B413-B421): ArchUnit 12/0, SpotBugs 0, detekt 0, detekt typed 0, kompilator 0 semuanya lulus; temuan hanya 2 warning lint dan 2 tes gagal (472/474), semuanya dari B421.
+
+- Tes `KontrolNavigationTest.destination replaces the main content and back returns to the hub`: cabang `TAMPILAN_PAGE_AURORA` menyela rantai `else if` halaman utama. Cabang kini di awal `TampilanDestination()` (`AuroraPhaseDestination()` lalu `return`); rantai utama persis seperti sebelumnya.
+- Tes `SpaceBackdropTest.every depth theme carries its own knob decor...` (9 vs 8): `buildBorealSkeuTokens` menyalin dgn `knobDecor = phasedKnob` (bukan profil kedalaman ke-9); tes mengecualikan `phasedKnob`. Tes `BorealPhaseMaskTest` disesuaikan dgn letak cabang baru.
+- Lint `PluralsCandidate` ID+EN: `aurora_phase_nav_multi` kini `<plurals>` (ID one/other sama; EN one/other) dan dipakai lewat `pluralStringResource`.
+- Tanpa perubahan perilaku untuk pengguna.
+- NOT VERIFIED (CI; sintaks `kotlinc` bersih).
+
 ## Batch 421: pilihan manual fase warna Aurora Borealis (kunci 1 fase atau beberapa)
 
 Permintaan user: "Bisalah di tab bagian gaya tema Aurora Borealis dikasih hub khusus kalau mau lock-in manual 1/lebih phase warna tertentu".

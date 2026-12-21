@@ -414,7 +414,10 @@
     <string name="aurora_phase_title">Aurora color phase</string>
     <string name="aurora_phase_hint">Pick 1 phase to lock the color. Pick more than 1 so the color switches between the picked phases each time Boomly is opened again. At least 1 phase stays on.</string>
     <string name="aurora_phase_nav_all">Cycling through 4 phases</string>
-    <string name="aurora_phase_nav_multi">Cycling through %1$d phases</string>
+    <plurals name="aurora_phase_nav_multi">
+        <item quantity="one">Cycling through %1$d phase</item>
+        <item quantity="other">Cycling through %1$d phases</item>
+    </plurals>
     <string name="aurora_phase_nav_locked">Locked: %1$s</string>
     <string name="aurora_phase_0_desc">Emerald green, the default color</string>
     <string name="aurora_phase_1_desc">Cool glacial cyan</string>

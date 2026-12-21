@@ -415,7 +415,10 @@
     <string name="aurora_phase_title">Fase warna Aurora</string>
     <string name="aurora_phase_hint">Pilih 1 fase untuk mengunci warna. Pilih lebih dari 1 supaya warna berganti di antara fase terpilih setiap Boomly dibuka lagi. Minimal 1 fase menyala.</string>
     <string name="aurora_phase_nav_all">Berganti di 4 fase</string>
-    <string name="aurora_phase_nav_multi">Berganti di %1$d fase</string>
+    <plurals name="aurora_phase_nav_multi">
+        <item quantity="one">Berganti di %1$d fase</item>
+        <item quantity="other">Berganti di %1$d fase</item>
+    </plurals>
     <string name="aurora_phase_nav_locked">Terkunci: %1$s</string>
     <string name="aurora_phase_0_name" translatable="false">Boreal Emerald</string>
     <string name="aurora_phase_1_name" translatable="false">Glacial Cyan</string>

@@ -444,7 +444,8 @@ class SpaceBackdropTest {
     @Test
     fun `every depth theme carries its own knob decor drawn once in the draw cache`() {
         val theme = code(themeSource)
-        val assigned = Regex("""\bknobDecor\s*=\s*(\w+)""").findAll(theme).map { it.groupValues[1] }.toList()
+        // B421: `buildBorealSkeuTokens` menyalin BorealDepth dgn `knobDecor = phasedKnob` (salinan fase, bukan profil kedalaman ke-9): dikecualikan dari hitungan profil.
+        val assigned = Regex("""\bknobDecor\s*=\s*(\w+)""").findAll(theme).map { it.groupValues[1] }.filter { it != "phasedKnob" }.toList()
         assertEquals("8 profil kedalaman = 8 dekor knob", 8, assigned.size)
         assertEquals("tiap tema punya objek dekor sendiri", 8, assigned.toSet().size)
         val motifs = assigned.map { name ->

@@ -1922,7 +1922,7 @@ fun BoosterScreen(
                     when (phaseCount) {
                         1 -> stringResource(R.string.aurora_phase_nav_locked, stringResource(auroraPhaseNameRes(BorealPhaseMask.first(auroraPhaseMask))))
                         BorealPhaseCycle.COUNT -> stringResource(R.string.aurora_phase_nav_all)
-                        else -> stringResource(R.string.aurora_phase_nav_multi, phaseCount)
+                        else -> pluralStringResource(R.plurals.aurora_phase_nav_multi, phaseCount, phaseCount)
                     },
                     Icons.Filled.Palette,
                     borealPhaseAccent(auroraPhase),
@@ -1968,6 +1968,11 @@ fun BoosterScreen(
 
     @Composable
     fun TampilanDestination() {
+        // Batch 421 (perbaikan CI run 217): cabang layar Fase warna Aurora di SINI, bukan di rantai `else if` utama, supaya urutan rantai halaman (dijaga tes) tak berubah.
+        if (tampilanPage == TAMPILAN_PAGE_AURORA) {
+            AuroraPhaseDestination()
+            return
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SkeuIconButton(onClick = { tampilanPage = TAMPILAN_PAGE_HUB }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
@@ -2311,8 +2316,6 @@ fun BoosterScreen(
         ) {
         if (kontrolPage != KONTROL_PAGE_HUB) {
         KontrolDestination()
-        } else if (tampilanPage == TAMPILAN_PAGE_AURORA) {
-        AuroraPhaseDestination() // Batch 421
         } else if (tampilanPage != TAMPILAN_PAGE_HUB) {
         TampilanDestination()
         } else if (bantuanPage != BANTUAN_PAGE_HUB) {
