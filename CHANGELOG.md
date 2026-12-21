@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 423: kurva EQ tidak ikut digambar ulang tanpa perlu
+
+Perapian anti-jank pada kurva Equalizer. Tampilan dan perilaku tidak berubah.
+
+- `EqCurveEditor.kt`: parameter `List` mentah diganti tipe stabil (`EqBandFrequencies` `@Immutable`, `SnapshotStateList<Short>`) agar composable bisa di-skip.
+- `BoosterScreen.kt`: pemanggil membungkus frekuensi dengan `remember`.
+- Dasar: CI run 218 (B422) semua hijau. NOT VERIFIED (kompilasi/CI/HP; dampak fps belum diukur).
+
 ## Batch 422: perbaikan temuan CI run 217 (B421)
 
 Laporan run 217 (B421, mencakup B413-B421): ArchUnit 12/0, SpotBugs 0, detekt 0, detekt typed 0, kompilator 0 semuanya lulus; temuan hanya 2 warning lint dan 2 tes gagal (472/474), semuanya dari B421.

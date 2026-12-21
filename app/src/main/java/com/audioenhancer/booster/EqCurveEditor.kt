@@ -19,7 +19,9 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -70,6 +72,10 @@ internal fun clampLabelCenter(center: Float, textWidth: Float, canvasWidth: Floa
     return if (canvasWidth > textWidth) center.coerceIn(half, canvasWidth - half) else center
 }
 
+/** Batch 423: pembungkus stabil frekuensi tengah band (`List` mentah membuat [EqCurveEditor] tak bisa di-skip). */
+@Immutable
+internal data class EqBandFrequencies(val hz: List<Int>)
+
 /**
  * Kurva EQ drag-point. Titik per band cuma bisa digeser VERTIKAL (gain) — posisi
  * horizontal tetap sesuai urutan band (frekuensi TIDAK bisa diubah user, sama seperti
@@ -82,8 +88,8 @@ internal fun EqCurveEditor(
     bandCount: Int,
     levelMin: Short,
     levelMax: Short,
-    centerFreqsHz: List<Int>,
-    levels: List<Short>,
+    frequencies: EqBandFrequencies,
+    levels: SnapshotStateList<Short>,
     onBandChange: (Int, Short) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -130,8 +136,8 @@ internal fun EqCurveEditor(
             isFakeBoldText = true
         }
     }
-    val freqLabels = remember(centerFreqsHz, bandCount) {
-        List(bandCount) { i -> formatFreqLabel(centerFreqsHz.getOrElse(i) { 0 }) }
+    val freqLabels = remember(frequencies, bandCount) {
+        List(bandCount) { i -> formatFreqLabel(frequencies.hz.getOrElse(i) { 0 }) }
     }
     val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(6f, 6f)) }
     val fillBrush = remember(accent, accent2) {

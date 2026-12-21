@@ -2963,7 +2963,7 @@ private fun EqualizerSection(
                     bandCount = bandCount,
                     levelMin = levelMin,
                     levelMax = levelMax,
-                    centerFreqsHz = centerFreqsHz,
+                    frequencies = remember(centerFreqsHz) { EqBandFrequencies(centerFreqsHz) },
                     levels = levels,
                     onBandChange = { band, level ->
                         if (levels[band] != level) {
