@@ -107,7 +107,7 @@ class SpaceBackdropTest {
     fun `aurora glyph kit is static hud only and never shows tofu`() {
         val screen = code(sourceOf("src/main/java/com/audioenhancer/booster/BoosterScreen.kt"))
         val settings = code(sourceOf("src/main/java/com/audioenhancer/booster/SettingsScreen.kt"))
-        listOf("internal fun AuroraGlyphCrown(", "internal fun AuroraGlyphCompass(").forEach { marker ->
+        listOf("internal fun AuroraGlyphCrown(", "internal fun AuroraGlyphCompass(", "internal fun AuroraGlyphDivider(").forEach { marker ->
             val fn = bodyOf(screen, marker)
             assertTrue("$marker: hanya tema HUD", fn.contains("if (spec == null || spec.kind != DepthOrnamentKind.HUD) return"))
             listOf("InfiniteTransition", "withFrameNanos", "animate", "graphicsLayer", "Ellipsis", "BlurMaskFilter").forEach {
@@ -118,6 +118,13 @@ class SpaceBackdropTest {
         }
         assertTrue("risiko tofu diperiksa lewat hasGlyph", bodyOf(screen, "private fun rememberAuroraGlyphsSupported()").contains("hasGlyph"))
         assertTrue(screen.contains("AuroraGlyphCrown(Modifier.padding(top = 8.dp))"))
+        assertTrue("pembatas ramai: satu pemisah antar-grup di layar utama, sebelum kartu visualizer", screen.indexOf("AuroraGlyphDivider() ") in 0 until screen.indexOf("val recordAudioLauncher"))
+        assertEquals("pembatas ramai dipanggil tepat sekali", 1, screen.split("AuroraGlyphDivider()").size - 1)
+        val pattern = screen.substringAfter("private val AURORA_DIVIDER_PATTERN = listOf(").substringBefore(")\n")
+        val probe = screen.substringAfter("private val AURORA_GLYPH_PROBE = listOf(").substringBefore(")\n")
+        Regex("\"(.)\"").findAll(pattern).map { it.groupValues[1] }.forEach {
+            assertTrue("glyph pembatas $it wajib ada di probe tofu", probe.contains("\"$it\""))
+        }
         assertTrue(settings.contains("AuroraGlyphCompass(Modifier.padding(start = 22.dp, top = 10.dp, end = 22.dp))"))
     }
 

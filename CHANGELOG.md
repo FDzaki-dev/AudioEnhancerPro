@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 415: Aurora Borealis Fase 4 — pembatas ramai (pemisah antar-grup di layar utama)
+
+Arahan user: "Segera" (lanjut item tak-terblokir berikutnya di RESUME POINT: Aurora Fase 4). Penempatan memakai usul PROJECT_STATE (pemisah antar-grup di layar utama).
+
+- `BoosterScreen.kt`: `AuroraGlyphDivider` (internal) = 9 glyph `◈ ❖ ✦ ❖ ◈ ❖ ✦ ❖ ◈` dipisah 8 hairline gradasi (terang selalu mendekati `❖`), dari pola spesifikasi 13 glyph yang dipersingkat agar muat di layar sempit; hanya tema HUD (Aurora Borealis), statis, `softWrap = false`, pengganti ASCII `o + *` bila font tak punya glyph. Glyph SAMA dgn `AURORA_GLYPH_PROBE` (tak ada risiko tofu baru). Dipanggil SEKALI di layar utama tepat sebelum kartu spektrum visualizer.
+- `SpaceBackdropTest.kt`: tes kit glyph mencakup divider (hanya HUD, tanpa animasi/ellipsis, pengganti ASCII) + asersi penempatan (sebelum kartu visualizer, satu pemanggilan) + semua glyph pola ada di probe tofu.
+- Tema lain: 0 perubahan (komposabel keluar lebih awal, tanpa tata letak). Tanpa timer/animasi.
+- NOT VERIFIED (CI/HP; sintaks `kotlinc` bersih).
+
 ## Batch 414: fase "Memasang update…" punya umpan balik — tombol pasang tak lagi diam membatu
 
 Keluhan user (bersama laporan Uji mesin B413: semua PASS, `SHIZUKU uid=2000 bind=ok dispatch=ok`, jadi jalur pasang senyap Shizuku sehat): "Kenapa button silent install itu gak ada efek responsif nya/diam membatu. Tahu-tahu udah ke-update aja!!".

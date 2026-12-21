@@ -713,6 +713,38 @@ internal fun AuroraGlyphCompass(modifier: Modifier = Modifier) {
     }
 }
 
+// Batch 415 (Aurora Borealis Fase 4, pembatas ramai): pola spesifikasi `◈═══❖═══✦═══❖═══◈...` dipersingkat jadi 9 glyph supaya muat di layar sempit;
+// garis `═` diganti hairline gradasi (kit B394). Glyph yang sama dgn probe `AURORA_GLYPH_PROBE` (tak ada glyph baru = tak ada risiko tofu baru).
+private val AURORA_DIVIDER_PATTERN = listOf("◈", "❖", "✦", "❖", "◈", "❖", "✦", "❖", "◈")
+
+private fun auroraAsciiGlyph(glyph: String): String = when (glyph) {
+    "◈" -> "o"
+    "❖" -> "+"
+    else -> "*"
+}
+
+/** Batch 415: pembatas ramai statis = pemisah antar-grup di layar utama (antara kelompok status/banner dan kelompok visualizer + kontrol). Selain tema HUD = tidak menggambar apa pun. */
+@Composable
+internal fun AuroraGlyphDivider(modifier: Modifier = Modifier) {
+    val spec = LocalSkeuTokens.current.depth?.ornament
+    if (spec == null || spec.kind != DepthOrnamentKind.HUD) return
+    val glyphs = rememberAuroraGlyphsSupported()
+    val (leftLine, rightLine) = rememberAuroraHairlines(spec)
+    val accent = spec.ring.copy(alpha = spec.ringAlpha)
+    val style = MaterialTheme.typography.labelSmall
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        AURORA_DIVIDER_PATTERN.forEachIndexed { index, glyph ->
+            // Celah ganjil = gradasi naik ke glyph kanan, genap = turun dari glyph kiri: terang selalu mendekati `❖`.
+            if (index > 0) Box(Modifier.weight(1f).height(1.dp).background(if (index % 2 == 1) leftLine else rightLine))
+            Text(if (glyphs) glyph else auroraAsciiGlyph(glyph), color = accent, style = style, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
 // Batch 141: swipe lintas tab Mode Tab Horizontal TANPA pager. Jarak geser horizontal minimum
 // (dp) supaya dihitung sebagai niat pindah tab — di bawah ini diabaikan (cegah pindah tab
 // tak sengaja). Indeks tab terakhir = 3 (4 tab: Kontrol/Tampilan/Bantuan/Izin, sama dgn `tabLabels`).
@@ -2345,6 +2377,8 @@ fun BoosterScreen(
                 }
             }
         }
+
+        AuroraGlyphDivider() // Batch 415: hanya tema HUD (Aurora Borealis); lain = tanpa gambar/tata letak
 
         // Batch 120 (Fase 8E, part 2/2 - lihat PROJECT_STATE.md RESUME POINT): kartu
         // spectrum visualizer. 3 kondisi tampilan: (a) izin RECORD_AUDIO belum ada ->
