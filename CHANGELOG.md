@@ -1,5 +1,16 @@
 # Changelog
 
+## Batch 419: Aurora Borealis Fase 4 selesai — penanda item `✦` Sorotan, `⬡` Modul, `❖` Sekunder
+
+Arahan user: "2" (sisa Fase 4 dengan usul saya). Semua hanya tema HUD (Aurora Borealis) dan memakai slot yang sama dengan elemen lama = 0 dp tinggi/lebar tambahan (pelajaran B415/B416).
+
+- `BoosterScreen.kt`: (a) `UpdateBannerIcon` menggantikan ikon `SystemUpdate` 18 dp di banner update dengan `✦` (`Paint.hasGlyph` sekali; tanpa glyph = ikon lama); (b) `BorealHexShape` (`GenericShape` level atas, dibuat sekali) = bentuk lencana ikon `KontrolNavTile` di tema HUD, kotak lencana 40/52 dp SAMA, tema lain tetap kotak membulat; (c) glyph `▸` (B418) dan `✦` diberi `clearAndSetSemantics` agar TalkBack tak membacanya. Impor `GenericShape`, `Shape`, `clearAndSetSemantics`.
+- `SkeuomorphicComponents.kt`: `borealSecondaryPrefix()` = `❖ ` bila HUD + glyph ada, selain itu string kosong.
+- `PermissionDashboard.kt`: deskripsi `PermissionRow` (layar tujuan Izin, bisa digulir) diawali `borealSecondaryPrefix()`; tema lain persis seperti sebelumnya.
+- `SpaceBackdropTest.kt` +1 tes (HUD saja, slot sama, fallback, segi enam 1 moveTo + 5 lineTo, awalan kosong di tema lain, dipakai di tempatnya, tanpa animasi/ellipsis, glyph dekoratif).
+- Alasan 4 berkas: satu paket penanda item (3 penanda tersebar di 3 berkas kode utama + tes).
+- NOT VERIFIED (CI/HP; sintaks `kotlinc` bersih). Aurora Fase 4 selesai; Fase 5 (siklus warna) butuh keputusan user.
+
 ## Batch 418: Aurora Borealis Fase 4 — penanda item `▸` (Aksi) di ubin navigasi hub
 
 Arahan user: "Next". Penempatan dipilih yang TIDAK mengubah ukuran apa pun (pelajaran B415/B416): panah ubin navigasi diganti glyph di slot yang sama.

@@ -391,7 +391,7 @@ private fun PermissionRow(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, fontWeight = FontWeight.Bold)
-                Text(body, style = MaterialTheme.typography.bodySmall)
+                Text(borealSecondaryPrefix() + body, style = MaterialTheme.typography.bodySmall) // Batch 419: `❖` Sekunder (hanya HUD)
                 Text(
                     stringResource(if (granted) R.string.perm_status_granted else R.string.perm_status_missing),
                     style = MaterialTheme.typography.labelMedium,

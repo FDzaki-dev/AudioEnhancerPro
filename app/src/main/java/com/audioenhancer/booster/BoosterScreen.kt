@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -68,6 +69,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -75,6 +77,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -460,12 +463,7 @@ private fun UpdateBanner(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    Icons.Filled.SystemUpdate,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
+                UpdateBannerIcon()
                 Text(
                     stringResource(R.string.update_banner_message, info.versionName),
                     style = MaterialTheme.typography.bodySmall,
@@ -2641,6 +2639,8 @@ internal fun KontrolNavTile(
     val badgeSize = if (compact) 40.dp else 52.dp
     val badgeIconSize = if (compact) 22.dp else 28.dp
     val rowGap = if (compact) 10.dp else 14.dp
+    val hud = LocalSkeuTokens.current.depth?.ornament?.kind == DepthOrnamentKind.HUD
+    val badgeShape: Shape = if (hud) BorealHexShape else RoundedCornerShape(if (compact) 12.dp else 16.dp) // Batch 419: `⬡` Modul
     SkeuTile(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -2651,7 +2651,7 @@ internal fun KontrolNavTile(
             horizontalArrangement = Arrangement.spacedBy(rowGap)
         ) {
             Box(
-                modifier = Modifier.size(badgeSize).clip(RoundedCornerShape(if (compact) 12.dp else 16.dp)).background(badge),
+                modifier = Modifier.size(badgeSize).clip(badgeShape).background(badge),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(badgeIconSize))
@@ -2670,6 +2670,34 @@ internal fun KontrolNavTile(
     }
 }
 
+/** Batch 419 (Aurora Borealis Fase 4, penanda `⬡` Modul): lencana ikon ubin navigasi hub berbentuk segi enam (ujung atas/bawah) di tema HUD; bentuk dibuat SEKALI (nilai level
+ *  atas, bukan di komposisi) dan memakai kotak lencana yang SAMA (40/52 dp) = 0 dp tinggi/lebar tambahan. Tema lain tetap kotak membulat. */
+private val BorealHexShape = GenericShape { size, _ ->
+    moveTo(size.width / 2f, 0f)
+    lineTo(size.width, size.height * 0.25f)
+    lineTo(size.width, size.height * 0.75f)
+    lineTo(size.width / 2f, size.height)
+    lineTo(0f, size.height * 0.75f)
+    lineTo(0f, size.height * 0.25f)
+    close()
+}
+
+/** Batch 419 (penanda `✦` Sorotan): ikon di kiri judul banner update. Tema HUD + glyph ada (`Paint.hasGlyph` sekali) = `✦` di slot SAMA (18 dp, 0 dp tambahan), dekoratif
+ *  (tanpa semantik); selain itu ikon `SystemUpdate` lama. */
+@Composable
+private fun UpdateBannerIcon() {
+    val tint = MaterialTheme.colorScheme.primary
+    val hud = LocalSkeuTokens.current.depth?.ornament?.kind == DepthOrnamentKind.HUD
+    val glyphOk = remember(hud) { hud && android.graphics.Paint().hasGlyph("✦") }
+    if (glyphOk) {
+        Box(modifier = Modifier.size(18.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+            Text("✦", color = tint, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        }
+    } else {
+        Icon(Icons.Filled.SystemUpdate, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+    }
+}
+
 /** Batch 418 (Aurora Borealis Fase 4, penanda item `▸` Aksi): panah ubin navigasi hub. Tema HUD (Aurora Borealis) memakai glyph `▸` statis di slot SAMA (24/28 dp) =
  *  0 dp tinggi/lebar tambahan; tema lain, atau font HP tanpa glyph (`Paint.hasGlyph`, diperiksa sekali), tetap memakai ikon panah lama (tanpa pengganti ASCII). */
 @Composable
@@ -2678,7 +2706,7 @@ private fun NavTileChevron(accent: Color, compact: Boolean) {
     val hud = LocalSkeuTokens.current.depth?.ornament?.kind == DepthOrnamentKind.HUD
     val glyphOk = remember(hud) { hud && android.graphics.Paint().hasGlyph("▸") }
     if (glyphOk) {
-        Box(modifier = Modifier.size(side), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(side).clearAndSetSemantics { }, contentAlignment = Alignment.Center) { // Batch 419: glyph dekoratif, TalkBack tak membacanya
             Text("▸", color = accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
     } else {

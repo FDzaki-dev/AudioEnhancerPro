@@ -130,6 +130,35 @@ class SpaceBackdropTest {
     }
 
     @Test
+    fun `aurora item markers highlight module and secondary take no extra layout`() {
+        val screen = code(sourceOf("src/main/java/com/audioenhancer/booster/BoosterScreen.kt"))
+        val skeu = code(sourceOf("src/main/java/com/audioenhancer/booster/SkeuomorphicComponents.kt"))
+        val perm = code(sourceOf("src/main/java/com/audioenhancer/booster/PermissionDashboard.kt"))
+        val banner = bodyOf(screen, "private fun UpdateBannerIcon(")
+        assertTrue("hanya HUD + glyph diperiksa sekali", banner.contains("DepthOrnamentKind.HUD") && banner.contains("remember(hud)") && banner.contains("hasGlyph(\"✦\")"))
+        assertTrue("slot SAMA dgn ikon lama 18 dp", Regex("Modifier\\.size\\(18\\.dp\\)").findAll(banner).count() == 2)
+        assertTrue("fallback = ikon SystemUpdate lama", banner.contains("Icons.Filled.SystemUpdate"))
+        assertTrue("dekoratif: tanpa semantik", banner.contains("clearAndSetSemantics"))
+        assertTrue("dipakai di banner", bodyOf(screen, "private fun UpdateBanner(").contains("UpdateBannerIcon()"))
+        val tile = bodyOf(screen, "internal fun KontrolNavTile(")
+        assertTrue("lencana segi enam hanya HUD", tile.contains("if (hud) BorealHexShape else RoundedCornerShape(if (compact) 12.dp else 16.dp)"))
+        assertTrue("ukuran lencana tak berubah", tile.contains("Modifier.size(badgeSize).clip(badgeShape)"))
+        val hex = screen.substringAfter("private val BorealHexShape = GenericShape {").substringBefore("\n}\n")
+        assertEquals("6 titik segi enam", 1, Regex("moveTo").findAll(hex).count())
+        assertEquals(5, Regex("lineTo").findAll(hex).count())
+        val prefix = bodyOf(skeu, "internal fun borealSecondaryPrefix(")
+        assertTrue(prefix.contains("DepthOrnamentKind.HUD") && prefix.contains("remember(hud)") && prefix.contains("hasGlyph(\"❖\")"))
+        assertTrue("tema lain = string kosong", prefix.contains("else \"\""))
+        assertTrue("dipakai di baris izin", bodyOf(perm, "private fun PermissionRow(").contains("borealSecondaryPrefix() + body"))
+        listOf(banner, prefix, hex).forEach { part ->
+            listOf("InfiniteTransition", "withFrameNanos", "animate", "graphicsLayer", "Ellipsis", "BlurMaskFilter").forEach {
+                assertFalse("penanda tidak boleh memuat $it", part.contains(it))
+            }
+        }
+        assertTrue("glyph panah ubin juga dekoratif", bodyOf(screen, "private fun NavTileChevron(").contains("clearAndSetSemantics"))
+    }
+
+    @Test
     fun `aurora action marker replaces only the nav tile chevron in the same slot and falls back to the icon`() {
         val screen = code(sourceOf("src/main/java/com/audioenhancer/booster/BoosterScreen.kt"))
         val chevron = bodyOf(screen, "private fun NavTileChevron(")

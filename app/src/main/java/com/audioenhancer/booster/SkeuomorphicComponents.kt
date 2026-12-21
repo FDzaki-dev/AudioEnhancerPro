@@ -2428,6 +2428,15 @@ internal fun SkeuSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
 @Composable
 private fun rememberItemMarkerSupported(): Boolean = remember { android.graphics.Paint().hasGlyph("◈") }
 
+/** Batch 419 (Aurora Borealis Fase 4, penanda `❖` Sekunder): awalan teks deskripsi sekunder pada baris layar tujuan yang bisa digulir (baris izin). Tema HUD + glyph ada = `❖ `
+ *  (glyph + 1 spasi, tanpa elemen tata letak baru; panjang teks hanya bertambah 2 karakter dan layar tujuan memang menggulir); selain itu string kosong = teks PERSIS seperti sebelumnya. */
+@Composable
+internal fun borealSecondaryPrefix(): String {
+    val hud = LocalSkeuTokens.current.depth?.ornament?.kind == DepthOrnamentKind.HUD
+    val glyphOk = remember(hud) { hud && android.graphics.Paint().hasGlyph("❖") }
+    return if (glyphOk) "❖ " else ""
+}
+
 @Composable
 internal fun SectionLabel(
     text: String,
