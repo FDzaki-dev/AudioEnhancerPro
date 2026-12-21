@@ -130,6 +130,23 @@ class SpaceBackdropTest {
     }
 
     @Test
+    fun `aurora action marker replaces only the nav tile chevron in the same slot and falls back to the icon`() {
+        val screen = code(sourceOf("src/main/java/com/audioenhancer/booster/BoosterScreen.kt"))
+        val chevron = bodyOf(screen, "private fun NavTileChevron(")
+        assertTrue("hanya tema HUD", chevron.contains("DepthOrnamentKind.HUD"))
+        assertTrue("glyph diperiksa sekali lewat hasGlyph", chevron.contains("remember(hud)") && chevron.contains("hasGlyph(\"▸\")"))
+        assertTrue("font tanpa glyph = ikon panah lama", chevron.contains("Icons.AutoMirrored.Filled.KeyboardArrowRight"))
+        assertTrue("slot SAMA dgn ikon (0 dp tambahan)", chevron.contains("if (compact) 24.dp else 28.dp") && chevron.contains("Modifier.size(side)"))
+        assertTrue("1 baris tanpa membungkus", chevron.contains("maxLines = 1") && chevron.contains("softWrap = false"))
+        listOf("InfiniteTransition", "withFrameNanos", "animate", "graphicsLayer", "Ellipsis", "BlurMaskFilter").forEach {
+            assertFalse("penanda tidak boleh memuat $it", chevron.contains(it))
+        }
+        val tile = bodyOf(screen, "internal fun KontrolNavTile(")
+        assertTrue(tile.contains("NavTileChevron(accent = accent, compact = compact)"))
+        assertFalse("ikon panah dipindah ke NavTileChevron", tile.contains("KeyboardArrowRight"))
+    }
+
+    @Test
     fun `aurora corner badge is static hud only with its own tofu probe and no extra height`() {
         val screen = code(sourceOf("src/main/java/com/audioenhancer/booster/BoosterScreen.kt"))
         val settings = code(sourceOf("src/main/java/com/audioenhancer/booster/SettingsScreen.kt"))

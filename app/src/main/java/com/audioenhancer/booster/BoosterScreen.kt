@@ -2664,9 +2664,25 @@ internal fun KontrolNavTile(
             if (trailing != null) {
                 trailing()
             } else {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = accent, modifier = Modifier.size(if (compact) 24.dp else 28.dp))
+                NavTileChevron(accent = accent, compact = compact)
             }
         }
+    }
+}
+
+/** Batch 418 (Aurora Borealis Fase 4, penanda item `▸` Aksi): panah ubin navigasi hub. Tema HUD (Aurora Borealis) memakai glyph `▸` statis di slot SAMA (24/28 dp) =
+ *  0 dp tinggi/lebar tambahan; tema lain, atau font HP tanpa glyph (`Paint.hasGlyph`, diperiksa sekali), tetap memakai ikon panah lama (tanpa pengganti ASCII). */
+@Composable
+private fun NavTileChevron(accent: Color, compact: Boolean) {
+    val side = if (compact) 24.dp else 28.dp
+    val hud = LocalSkeuTokens.current.depth?.ornament?.kind == DepthOrnamentKind.HUD
+    val glyphOk = remember(hud) { hud && android.graphics.Paint().hasGlyph("▸") }
+    if (glyphOk) {
+        Box(modifier = Modifier.size(side), contentAlignment = Alignment.Center) {
+            Text("▸", color = accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        }
+    } else {
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = accent, modifier = Modifier.size(side))
     }
 }
 

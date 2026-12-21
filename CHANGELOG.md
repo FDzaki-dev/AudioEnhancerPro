@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 418: Aurora Borealis Fase 4 — penanda item `▸` (Aksi) di ubin navigasi hub
+
+Arahan user: "Next". Penempatan dipilih yang TIDAK mengubah ukuran apa pun (pelajaran B415/B416): panah ubin navigasi diganti glyph di slot yang sama.
+
+- `BoosterScreen.kt`: `NavTileChevron` (private) dipanggil `KontrolNavTile`. Tema HUD (Aurora Borealis) dan font HP punya glyph (`Paint.hasGlyph("▸")`, diperiksa sekali per tema lewat `remember(hud)`) -> `▸` 20 sp tebal sewarna aksen ubin di `Box` 24 dp (28 dp non-padat), slot SAMA dgn ikon lama = 0 dp tinggi/lebar tambahan. Selain itu = ikon `KeyboardArrowRight` lama (tanpa pengganti ASCII, tanpa risiko tofu). Ubin sakelar (`trailing`) tak berubah. Berlaku di semua hub yang memakai `KontrolNavTile` (Kontrol, Tampilan, Bantuan, Izin, Pengaturan Data).
+- `SpaceBackdropTest.kt` +1 tes (hanya HUD, slot sama, fallback ikon, 1 baris, tanpa animasi/ellipsis; ikon panah tak lagi di badan ubin).
+- Sisa Fase 4: `❖` Sekunder, `✦` Sorotan, `⬡` Modul (butuh keputusan penempatan). Fase 5 butuh keputusan user.
+- NOT VERIFIED (CI/HP; sintaks `kotlinc` bersih).
+
 ## Batch 417: Aurora Borealis Fase 4 — lencana sudut `「 ✦ POLAR-DARK // v2.0 」`
 
 Arahan user: "Udah gak kliping. Next" (B416 terbukti di HP; lanjut item tak-terblokir berikutnya). Setelah pelajaran B415/B416, penempatan dipilih yang TIDAK menambah tinggi layar.
