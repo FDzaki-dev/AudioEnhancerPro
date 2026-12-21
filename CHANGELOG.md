@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 426: Log Debug kini merekam frame di lembar bawah dan dialog
+
+Sebelumnya bagian frame pada Log Debug hanya memantau layar utama, sehingga gesekan slider di lembar bawah tidak terekam. Tampilan dan perilaku tidak berubah.
+
+- `SkeuomorphicComponents.kt`: perekam frame dipasang di jendela `SkeuBottomSheet` dan `SkeuAlertDialog`; sentuhan di sheet ikut ditandai.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 425: saklar "Sembunyikan dari Recents"
 
 Di Pengaturan tab pertama kini ada saklar untuk memilih apakah Boomly disembunyikan dari daftar aplikasi terbaru selagi aktif. Bawaannya menyala, sama seperti perilaku sebelumnya.

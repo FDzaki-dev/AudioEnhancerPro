@@ -127,6 +127,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -2083,6 +2085,28 @@ internal fun SkeuTabBar(
     }
 }
 
+/** Batch 426: sheet/dialog = jendela TERPISAH; tanpa ini frame-nya (mis. saat menggeser slider) tak masuk bagian "frame UI" ekspor log. */
+@Composable
+private fun TrackDialogWindowFrames() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        DisposableEffect(window) {
+            val listener = FrameStats.attach(window)
+            onDispose { FrameStats.detach(window, listener) }
+        }
+    }
+}
+
+/** Batch 426: sentuhan di jendela sheet tak lewat `MainActivity.dispatchTouchEvent`. Hanya mengamati (pass `Initial`), tak mengonsumsi event. */
+private fun Modifier.noteFrameTouches(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            awaitPointerEvent(PointerEventPass.Initial)
+            FrameStats.noteTouch()
+        }
+    }
+}
+
 /** Dialog fisik: `depth == null` → `AlertDialog` Material lama persis; `depth != null` → lempeng timbul mesin relief
  *  (bentuk sudut tema, B187; Batch 383 Fase 5: bibir terang + ekstrusi padat, tanpa bayangan jatuh/butiran/alur ukir). */
 @Composable
@@ -2094,10 +2118,14 @@ internal fun SkeuAlertDialog(
     text: @Composable (() -> Unit)? = null
 ) {
     val depth = LocalSkeuTokens.current.depth
+    val trackedConfirm: @Composable () -> Unit = {
+        TrackDialogWindowFrames()
+        confirmButton()
+    }
     if (depth == null) {
         AlertDialog(
             onDismissRequest = onDismissRequest,
-            confirmButton = confirmButton,
+            confirmButton = trackedConfirm,
             dismissButton = dismissButton,
             title = title,
             text = text
@@ -2109,7 +2137,7 @@ internal fun SkeuAlertDialog(
     val dialogShape = depthCornerShape(depth, depth.panelCorner)
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        confirmButton = confirmButton,
+        confirmButton = trackedConfirm,
         modifier = Modifier
             .padding(end = 5.dp, bottom = 5.dp)
             .reliefRaised(LocalReliefTokens.current, dialogShape)
@@ -2211,9 +2239,11 @@ internal fun SkeuBottomSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = if (depth != null) LocalReliefTokens.current.canvasBg else BottomSheetDefaults.ContainerColor
     ) {
+        TrackDialogWindowFrames()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .noteFrameTouches()
                 // Batch 388: dekorasi dipasang SEBELUM verticalScroll (ukuran = viewport, tidak ikut bergulir) dan dipanggang sekali.
                 .then(if (depth != null) Modifier.depthPlateSurface(depth, depth.panelCorner, DepthPartsRelief) else Modifier)
                 .verticalScroll(rememberScrollState())
