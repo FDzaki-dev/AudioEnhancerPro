@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 429: spektrum tidak digambar ulang saat datanya tidak berubah
+
+- `BoosterViewModel.kt`: level spektrum ditulis ke state hanya bila isinya berbeda.
+- Hanya satu kemungkinan penyumbang gambar saat diam (log 22 Des 06:43); belum dibuktikan lewat log baru.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 428: data frame dipisah per jendela, tombol hapus preset 48 dp
 
 - `DebugLogExporter.kt`: bagian "frame UI" menambah baris "jendela utama" dan "lembar bawah/dialog".

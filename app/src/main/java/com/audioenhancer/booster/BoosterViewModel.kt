@@ -491,7 +491,9 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
                 if (bound) {
                     visualizerEffectState = service?.visualizerState ?: AudioEnhancerService.EffectState.UNAVAILABLE
                     if (visualizerEffectState == AudioEnhancerService.EffectState.ENABLED) {
-                        spectrumLevels = service?.spectrumLevels ?: spectrumLevels
+                        // Batch 429: tiap tangkapan FFT = array baru; tulis state hanya bila ISI berubah (hening = tanpa gambar ulang).
+                        val levels = service?.spectrumLevels
+                        if (levels != null && !levels.contentEquals(spectrumLevels)) spectrumLevels = levels
                     }
                 }
                 delay(50)
