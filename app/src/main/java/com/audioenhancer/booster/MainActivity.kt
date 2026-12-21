@@ -252,6 +252,7 @@ class MainActivity : ComponentActivity() {
                             manualUpdateCheckState = viewModel.manualUpdateCheckState,
                             foundUpdateInfo = viewModel.updateInfo,
                             updateDownloadProgress = viewModel.updateDownloadProgress,
+                            updateInstalling = viewModel.updateInstalling,
                             updateDownloadFailed = viewModel.updateDownloadFailed,
                             onCheckUpdate = { viewModel.checkForUpdateManually() },
                             onDownloadAndInstall = { viewModel.downloadAndInstallUpdate() },
@@ -342,6 +343,7 @@ class MainActivity : ComponentActivity() {
                             // Fitur baru: in-app update (UpdateManager.kt, BoosterViewModel).
                             updateInfo = viewModel.updateInfo,
                             updateDownloadProgress = viewModel.updateDownloadProgress,
+                            updateInstalling = viewModel.updateInstalling,
                             hasDownloadedUpdate = viewModel.downloadedApkFile != null,
                             updateDownloadFailed = viewModel.updateDownloadFailed,
                             onDownloadUpdate = { viewModel.downloadAndInstallUpdate() },

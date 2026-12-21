@@ -176,6 +176,39 @@ class UpdateCheckPolicyTest {
         assertTrue("banner memakai label 'Yang baru'", banner.contains("R.string.settings_whats_new_label"))
     }
 
+    @Test
+    fun `fase memasang update punya state dan umpan balik sendiri di banner dan pengaturan`() {
+        val vm = readFile("src/main/java/com/audioenhancer/booster/BoosterViewModel.kt")
+            .lines().joinToString("\n") { it.substringBefore("//") }
+        val install = vm.substringAfter("private suspend fun installUpdateApk(").substringBefore("private suspend fun installUpdateApkNow(")
+        assertTrue("penanda dinyalakan sinkron", install.contains("updateInstalling = true"))
+        assertTrue("selalu dilepas di finally", install.contains("finally") && install.contains("updateInstalling = false"))
+        val download = vm.substringAfter("fun downloadAndInstallUpdate(").substringBefore("fun reinstallDownloadedUpdate(")
+        assertTrue("ketukan ganda saat memasang diabaikan", download.contains("|| updateInstalling) return"))
+        assertTrue(
+            "progres unduhan dilepas SEBELUM memasang (cache = jangan tertahan di 0%)",
+            download.indexOf("updateDownloadProgress = null") in 0 until download.indexOf("installUpdateApk(file)")
+        )
+        val reinstall = vm.substringAfter("fun reinstallDownloadedUpdate(").substringBefore("private suspend fun installUpdateApk(")
+        assertTrue("Pasang Sekarang juga menolak ketukan ganda", reinstall.contains("updateInstalling"))
+
+        val screen = readFile("src/main/java/com/audioenhancer/booster/BoosterScreen.kt")
+        val banner = screen.substringAfter("private fun UpdateBanner(").substringBefore("\n}\n")
+        assertTrue("tombol hilang saat unduh/pasang", banner.contains("downloadProgress == null && !installing"))
+        assertTrue("getaran saat diketuk (ripple banner mati)", banner.contains("HapticFeedbackType.LongPress"))
+        assertTrue("label memasang", banner.contains("R.string.update_installing_label"))
+        val settings = readFile("src/main/java/com/audioenhancer/booster/SettingsScreen.kt")
+        assertTrue(settings.contains("enabled = !isDownloading && !updateInstalling"))
+        assertTrue(settings.contains("R.string.update_installing_button"))
+        val main = readFile("src/main/java/com/audioenhancer/booster/MainActivity.kt")
+        assertTrue("kedua layar menerima state memasang", main.split("updateInstalling = viewModel.updateInstalling").size - 1 == 2)
+        listOf("src/main/res/values/strings.xml", "src/main/res/values-en/strings.xml").forEach {
+            val strings = readFile(it)
+            assertTrue(strings.contains("name=\"update_installing_button\""))
+            assertTrue(strings.contains("name=\"update_installing_label\""))
+        }
+    }
+
     private fun readFile(relative: String): String {
         val candidates = listOf(File(relative), File("app/$relative"))
         val file = checkNotNull(candidates.firstOrNull { it.isFile }) {

@@ -1,5 +1,18 @@
 # Changelog
 
+## Batch 414: fase "Memasang update…" punya umpan balik — tombol pasang tak lagi diam membatu
+
+Keluhan user (bersama laporan Uji mesin B413: semua PASS, `SHIZUKU uid=2000 bind=ok dispatch=ok`, jadi jalur pasang senyap Shizuku sehat): "Kenapa button silent install itu gak ada efek responsif nya/diam membatu. Tahu-tahu udah ke-update aja!!".
+
+- Penyebab (terbaca dari kode): fase memasang tak punya state. "Pasang Sekarang" (`reinstallDownloadedUpdate`) tak mengubah apa pun di layar; "Unduh & Pasang" dengan APK dari cache tertahan di "Mengunduh update… 0%" selama `pm install`; ripple tombol banner sengaja mati dan tak ada getaran; lalu sistem mengganti aplikasi tanpa tanda.
+- `BoosterViewModel.kt`: state baru `updateInstalling`, dinyalakan SINKRON di awal `installUpdateApk` dan dilepas di `finally` (isi lama pindah ke `installUpdateApkNow`, perilaku sama); `downloadAndInstallUpdate` melepas progres unduhan sebelum memasang; ketukan ganda saat memasang diabaikan (kedua tombol).
+- `BoosterScreen.kt` (`UpdateBanner`): parameter `installing`; tombol disembunyikan saat unduh/pasang, bilah tak-tentu + "Memasang update… Boomly akan dimulai ulang sendiri setelah selesai."; getaran saat diketuk.
+- `SettingsScreen.kt`: tombol nonaktif + indikator + "Memasang update…" saat memasang; getaran saat diketuk.
+- `MainActivity.kt`: meneruskan `viewModel.updateInstalling` ke dua layar. strings ID+EN: `update_installing_button`, `update_installing_label`.
+- `UpdateCheckPolicyTest.kt` +1 tes penjaga (state, finally, progres dilepas sebelum memasang, banner, Pengaturan, MainActivity, string). Tes `ShizukuInstallerTest` (teks `viewModelScope.launch { installUpdateApk(file) }`) tetap valid.
+- Alasan 5 berkas: kontrak UI (state baru melintasi ViewModel -> MainActivity -> 2 layar). `ShizukuInstaller.kt` dan jalur pemasangan TIDAK diubah.
+- NOT VERIFIED (CI/HP; sintaks `kotlinc` bersih).
+
 ## Batch 413: Uji mesin diperluas — pembuatan efek nyata + uji layanan Shizuku (14 uji)
 
 Permintaan user: pilihan 1 dari RESUME POINT ("Option 1 dikerjakan") setelah laporan CI run 208 (B412) hijau semua (ArchUnit 12/0, SpotBugs 0, detekt 0, detekt typed 0, lint 0 isu, tes 453/453, kompilator 0).

@@ -94,6 +94,7 @@ fun SettingsScreen(
     manualUpdateCheckState: BoosterViewModel.ManualUpdateCheckState,
     foundUpdateInfo: UpdateManager.UpdateInfo?,
     updateDownloadProgress: Float?,
+    updateInstalling: Boolean,
     updateDownloadFailed: Boolean,
     onCheckUpdate: () -> Unit,
     onDownloadAndInstall: () -> Unit,
@@ -350,11 +351,18 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                     val isDownloading = updateDownloadProgress != null
                     SkeuOutlinedButton(
-                        onClick = onDownloadAndInstall,
-                        enabled = !isDownloading,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress) // Batch 413: umpan balik instan
+                            onDownloadAndInstall()
+                        },
+                        enabled = !isDownloading && !updateInstalling,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        if (isDownloading) {
+                        if (updateInstalling) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.update_installing_button))
+                        } else if (isDownloading) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(

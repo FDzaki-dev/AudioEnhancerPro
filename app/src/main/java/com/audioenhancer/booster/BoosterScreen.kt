@@ -445,10 +445,12 @@ private fun OutputRouteBanner(
 private fun UpdateBanner(
     updateInfo: UpdateManager.UpdateInfo?,
     downloadProgress: Float?,
+    installing: Boolean,
     hasDownloadedUpdate: Boolean,
     onDownload: () -> Unit,
     onReinstall: () -> Unit
 ) {
+    val haptics = rememberAppHaptics()
     val info = updateInfo ?: return
 
     SkeuTintedCard(tint = MaterialTheme.colorScheme.primary) {
@@ -468,9 +470,13 @@ private fun UpdateBanner(
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f)
                 )
-                if (downloadProgress == null) {
+                if (downloadProgress == null && !installing) {
                     CompositionLocalProvider(LocalIndication provides NoRippleIndication) {
-                        SkeuTextButton(onClick = { if (hasDownloadedUpdate) onReinstall() else onDownload() }) {
+                        SkeuTextButton(onClick = {
+                            // Batch 413: ripple sengaja mati, jadi ketukan diberi getaran + banner langsung berganti ke progres/"Memasang".
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            if (hasDownloadedUpdate) onReinstall() else onDownload()
+                        }) {
                             Text(
                                 stringResource(
                                     if (hasDownloadedUpdate) R.string.update_install_button
@@ -493,7 +499,15 @@ private fun UpdateBanner(
                 )
                 Text(info.releaseNotes, style = MaterialTheme.typography.bodySmall)
             }
-            if (downloadProgress != null) {
+            if (installing) {
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Text(
+                    stringResource(R.string.update_installing_label),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            } else if (downloadProgress != null) {
                 Spacer(modifier = Modifier.height(8.dp))
                 LinearProgressIndicator(progress = { downloadProgress }, modifier = Modifier.fillMaxWidth())
                 Text(
@@ -918,6 +932,7 @@ fun BoosterScreen(
     // Fitur baru: in-app update (UpdateManager.kt) — lihat UpdateBanner di atas.
     updateInfo: UpdateManager.UpdateInfo? = null,
     updateDownloadProgress: Float? = null,
+    updateInstalling: Boolean = false,
     hasDownloadedUpdate: Boolean = false,
     updateDownloadFailed: Boolean = false,
     onDownloadUpdate: () -> Unit = {},
@@ -2244,6 +2259,7 @@ fun BoosterScreen(
         UpdateBanner(
             updateInfo = updateInfo,
             downloadProgress = updateDownloadProgress,
+            installing = updateInstalling,
             hasDownloadedUpdate = hasDownloadedUpdate,
             onDownload = onDownloadUpdate,
             onReinstall = onReinstallUpdate

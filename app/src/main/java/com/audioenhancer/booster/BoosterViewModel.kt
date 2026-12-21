@@ -237,6 +237,11 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
     var downloadedApkFile by mutableStateOf<File?>(null); private set
     var updateDownloadFailed by mutableStateOf(false); private set
 
+    /** Batch 413 (keluhan user: tombol pasang senyap "diam membatu, tahu-tahu sudah ter-update"): true SELAMA APK sedang dipasang (Shizuku `pm install`
+     *  atau menunggu layanan shell). Fase ini dulu tak punya state sama sekali: "Pasang Sekarang" tak mengubah apa pun di layar, dan "Unduh & Pasang" dengan
+     *  APK dari cache tertahan di "Mengunduh 0%". UI membaca ini untuk menampilkan "Memasang update…". */
+    var updateInstalling by mutableStateOf(false); private set
+
     // Batch 73: state tombol "Cek Update Sekarang" (SettingsScreen baru) — TERPISAH
     // dari `updateInfo` (silent auto-check) karena butuh bedakan ke user: belum pernah
     // dicek manual (IDLE), lagi mengecek (CHECKING), sudah dicek & TERNYATA paling
@@ -569,7 +574,7 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
      *  dipicu eksplisit oleh tap user, jadi kegagalannya WAJIB kelihatan). */
     fun downloadAndInstallUpdate() {
         val info = updateInfo ?: return
-        if (updateDownloadProgress != null || silentInstalling) return // sudah jalan, jangan dobel
+        if (updateDownloadProgress != null || silentInstalling || updateInstalling) return // sudah jalan, jangan dobel
         silentUpdateJob?.cancel() // Batch 367: ketukan user menang atas pembaruan senyap yang masih menunggu UI tertutup
         resumeJob?.cancel()
         viewModelScope.launch {
@@ -578,6 +583,7 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
             try {
                 val file = obtainApk(info)
                 downloadedApkFile = file
+                updateDownloadProgress = null // Batch 413: unduhan selesai (atau cache dipakai): jangan tertahan di "Mengunduh n%" selagi memasang
                 installUpdateApk(file)
             } catch (e: CancellationException) {
                 throw e // Batch 335: pembatalan coroutine bukan "unduhan gagal" (tak boleh menyalakan snackbar gagal)
@@ -595,7 +601,7 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
      *  sudah ada di cache. */
     fun reinstallDownloadedUpdate() {
         val file = downloadedApkFile ?: return
-        if (silentInstalling) return
+        if (silentInstalling || updateInstalling) return
         silentUpdateJob?.cancel()
         resumeJob?.cancel()
         viewModelScope.launch { installUpdateApk(file) }
@@ -608,6 +614,17 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
      *  diketuk lagi). Hanya bila berkas yang SAMA gagal lagi pada ketukan berikutnya, installer sistem dibuka sebagai jalan keluar agar update
      *  tak buntu. Shizuku tak hidup/izin ditolak/berkas bukan APK Boomly = langsung installer sistem (perilaku lama). */
     private suspend fun installUpdateApk(file: File) {
+        // Batch 413: SATU tempat untuk penanda "sedang memasang" (dipakai tombol Unduh & Pasang maupun Pasang Sekarang); disetel sinkron sebelum
+        // suspend pertama supaya UI langsung berganti, dan selalu dilepas (gagal/batal/ditahan) di finally.
+        updateInstalling = true
+        try {
+            installUpdateApkNow(file)
+        } finally {
+            updateInstalling = false
+        }
+    }
+
+    private suspend fun installUpdateApkNow(file: File) {
         val result = installViaShizukuWithRetry(file, promptForPermission = true)
         if (result == SilentInstallResult.INSTALLED) {
             shizukuFailedApk = null
