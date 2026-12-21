@@ -130,6 +130,25 @@ class SpaceBackdropTest {
     }
 
     @Test
+    fun `aurora corner badge is static hud only with its own tofu probe and no extra height`() {
+        val screen = code(sourceOf("src/main/java/com/audioenhancer/booster/BoosterScreen.kt"))
+        val settings = code(sourceOf("src/main/java/com/audioenhancer/booster/SettingsScreen.kt"))
+        val fn = bodyOf(screen, "internal fun AuroraGlyphBadge(")
+        assertTrue("hanya tema HUD", fn.contains("if (spec == null || spec.kind != DepthOrnamentKind.HUD) return"))
+        listOf("InfiniteTransition", "withFrameNanos", "animate", "graphicsLayer", "Ellipsis", "BlurMaskFilter").forEach {
+            assertFalse("lencana tidak boleh memuat $it", fn.contains(it))
+        }
+        assertTrue("1 baris tanpa membungkus", fn.contains("maxLines = 1") && fn.contains("softWrap = false"))
+        assertTrue("pengganti ASCII bila glyph tak ada", fn.contains("rememberAuroraBadgeSupported()") && fn.contains("AURORA_BADGE_TEXT_ASCII"))
+        assertTrue("probe tofu khusus lencana memeriksa kurung sudut", bodyOf(screen, "private fun rememberAuroraBadgeSupported()").contains("hasGlyph"))
+        val probe = screen.substringAfter("private val AURORA_BADGE_PROBE = listOf(").substringBefore(")\n")
+        assertTrue(probe.contains("「") && probe.contains("」"))
+        assertTrue("teks memakai escape untuk dua garis miring (tes pembuang komentar)", screen.contains("POLAR-DARK \\u002F\\u002F v2.0"))
+        assertTrue("dipanggil di baris judul Pengaturan yang sudah ada (0 dp tinggi tambahan)", settings.contains("AuroraGlyphBadge(Modifier.weight(1f).padding(start = 8.dp))"))
+        assertEquals("hanya satu pemanggilan", 1, settings.split("AuroraGlyphBadge(").size - 1)
+    }
+
+    @Test
     fun `hud ornament is baked with the plate as three static draw calls`() {
         val src = code(componentsSource)
         val draw = bodyOf(src, "private fun DrawScope.drawHudOrnament(")

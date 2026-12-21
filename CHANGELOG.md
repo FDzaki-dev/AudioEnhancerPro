@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 417: Aurora Borealis Fase 4 — lencana sudut `「 ✦ POLAR-DARK // v2.0 」`
+
+Arahan user: "Udah gak kliping. Next" (B416 terbukti di HP; lanjut item tak-terblokir berikutnya). Setelah pelajaran B415/B416, penempatan dipilih yang TIDAK menambah tinggi layar.
+
+- `BoosterScreen.kt`: `AuroraGlyphBadge` (internal) = lencana sudut statis rata kanan, 1 baris (`maxLines = 1`, `softWrap = false`), hanya tema HUD (Aurora Borealis). Probe tofu TERPISAH `AURORA_BADGE_PROBE` (`「`, `」`, `✦`) lewat `Paint.hasGlyph`; bila hilang, pengganti ASCII `[ * POLAR-DARK // v2.0 ]`. Teks memakai escape `\u002F` untuk "//" supaya tes penjaga yang membuang komentar `//` per baris tak memotongnya. Impor `TextAlign` ditambah.
+- `SettingsScreen.kt`: satu pemanggilan di baris judul Pengaturan yang sudah ada (`Modifier.weight(1f).padding(start = 8.dp)`) = 0 dp tinggi tambahan. Tema lain: tanpa gambar dan tanpa tata letak.
+- `SpaceBackdropTest.kt` +1 tes (hanya HUD, tanpa animasi/ellipsis, 1 baris, probe `「 」`, pengganti ASCII, escape `//`, satu pemanggilan di baris judul).
+- Sisa Fase 4: penanda item `❖ ✦ ▸ ⬡` (butuh probe glyph baru untuk `▸` dan `⬡`). Fase 5 tetap butuh keputusan user.
+- NOT VERIFIED (CI/HP; sintaks `kotlinc` bersih).
+
 ## Batch 416: koreksi hub/ubin kebesaran — kliping dan gulir vertikal di mode tab horizontal
 
 Keluhan user (video HP, tema Aurora Borealis): "Ubin/hub kebesaran sampai kliping dan bisa scrolling vertikal!!". Akar yang terbaca dari video: tinggi di atas bilah tab (header + toggle + status + visualizer) ditambah ubin melebihi layar 812 dp; pembatas ramai B415 menambah ±35 dp (teks 16 dp + dua jarak), dan ubin sakelar "Warna ikut wallpaper" membungkus judul 2 baris + deskripsi 4 baris (±142 dp).

@@ -173,6 +173,8 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground
             )
+            // Batch 417 (Aurora Borealis Fase 4, lencana sudut): sisa lebar baris judul, rata kanan; hanya tema HUD, lain = tanpa gambar/tata letak.
+            AuroraGlyphBadge(Modifier.weight(1f).padding(start = 8.dp))
         }
 
         // Batch 394 (Aurora Borealis Fase 4): garis kompas glyph di bawah judul; hanya tema HUD, lain = tanpa gambar/tata letak.

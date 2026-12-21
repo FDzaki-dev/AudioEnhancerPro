@@ -78,6 +78,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -743,6 +744,36 @@ internal fun AuroraGlyphDivider(modifier: Modifier = Modifier) {
             Text(if (glyphs) glyph else auroraAsciiGlyph(glyph), color = accent, style = style, maxLines = 1, softWrap = false)
         }
     }
+}
+
+// Batch 417 (Aurora Borealis Fase 4, lencana sudut): `「 ✦ POLAR-DARK // v2.0 」` di sisi kanan judul layar Pengaturan (baris judul yang sudah ada = 0 dp tinggi
+// tambahan, tanpa risiko meluap seperti B415). Teks memakai escape `\u002F` untuk "//" supaya tes penjaga yang membuang komentar `//` per baris tak ikut memotongnya.
+// Probe tofu TERPISAH: `「 」` (kurung sudut CJK) tak ada di probe kit lama; bila hilang, pengganti ASCII `[ * ... ]`.
+private val AURORA_BADGE_PROBE = listOf("「", "」", "✦")
+private const val AURORA_BADGE_TEXT = "「 ✦ POLAR-DARK \u002F\u002F v2.0 」"
+private const val AURORA_BADGE_TEXT_ASCII = "[ * POLAR-DARK \u002F\u002F v2.0 ]"
+
+@Composable
+private fun rememberAuroraBadgeSupported(): Boolean = remember {
+    val probe = android.graphics.Paint()
+    AURORA_BADGE_PROBE.all { probe.hasGlyph(it) }
+}
+
+/** Batch 417: lencana sudut statis, rata kanan, 1 baris tanpa membungkus. Selain tema HUD = tidak menggambar apa pun (judul Pengaturan tak berubah). */
+@Composable
+internal fun AuroraGlyphBadge(modifier: Modifier = Modifier) {
+    val spec = LocalSkeuTokens.current.depth?.ornament
+    if (spec == null || spec.kind != DepthOrnamentKind.HUD) return
+    val supported = rememberAuroraBadgeSupported()
+    Text(
+        if (supported) AURORA_BADGE_TEXT else AURORA_BADGE_TEXT_ASCII,
+        color = spec.ring.copy(alpha = spec.ringAlpha),
+        style = MaterialTheme.typography.labelSmall,
+        textAlign = TextAlign.End,
+        maxLines = 1,
+        softWrap = false,
+        modifier = modifier
+    )
 }
 
 // Batch 141: swipe lintas tab Mode Tab Horizontal TANPA pager. Jarak geser horizontal minimum
