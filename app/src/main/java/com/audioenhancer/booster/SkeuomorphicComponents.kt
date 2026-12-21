@@ -1834,12 +1834,16 @@ private val DepthTabMinHeight = 42.dp
 /** Proyeksi kecepatan lepas-jari (detik) utk memilih tab tujuan saat drag dilepas (flick pendek tetap pindah tab). */
 private const val DepthTabFlingProjectionSec = 0.12f
 
+/** Batch 424: pembungkus stabil label bilah tab (`List` mentah membuat [SkeuTabBar] tak bisa di-skip). */
+@Immutable
+internal data class SkeuTabLabels(val items: List<String>)
+
 /** Satu baris label tab. Dipakai DUA kali dgn tata letak IDENTIK (lapisan warna redup + lapisan warna aktif) agar
  *  reveal ber-clip pas sampai ke piksel. [interactive] = true HANYA utk lapisan redup (semantik Tab utk TalkBack);
  *  lapisan aktif disembunyikan dari semantik supaya tidak terbaca ganda. Sentuhan ditangani bilah, bukan sel. */
 @Composable
 private fun DepthTabLabelRow(
-    labels: List<String>,
+    labels: SkeuTabLabels,
     color: Color,
     selectedIndex: Int,
     interactive: Boolean,
@@ -1851,7 +1855,7 @@ private fun DepthTabLabelRow(
             .fillMaxWidth()
             .then(if (interactive) Modifier else Modifier.clearAndSetSemantics { })
     ) {
-        labels.forEachIndexed { index, label ->
+        labels.items.forEachIndexed { index, label ->
             val isSel = index == selectedIndex
             Box(
                 modifier = Modifier
@@ -1872,12 +1876,12 @@ private fun DepthTabLabelRow(
                     )
                     .heightIn(min = DepthTabMinHeight)
                     // Batch 354: >3 tab (tab Izin) = padding sempit + huruf labelMedium agar 4 label muat tanpa terpotong; 3 tab = persis seperti sebelumnya.
-                    .padding(horizontal = if (labels.size > 3) 4.dp else 12.dp, vertical = 6.dp),
+                    .padding(horizontal = if (labels.items.size > 3) 4.dp else 12.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = label,
-                    style = if (labels.size > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                    style = if (labels.items.size > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = color,
                     maxLines = 1
@@ -1920,7 +1924,7 @@ private fun Modifier.depthTabReveal(
  *  (ScrollableTabRow lama apa adanya). */
 @Composable
 internal fun SkeuTabBar(
-    labels: List<String>,
+    labels: SkeuTabLabels,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     legacy: @Composable () -> Unit
@@ -1933,7 +1937,7 @@ internal fun SkeuTabBar(
     }
     val trough = depthCornerShape(depth, depth.panelCorner)
     val keyShape = depthCornerShape(depth, depth.keyCorner)
-    val count = labels.size.coerceAtLeast(1)
+    val count = labels.items.size.coerceAtLeast(1)
     val scope = rememberCoroutineScope()
     val haptics = rememberAppHaptics()
     val position = remember { Animatable(selectedIndex.toFloat()) }

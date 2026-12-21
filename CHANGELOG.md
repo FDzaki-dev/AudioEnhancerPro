@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 424: bilah tab tidak ikut digambar ulang tanpa perlu
+
+Perapian anti-jank pada bilah tab layar utama dan Pengaturan. Tampilan dan perilaku tidak berubah.
+
+- `SkeuomorphicComponents.kt`: label bilah tab memakai tipe stabil `SkeuTabLabels` `@Immutable`.
+- `BoosterScreen.kt`: label dan lambda pilih tab di-`remember`.
+- `SettingsScreen.kt`: label dibungkus tipe yang sama.
+- Dasar: CI run 219 (B423) semua hijau. NOT VERIFIED (kompilasi/CI/HP; dampak fps belum diukur).
+
 ## Batch 423: kurva EQ tidak ikut digambar ulang tanpa perlu
 
 Perapian anti-jank pada kurva Equalizer. Tampilan dan perilaku tidak berubah.

@@ -182,7 +182,7 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(12.dp))
         Column(modifier = Modifier.padding(horizontal = 22.dp)) {
             SkeuTabBar(
-                labels = settingsTabLabels,
+                labels = remember(settingsTabLabels) { SkeuTabLabels(settingsTabLabels) },
                 selectedIndex = settingsTab,
                 onSelect = { settingsTab = it }
             ) {

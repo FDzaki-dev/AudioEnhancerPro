@@ -2632,13 +2632,17 @@ fun BoosterScreen(
         // index, TIDAK lagi lewat `pagerState.animateScrollToPage`/coroutine).
         // Batch 184: bilah tab fisik (palung cekung + tab terpilih timbul) di tema berkedalaman
         // fisik; tema lain menjalankan ScrollableTabRow di bawah ini apa adanya (lambda `legacy`).
-        SkeuTabBar(
-            labels = tabLabels,
-            selectedIndex = selectedTabIndex,
-            onSelect = { index ->
+        // Batch 424: `haptics` tak stabil, jadi lambda di-`remember` agar bilah tab bisa di-skip.
+        val onTabSelect: (Int) -> Unit = remember(haptics) {
+            { index ->
                 selectedTabIndex = index
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             }
+        }
+        SkeuTabBar(
+            labels = remember(tabLabels) { SkeuTabLabels(tabLabels) },
+            selectedIndex = selectedTabIndex,
+            onSelect = onTabSelect
         ) {
         // Batch 364 (anti-scrolling tahap 3b): `TabRow` (lebar dibagi rata, tanpa geser horizontal) menggantikan `ScrollableTabRow`;
         // 4 label pendek selalu muat, label panjang/fontScale besar membungkus (bukan terpotong).
