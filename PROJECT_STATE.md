@@ -297,4 +297,4 @@ Sumber: `docs/Aurora_Borealis_Theme_Config.txt` (CSS agnostik, v2.0.0 "Zero-GPU 
 
 ---
 
-[RESUME POINT: [Perekam frame mencakup sheet/dialog, Batch 426; ZIP `Boomly_v426.zip`] -> [B426 NOT VERIFIED (CI/HP)] -> [(1) DAILY UPDATE v426, cek CI; user ulangi Log Debug (buka ubin Bass, geser 10 dtk, ubin Equalizer 10 dtk, tutup sheet, langsung ekspor) -> baca baris `disentuh/scroll` untuk audit temuan 1; (2) selidiki gambar terus-menerus saat diam; (3) uji HP saklar Recents (B425), risiko 34, 37-41; (4) revert = `Boomly_v425.zip`]]
+[RESUME POINT: [Interaksi mikro layar utama, Batch 427; ZIP `Boomly_v427.zip`] -> [B427 NOT VERIFIED (CI/HP)] -> [(1) DAILY UPDATE v427, cek CI; uji HP: judul/subjudul di font besar, hapus preset buatan sendiri; (2) pisahkan data frame per jendela (log 22 Des 06:50: 1200 frame semua saat disentuh, total p50 14,4 ms, p90 19,9 ms, 22% > 16,7 ms); (3) selidiki gambar terus-menerus saat diam (temuan log 06:43); (4) uji HP saklar Recents (B425), risiko 34, 37-41; (5) revert = `Boomly_v426.zip`]]

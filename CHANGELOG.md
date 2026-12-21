@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 427: perapian interaksi kecil di layar utama
+
+- `BoosterScreen.kt`: judul dan subjudul membungkus, tidak lagi dipotong "...".
+- Tombol hapus preset buatan sendiri: area sentuh 16 -> 32 dp (ikon tetap 16 dp; belum 48 dp agar pil tidak membesar jauh).
+- Tombol hapus preset dan judul Equalizer yang bisa dibuka-tutup diberi peran tombol untuk pembaca layar.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 426: Log Debug kini merekam frame di lembar bawah dan dialog
 
 Sebelumnya bagian frame pada Log Debug hanya memantau layar utama, sehingga gesekan slider di lembar bawah tidak terekam. Tampilan dan perilaku tidak berubah.

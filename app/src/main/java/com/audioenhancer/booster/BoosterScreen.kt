@@ -82,7 +82,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -1353,8 +1352,9 @@ fun BoosterScreen(
                                 Icons.Filled.Close,
                                 contentDescription = stringResource(R.string.cd_delete_preset, custom.name),
                                 modifier = Modifier
-                                    .size(16.dp)
-                                    .clickable { presetPendingDelete = custom.name }
+                                    .size(32.dp)
+                                    .clickable(role = Role.Button) { presetPendingDelete = custom.name }
+                                    .padding(8.dp)
                             )
                         }
                     ) {
@@ -1368,8 +1368,9 @@ fun BoosterScreen(
                                     Icons.Filled.Close,
                                     contentDescription = stringResource(R.string.cd_delete_preset, custom.name),
                                     modifier = Modifier
-                                        .size(16.dp)
-                                        .clickable { presetPendingDelete = custom.name }
+                                        .size(32.dp)
+                                        .clickable(role = Role.Button) { presetPendingDelete = custom.name }
+                                        .padding(8.dp)
                                 )
                             },
                             shape = RoundedCornerShape(50),
@@ -2326,11 +2327,11 @@ fun BoosterScreen(
         // Batch 220: Column judul diberi weight(1f) + jarak 8dp ke ikon. Sebelumnya Column tanpa weight diukur
         // lebih dulu dgn lebar penuh, jadi subjudul panjang (ID: "Efek berlaku ke seluruh audio sistem", apalagi
         // font besar) menyisakan ruang sempit untuk 2 tombol ikon -> terjepit/terpotong. Dgn weight, tombol ikon
-        // (anak non-weight) diukur DULU selebar aslinya; judul 1 baris, subjudul maks 2 baris lalu elipsis.
+        // (anak non-weight) diukur DULU selebar aslinya; judul & subjudul membungkus (B427).
         // Batch 289: subjudul dipindah ke BAWAH baris judul+ikon (lebar penuh). Sebelumnya subjudul ikut kolom
         // `weight(1f)` di samping 2 tombol ikon -> "Efek berlaku ke seluruh audio / sistem" patah dengan 1 kata
-        // yatim di baris ke-2 (screenshot). Judul tetap 1 baris + elipsis (aman di font besar), tombol ikon
-        // tetap diukur dulu selebar aslinya, subjudul maks 2 baris.
+        // yatim di baris ke-2 (screenshot). Judul & subjudul membungkus (B427), tombol ikon
+        // tetap diukur dulu selebar aslinya.
         Column {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -2343,8 +2344,6 @@ fun BoosterScreen(
                     stringResource(R.string.app_title),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2358,9 +2357,7 @@ fun BoosterScreen(
             }
             Text(
                 stringResource(R.string.app_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                style = MaterialTheme.typography.bodySmall
             )
             AuroraGlyphCrown(Modifier.padding(top = 8.dp)) // Batch 394: hanya tema HUD (Aurora Borealis); lain = tanpa gambar/tata letak
         }
@@ -2894,7 +2891,7 @@ private fun EqualizerSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
+                    .clickable(role = Role.Button) {
                         expanded = !expanded
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     },
