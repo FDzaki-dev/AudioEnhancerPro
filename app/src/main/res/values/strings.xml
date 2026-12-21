@@ -344,6 +344,8 @@
         <item quantity="one">%1$d kali</item>
         <item quantity="other">%1$d kali</item>
     </plurals>
+    <string name="settings_hide_recents_title">Sembunyikan dari Recents</string>
+    <string name="settings_hide_recents_desc">Selagi Boomly aktif, aplikasi tidak muncul di daftar aplikasi terbaru. Matikan agar tetap terlihat.</string>
     <string name="settings_idle_bypass_section_title">Hemat Baterai</string>
     <string name="settings_idle_bypass_title">Hemat baterai saat netral</string>
     <string name="settings_idle_bypass_desc">Matikan kelima efek audio saat aplikasi ditutup dan semua pengaturan netral (Bass, Virtualizer, Loudness, Compressor, Clarity, Gain Keluaran, dan EQ = 0). Selagi aplikasi terbuka efek dibiarkan menyala, dan baru dinyalakan lagi begitu ada pengaturan yang diubah dari netral. Eksperimental: bisa terdengar satu klik sesaat saat efek dinyalakan.</string>

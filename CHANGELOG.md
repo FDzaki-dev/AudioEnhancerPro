@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 425: saklar "Sembunyikan dari Recents"
+
+Di Pengaturan tab pertama kini ada saklar untuk memilih apakah Boomly disembunyikan dari daftar aplikasi terbaru selagi aktif. Bawaannya menyala, sama seperti perilaku sebelumnya.
+
+- `PrefsHelper.kt`: kunci `hide_from_recents`.
+- `AudioEnhancerService.kt`: `syncExcludeFromRecents` mengikuti saklar.
+- `SettingsScreen.kt` + strings ID/EN: saklar, berlaku langsung.
+- `PrefsHelperTest.kt`: +1 tes.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 424: bilah tab tidak ikut digambar ulang tanpa perlu
 
 Perapian anti-jank pada bilah tab layar utama dan Pengaturan. Tampilan dan perilaku tidak berubah.

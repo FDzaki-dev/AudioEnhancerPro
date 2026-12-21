@@ -238,6 +238,41 @@ fun SettingsScreen(
 
         // Batch 288: label seksi tak lagi sama dgn judul layar ("Pengaturan" dua kali berurutan).
         SectionLabel(text = stringResource(R.string.settings_app_section_title))
+        // Batch 425: saklar sembunyi dari Recents; diterapkan langsung ke task yang sedang terbuka.
+        var hideFromRecents by remember { mutableStateOf(PrefsHelper.getHideFromRecents(context)) }
+        SkeuCard {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = hideFromRecents,
+                        onValueChange = {
+                            hideFromRecents = it
+                            PrefsHelper.setHideFromRecents(context, it)
+                            AudioEnhancerService.syncExcludeFromRecents(context)
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        },
+                        role = Role.Switch
+                    )
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.settings_hide_recents_title),
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        stringResource(R.string.settings_hide_recents_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalSkeuTokens.current.mutedText
+                    )
+                }
+                SkeuSwitch(checked = hideFromRecents, onCheckedChange = null)
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
         // Batch 91 (roadmap.md Fase 7 Fase 2 opsi A, "Grouped-list SettingsScreen.kt"):
         // diaudit dulu sebelum ubah apa pun (bukan langsung refactor) — screen ini
         // SEBELUMNYA render versi-app sebagai 1 baris teks gabung ("Versi aplikasi: X")

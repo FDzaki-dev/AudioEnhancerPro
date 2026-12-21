@@ -221,7 +221,7 @@ class AudioEnhancerService : Service() {
          *  Efektivitas di device BELUM terbukti; hasil tiap penerapan dicatat apa adanya di logcat. */
         fun syncExcludeFromRecents(context: android.content.Context) {
             try {
-                val exclude = isRunning
+                val exclude = isRunning && PrefsHelper.getHideFromRecents(context)
                 val tasks = context.getSystemService(ActivityManager::class.java)?.appTasks.orEmpty()
                 tasks.forEach { it.setExcludeFromRecents(exclude) }
                 android.util.Log.i(TAG, "LIFECYCLE recentsExclusion exclude=$exclude appTasks=${tasks.size}")

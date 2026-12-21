@@ -271,6 +271,13 @@ class PrefsHelperTest {
     }
 
     @Test
+    fun `hide from recents defaults to on and round-trips`() {
+        assertTrue(PrefsHelper.getHideFromRecents(context))
+        PrefsHelper.setHideFromRecents(context, false)
+        assertFalse(PrefsHelper.getHideFromRecents(context))
+    }
+
+    @Test
     fun `stored tab outside the current range falls back to the first tab`() {
         PrefsHelper.setLastMainTab(context, 3)
         assertEquals("jumlah tab menyusut di versi baru", 0, PrefsHelper.getLastMainTab(context, 2))

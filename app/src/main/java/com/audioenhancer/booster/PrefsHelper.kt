@@ -156,6 +156,16 @@ object PrefsHelper {
     // Kunci publik: service memantau perubahannya lewat `registerChangeListener` supaya saklar Pengaturan berlaku langsung.
     const val IDLE_BYPASS_KEY = "idle_bypass"
 
+    // Batch 425 (permintaan user): saklar "Sembunyikan dari Recents". Default NYALA = perilaku B171 lama.
+    private const val KEY_HIDE_FROM_RECENTS = "hide_from_recents"
+
+    fun getHideFromRecents(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_HIDE_FROM_RECENTS, true)
+
+    fun setHideFromRecents(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_HIDE_FROM_RECENTS, enabled).apply()
+    }
+
     fun getIdleBypass(context: Context): Boolean =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(IDLE_BYPASS_KEY, false)
 
