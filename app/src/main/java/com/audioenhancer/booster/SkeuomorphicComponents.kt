@@ -1756,7 +1756,8 @@ internal fun SkeuPresetPill(
         contentColor = textColor,
         minWidth = 0.dp,
         minHeight = 32.dp,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+        // Batch 428: ikon akhiran membawa target sentuh 48 dp sendiri, jadi pil tak menambah padding vertikal/akhir.
+        contentPadding = if (trailingIcon == null) PaddingValues(horizontal = 14.dp, vertical = 6.dp) else PaddingValues(start = 14.dp),
         touchPad = PaddingValues(0.dp),
         spacing = 6.dp
     ) {
@@ -2091,7 +2092,7 @@ private fun TrackDialogWindowFrames() {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         DisposableEffect(window) {
-            val listener = FrameStats.attach(window)
+            val listener = FrameStats.attach(window, sheet = true)
             onDispose { FrameStats.detach(window, listener) }
         }
     }

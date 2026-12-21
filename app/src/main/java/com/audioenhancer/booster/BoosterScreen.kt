@@ -1352,9 +1352,9 @@ fun BoosterScreen(
                                 Icons.Filled.Close,
                                 contentDescription = stringResource(R.string.cd_delete_preset, custom.name),
                                 modifier = Modifier
-                                    .size(32.dp)
+                                    .size(48.dp)
                                     .clickable(role = Role.Button) { presetPendingDelete = custom.name }
-                                    .padding(8.dp)
+                                    .padding(16.dp)
                             )
                         }
                     ) {
@@ -1368,9 +1368,9 @@ fun BoosterScreen(
                                     Icons.Filled.Close,
                                     contentDescription = stringResource(R.string.cd_delete_preset, custom.name),
                                     modifier = Modifier
-                                        .size(32.dp)
+                                        .size(48.dp)
                                         .clickable(role = Role.Button) { presetPendingDelete = custom.name }
-                                        .padding(8.dp)
+                                        .padding(16.dp)
                                 )
                             },
                             shape = RoundedCornerShape(50),

@@ -333,6 +333,7 @@ internal object FrameStats {
     private val sync = LongArray(CAPACITY)
     private val cmd = LongArray(CAPACITY)
     private val touched = BooleanArray(CAPACITY)
+    private val inSheet = BooleanArray(CAPACITY)
     private var next = 0
     private var count = 0
     private var thread: android.os.HandlerThread? = null
@@ -350,7 +351,7 @@ internal object FrameStats {
     }
 
     @android.annotation.SuppressLint("NewApi") // dipanggil HANYA bila SDK_INT >= S (MainActivity.onStart); GPU_DURATION/DEADLINE = API 31
-    fun attach(window: android.view.Window): android.view.Window.OnFrameMetricsAvailableListener? {
+    fun attach(window: android.view.Window, sheet: Boolean = false): android.view.Window.OnFrameMetricsAvailableListener? {
         var counted = false
         return try {
             val handler = synchronized(lock) {
@@ -370,7 +371,8 @@ internal object FrameStats {
                     metrics.getMetric(android.view.FrameMetrics.INTENDED_VSYNC_TIMESTAMP),
                     metrics.getMetric(android.view.FrameMetrics.LAYOUT_MEASURE_DURATION),
                     metrics.getMetric(android.view.FrameMetrics.SYNC_DURATION),
-                    metrics.getMetric(android.view.FrameMetrics.COMMAND_ISSUE_DURATION)
+                    metrics.getMetric(android.view.FrameMetrics.COMMAND_ISSUE_DURATION),
+                    sheet
                 )
             }
             window.addOnFrameMetricsAvailableListener(listener, handler)
@@ -405,7 +407,7 @@ internal object FrameStats {
     }
 
     @Suppress("LongParameterList")
-    private fun record(totalNs: Long, drawNs: Long, gpuNs: Long, deadlineNs: Long, vsyncNs: Long, layoutNs: Long, syncNs: Long, cmdNs: Long) {
+    private fun record(totalNs: Long, drawNs: Long, gpuNs: Long, deadlineNs: Long, vsyncNs: Long, layoutNs: Long, syncNs: Long, cmdNs: Long, sheet: Boolean) {
         val touching = lastTouchNs != 0L && vsyncNs - lastTouchNs in -DebugLogFormat.TOUCH_WINDOW_NS..DebugLogFormat.TOUCH_WINDOW_NS
         synchronized(lock) {
             total[next] = totalNs
@@ -417,6 +419,7 @@ internal object FrameStats {
             sync[next] = syncNs
             cmd[next] = cmdNs
             touched[next] = touching
+            inSheet[next] = sheet
             next = (next + 1) % CAPACITY
             if (count < CAPACITY) count++
         }
@@ -426,7 +429,7 @@ internal object FrameStats {
         val start = if (count < CAPACITY) 0 else next
         List(count) { i ->
             val j = (start + i) % CAPACITY
-            DebugLogFormat.FrameSample(total[j], draw[j], gpu[j], deadline[j], vsync[j], touched[j], layout[j], sync[j], cmd[j])
+            DebugLogFormat.FrameSample(total[j], draw[j], gpu[j], deadline[j], vsync[j], touched[j], layout[j], sync[j], cmd[j], inSheet[j])
         }
     }
 }
@@ -773,7 +776,8 @@ internal object DebugLogFormat {
         val touching: Boolean = false,
         val layoutNs: Long = 0L,
         val syncNs: Long = 0L,
-        val cmdNs: Long = 0L
+        val cmdNs: Long = 0L,
+        val sheet: Boolean = false
     )
 
     internal const val TOUCH_WINDOW_NS = 1_500_000_000L
@@ -836,6 +840,9 @@ internal object DebugLogFormat {
         appendLine(groupLine("semua", frames))
         appendLine(groupLine("disentuh/scroll (<= 1,5 dtk sejak sentuhan)", frames.filter { it.touching }))
         appendLine(groupLine("diam", frames.filterNot { it.touching }))
+        // Batch 428: pisah per jendela supaya geser slider di lembar bawah tak tercampur layar utama.
+        appendLine(groupLine("jendela utama", frames.filterNot { it.sheet }))
+        appendLine(groupLine("lembar bawah/dialog", frames.filter { it.sheet }))
         val deadlines = frames.map { it.deadlineNs }.filter { it > 0L }.sorted()
         appendLine("tenggat frame p50=${ms(percentile(deadlines, 50))} ms; jank berbasis tenggat: ${frames.count { it.totalNs > (if (it.deadlineNs > 0L) it.deadlineNs else DEFAULT_DEADLINE_NS) }} dari ${frames.size}")
     }

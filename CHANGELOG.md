@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 428: data frame dipisah per jendela, tombol hapus preset 48 dp
+
+- `DebugLogExporter.kt`: bagian "frame UI" menambah baris "jendela utama" dan "lembar bawah/dialog".
+- `SkeuomorphicComponents.kt`: perekam sheet/dialog menandai frame-nya; pil berikon akhiran tanpa padding vertikal/akhir tambahan.
+- `BoosterScreen.kt`: area sentuh hapus preset 32 -> 48 dp (ikon tetap 16 dp). Pil preset buatan sendiri jadi setinggi 48 dp.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 427: perapian interaksi kecil di layar utama
 
 - `BoosterScreen.kt`: judul dan subjudul membungkus, tidak lagi dipotong "...".
