@@ -411,6 +411,15 @@
     <string name="tampilan_style_title">Display Style</string>
     <string name="tampilan_nav_style_active">Active: %1$s</string>
     <string name="tampilan_nav_style_default">Midnight Glass (default)</string>
+    <string name="aurora_phase_title">Aurora color phase</string>
+    <string name="aurora_phase_hint">Pick 1 phase to lock the color. Pick more than 1 so the color switches between the picked phases each time Boomly is opened again. At least 1 phase stays on.</string>
+    <string name="aurora_phase_nav_all">Cycling through 4 phases</string>
+    <string name="aurora_phase_nav_multi">Cycling through %1$d phases</string>
+    <string name="aurora_phase_nav_locked">Locked: %1$s</string>
+    <string name="aurora_phase_0_desc">Emerald green, the default color</string>
+    <string name="aurora_phase_1_desc">Cool glacial cyan</string>
+    <string name="aurora_phase_2_desc">Cosmic violet with cyan</string>
+    <string name="aurora_phase_3_desc">Warm magenta with emerald</string>
     <string name="tampilan_toggle_on">On</string>
     <string name="tampilan_toggle_off">Off</string>
     <string name="bantuan_battery_title">Battery &amp; autostart permission</string>

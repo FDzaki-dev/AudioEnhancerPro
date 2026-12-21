@@ -327,6 +327,10 @@ class MainActivity : ComponentActivity() {
                                 appThemeStyleKey = newKey
                                 PrefsHelper.setAppThemeStyle(this@MainActivity, newKey)
                             },
+                            // Batch 421: pilihan manual fase warna Aurora Borealis (hub Tampilan -> Fase warna Aurora).
+                            auroraPhaseMask = viewModel.auroraPhaseMask,
+                            auroraPhase = viewModel.auroraPhase,
+                            onAuroraPhaseToggle = { viewModel.toggleAuroraPhase(it) },
                             connectionState = viewModel.connectionState,
                             onRetryConnection = { viewModel.attemptBindService() },
                             onRestartService = { viewModel.startBoosterService() },

@@ -42,6 +42,7 @@ object PrefsHelper {
     private const val KEY_LAST_SEEN_CRASH = "last_seen_crash_ts"
     private const val KEY_USER_WANTS_RUNNING = "user_wants_running"
     private const val KEY_APP_THEME_STYLE = "app_theme_style"
+    private const val KEY_AURORA_PHASE_MASK = "aurora_phase_mask" // Batch 421: fase warna Aurora yang dipakai (bitmask 4 bit; 1 bit = terkunci)
     private const val KEY_LAST_MAIN_TAB = "last_main_tab" // Batch 407
     private const val KEY_LAST_SETTINGS_TAB = "last_settings_tab" // Batch 407
     // Batch 97: revert eksplisit user — layar utama BALIK ke 1 Column vertikal (pra-Batch
@@ -371,6 +372,18 @@ object PrefsHelper {
     fun setAppThemeStyle(context: Context, style: String) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putString(KEY_APP_THEME_STYLE, style).apply()
+    }
+
+    // --- Batch 421: pilihan manual fase warna Aurora Borealis. Bitmask 4 bit (bit n = Fase n): semua menyala (default) = berganti di 4 fase; tepat 1 bit = TERKUNCI di fase itu;
+    // beberapa bit = berganti hanya di antara fase terpilih. Nilai kosong/rusak dinormalkan ke semua fase (`BorealPhaseMask.normalize`). ---
+    fun getAuroraPhaseMask(context: Context): Int =
+        BorealPhaseMask.normalize(
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(KEY_AURORA_PHASE_MASK, BorealPhaseMask.ALL)
+        )
+
+    fun setAuroraPhaseMask(context: Context, mask: Int) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putInt(KEY_AURORA_PHASE_MASK, BorealPhaseMask.normalize(mask)).apply()
     }
 
     // --- Batch 97: mode navigasi layar utama (BoosterScreen.kt) — opsi custom di

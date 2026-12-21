@@ -80,8 +80,8 @@ class BorealPhaseTest {
         assertTrue(lock.contains("Settings.Global.ANIMATOR_DURATION_SCALE") && lock.contains("isPowerSaveMode"))
         val vm = code(read("BoosterViewModel.kt"))
         val started = bodyOf(vm, "fun onUiStarted(").substringBefore("\n    }\n") // satu fungsi
-        assertTrue(started.contains("BorealPhaseCycle.next(auroraPhase)"))
-        assertTrue("terkunci = Fase 0", started.contains("auroraPhase = 0"))
+        assertTrue("B421: maju ke fase terpilih berikutnya", started.contains("BorealPhaseMask.next(auroraPhase, auroraPhaseMask)"))
+        assertTrue("terkunci = fase terpilih pertama (default Fase 0)", started.contains("auroraPhase = BorealPhaseMask.first(auroraPhaseMask)"))
     }
 
     @Test

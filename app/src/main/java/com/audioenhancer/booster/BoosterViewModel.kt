@@ -248,16 +248,32 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
     var auroraPhase by mutableIntStateOf(0); private set
     private var auroraPhaseDue = false
 
+    /** Batch 421: fase warna yang DIPILIH user (bitmask `BorealPhaseMask`, disimpan di prefs). Semua = berganti tiap UI terlihat lagi; 1 = terkunci; beberapa = berganti di antaranya. */
+    var auroraPhaseMask by mutableIntStateOf(PrefsHelper.getAuroraPhaseMask(application)); private set
+
+    init {
+        auroraPhase = BorealPhaseMask.first(auroraPhaseMask) // start dingin = fase terpilih pertama (default: Fase 0)
+    }
+
+    /** Ketuk fase di layar Fase warna: nyalakan/matikan (minimal satu fase tetap menyala). Fase yang baru dinyalakan langsung dipratinjau. */
+    fun toggleAuroraPhase(phase: Int) {
+        val mask = BorealPhaseMask.toggle(auroraPhaseMask, phase)
+        auroraPhaseMask = mask
+        PrefsHelper.setAuroraPhaseMask(getApplication(), mask)
+        auroraPhaseDue = false
+        auroraPhase = if (BorealPhaseMask.contains(mask, phase)) phase else if (BorealPhaseMask.contains(mask, auroraPhase)) auroraPhase else BorealPhaseMask.first(mask)
+    }
+
     fun onUiStopped(changingConfigurations: Boolean) {
         if (!changingConfigurations) auroraPhaseDue = true
     }
 
     fun onUiStarted(phaseLocked: Boolean) {
         if (phaseLocked) {
-            auroraPhase = 0
+            auroraPhase = BorealPhaseMask.first(auroraPhaseMask)
             auroraPhaseDue = false
         } else if (auroraPhaseDue) {
-            auroraPhase = BorealPhaseCycle.next(auroraPhase)
+            auroraPhase = BorealPhaseMask.next(auroraPhase, auroraPhaseMask)
             auroraPhaseDue = false
         }
     }
@@ -882,5 +898,41 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
 
         /** Batch 369: jeda sebelum pemasangan Shizuku diulang sekali setelah gagal. */
         const val SHIZUKU_INSTALL_RETRY_DELAY_MS = 1_500L
+    }
+}
+
+/**
+ * Batch 421: pilihan fase warna Aurora Borealis sebagai bitmask 4 bit (bit n = Fase n). Murni (tanpa Android) supaya bisa dites JVM.
+ * Semua bit = berganti di 4 fase; tepat 1 bit = terkunci; beberapa bit = berganti hanya di antara fase yang menyala. Tak pernah kosong.
+ */
+internal object BorealPhaseMask {
+    const val ALL = 0b1111
+    private const val COUNT = 4
+
+    /** Buang bit di luar 4 fase; kosong = semua fase. */
+    fun normalize(mask: Int): Int = (mask and ALL).let { if (it == 0) ALL else it }
+
+    fun contains(mask: Int, phase: Int): Boolean = ((normalize(mask) shr phase.mod(COUNT)) and 1) == 1
+
+    fun count(mask: Int): Int = Integer.bitCount(normalize(mask))
+
+    /** Fase menyala terkecil (dipakai start dingin dan kunci Reduced Motion). */
+    fun first(mask: Int): Int = (0 until COUNT).first { contains(mask, it) }
+
+    /** Nyalakan/matikan [phase]; mematikan fase terakhir diabaikan (minimal satu menyala). */
+    fun toggle(mask: Int, phase: Int): Int {
+        val current = normalize(mask)
+        val toggled = current xor (1 shl phase.mod(COUNT))
+        return if ((toggled and ALL) == 0) current else toggled
+    }
+
+    /** Fase menyala berikutnya setelah [current], melingkar; hanya satu menyala = tetap di situ. */
+    fun next(current: Int, mask: Int): Int {
+        val normalized = normalize(mask)
+        for (step in 1..COUNT) {
+            val candidate = (current.mod(COUNT) + step) % COUNT
+            if (contains(normalized, candidate)) return candidate
+        }
+        return first(normalized)
     }
 }

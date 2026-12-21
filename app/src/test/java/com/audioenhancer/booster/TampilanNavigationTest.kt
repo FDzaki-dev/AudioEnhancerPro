@@ -49,7 +49,7 @@ class TampilanNavigationTest {
     fun `hub has a toggle tile for wallpaper colors and a nav tile for styles`() {
         val src = code(boosterSource)
         val hub = bodyOf(src, "fun TampilanHub() {")
-        assertEquals(2, Regex("KontrolNavTile\\(").findAll(hub).count())
+        assertEquals("ubin sakelar + ubin gaya + ubin Fase warna (B421, hanya tema Aurora Borealis)", 3, Regex("KontrolNavTile\\(").findAll(hub).count())
         assertTrue("ubin warna wallpaper hanya di Android 12+", hub.contains("Build.VERSION_CODES.S"))
         assertTrue(hub.contains("onUseDynamicColorChange(on)"))
         assertTrue("sakelar tampil di ubin, bukan kartu lama", hub.contains("trailing = { SkeuSwitch(checked = useDynamicColor, onCheckedChange = null) }"))
@@ -61,7 +61,7 @@ class TampilanNavigationTest {
     @Test
     fun `hub tiles are compact with tight spacing so the tab never overflows or scrolls`() {
         val hub = bodyOf(code(boosterSource), "fun TampilanHub() {")
-        assertEquals("kedua ubin varian padat", 2, Regex("compact = true").findAll(hub).count())
+        assertEquals("ketiga ubin varian padat (B421: + ubin Fase warna Aurora)", 3, Regex("compact = true").findAll(hub).count())
         assertTrue("jarak ubin 6 dp (sama dgn Bantuan)", hub.contains("Arrangement.spacedBy(6.dp)"))
         assertFalse("tak ada jarak 12 dp lagi", hub.contains("Arrangement.spacedBy(12.dp)"))
     }

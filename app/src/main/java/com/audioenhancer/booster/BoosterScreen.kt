@@ -774,6 +774,21 @@ internal fun AuroraGlyphBadge(modifier: Modifier = Modifier) {
     )
 }
 
+/** Batch 421: nama dan keterangan 4 fase warna Aurora (urutan = `BorealPhaseAccents`: Emerald, Glacial Cyan, Cosmic Violet, Solar Magenta). */
+private fun auroraPhaseNameRes(phase: Int): Int = when (phase.mod(BorealPhaseCycle.COUNT)) {
+    0 -> R.string.aurora_phase_0_name
+    1 -> R.string.aurora_phase_1_name
+    2 -> R.string.aurora_phase_2_name
+    else -> R.string.aurora_phase_3_name
+}
+
+private fun auroraPhaseDescRes(phase: Int): Int = when (phase.mod(BorealPhaseCycle.COUNT)) {
+    0 -> R.string.aurora_phase_0_desc
+    1 -> R.string.aurora_phase_1_desc
+    2 -> R.string.aurora_phase_2_desc
+    else -> R.string.aurora_phase_3_desc
+}
+
 // Batch 141: swipe lintas tab Mode Tab Horizontal TANPA pager. Jarak geser horizontal minimum
 // (dp) supaya dihitung sebagai niat pindah tab — di bawah ini diabaikan (cegah pindah tab
 // tak sengaja). Indeks tab terakhir = 3 (4 tab: Kontrol/Tampilan/Bantuan/Izin, sama dgn `tabLabels`).
@@ -791,6 +806,7 @@ private const val KONTROL_PAGE_CONTROLS = 2
 // Batch 400: halaman tab Tampilan (disimpan lewat rememberSaveable): 0 = ubin navigasi (tab), 1 = halaman Gaya Tampilan (grid ubin gaya + sheet).
 private const val TAMPILAN_PAGE_HUB = 0
 private const val TAMPILAN_PAGE_STYLE = 1
+private const val TAMPILAN_PAGE_AURORA = 2 // Batch 421: layar tujuan Fase warna Aurora (hanya tema Aurora Borealis)
 
 // Batch 401: halaman tab Bantuan (disimpan lewat rememberSaveable): 0 = ubin navigasi (tab), 1 = Izin baterai & autostart, 2 = Izin DUMP.
 private const val BANTUAN_PAGE_HUB = 0
@@ -981,6 +997,10 @@ fun BoosterScreen(
     // Default `PrefsHelper.APP_THEME_AMOLED_GLASS` konsisten dengan `MainActivity.kt`.
     appThemeStyleKey: String = PrefsHelper.APP_THEME_AMOLED_GLASS,
     onThemeStyleChange: (String) -> Unit = {},
+    // Batch 421: pilihan manual fase warna Aurora Borealis (bitmask `BorealPhaseMask`, fase aktif, ketuk = nyalakan/matikan fase).
+    auroraPhaseMask: Int = BorealPhaseMask.ALL,
+    auroraPhase: Int = 0,
+    onAuroraPhaseToggle: (Int) -> Unit = {},
     connectionState: BoosterViewModel.ConnectionState = BoosterViewModel.ConnectionState.CONNECTED,
     onRetryConnection: () -> Unit = {},
     onRestartService: () -> Unit = {},
@@ -1894,6 +1914,55 @@ fun BoosterScreen(
             ) {
                 tampilanPage = TAMPILAN_PAGE_STYLE
             }
+            // Batch 421: ubin khusus tema Aurora Borealis untuk mengunci/memilih fase warna (ubin padat ke-3: tinggi hub tetap di bawah tab Izin 4 ubin).
+            if (appThemeStyleKey == PrefsHelper.APP_THEME_AURORA_BOREALIS) {
+                val phaseCount = BorealPhaseMask.count(auroraPhaseMask)
+                KontrolNavTile(
+                    stringResource(R.string.aurora_phase_title),
+                    when (phaseCount) {
+                        1 -> stringResource(R.string.aurora_phase_nav_locked, stringResource(auroraPhaseNameRes(BorealPhaseMask.first(auroraPhaseMask))))
+                        BorealPhaseCycle.COUNT -> stringResource(R.string.aurora_phase_nav_all)
+                        else -> stringResource(R.string.aurora_phase_nav_multi, phaseCount)
+                    },
+                    Icons.Filled.Palette,
+                    borealPhaseAccent(auroraPhase),
+                    compact = true
+                ) {
+                    tampilanPage = TAMPILAN_PAGE_AURORA
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun AuroraPhaseDestination() {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SkeuIconButton(onClick = { tampilanPage = TAMPILAN_PAGE_HUB }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+            }
+            Text(
+                stringResource(R.string.aurora_phase_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+        Text(stringResource(R.string.aurora_phase_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(BorealPhaseCycle.COUNT) { phase ->
+                val on = BorealPhaseMask.contains(auroraPhaseMask, phase)
+                KontrolNavTile(
+                    stringResource(auroraPhaseNameRes(phase)),
+                    stringResource(auroraPhaseDescRes(phase)),
+                    Icons.Filled.Palette,
+                    borealPhaseAccent(phase),
+                    stateText = stringResource(if (on) R.string.tampilan_toggle_on else R.string.tampilan_toggle_off),
+                    trailing = { SkeuSwitch(checked = on, onCheckedChange = null) },
+                    compact = true
+                ) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onAuroraPhaseToggle(phase)
+                }
+            }
         }
     }
 
@@ -2242,6 +2311,8 @@ fun BoosterScreen(
         ) {
         if (kontrolPage != KONTROL_PAGE_HUB) {
         KontrolDestination()
+        } else if (tampilanPage == TAMPILAN_PAGE_AURORA) {
+        AuroraPhaseDestination() // Batch 421
         } else if (tampilanPage != TAMPILAN_PAGE_HUB) {
         TampilanDestination()
         } else if (bantuanPage != BANTUAN_PAGE_HUB) {

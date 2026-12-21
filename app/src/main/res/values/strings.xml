@@ -412,6 +412,19 @@
     <string name="tampilan_style_title">Gaya Tampilan</string>
     <string name="tampilan_nav_style_active">Aktif: %1$s</string>
     <string name="tampilan_nav_style_default">Midnight Glass (bawaan)</string>
+    <string name="aurora_phase_title">Fase warna Aurora</string>
+    <string name="aurora_phase_hint">Pilih 1 fase untuk mengunci warna. Pilih lebih dari 1 supaya warna berganti di antara fase terpilih setiap Boomly dibuka lagi. Minimal 1 fase menyala.</string>
+    <string name="aurora_phase_nav_all">Berganti di 4 fase</string>
+    <string name="aurora_phase_nav_multi">Berganti di %1$d fase</string>
+    <string name="aurora_phase_nav_locked">Terkunci: %1$s</string>
+    <string name="aurora_phase_0_name" translatable="false">Boreal Emerald</string>
+    <string name="aurora_phase_1_name" translatable="false">Glacial Cyan</string>
+    <string name="aurora_phase_2_name" translatable="false">Cosmic Violet</string>
+    <string name="aurora_phase_3_name" translatable="false">Solar Magenta</string>
+    <string name="aurora_phase_0_desc">Hijau zamrud, warna bawaan</string>
+    <string name="aurora_phase_1_desc">Sian es yang dingin</string>
+    <string name="aurora_phase_2_desc">Ungu kosmik dengan sian</string>
+    <string name="aurora_phase_3_desc">Magenta hangat dengan hijau zamrud</string>
     <string name="tampilan_toggle_on">Aktif</string>
     <string name="tampilan_toggle_off">Nonaktif</string>
     <string name="bantuan_battery_title">Izin baterai &amp; autostart</string>

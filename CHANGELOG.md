@@ -1,5 +1,18 @@
 # Changelog
 
+## Batch 421: pilihan manual fase warna Aurora Borealis (kunci 1 fase atau beberapa)
+
+Permintaan user: "Bisalah di tab bagian gaya tema Aurora Borealis dikasih hub khusus kalau mau lock-in manual 1/lebih phase warna tertentu".
+
+- `BoosterViewModel.kt`: `BorealPhaseMask` (murni; bitmask 4 bit: `normalize`, `contains`, `count`, `first`, `toggle` yang menolak mematikan fase terakhir, `next` yang melompati fase mati); `auroraPhaseMask` (dimuat dari prefs) + `toggleAuroraPhase(phase)` (simpan ke prefs, fase yang baru dinyalakan langsung dipratinjau); `onUiStarted` maju ke fase TERPILIH berikutnya (1 fase = terkunci), start dingin dan kunci Reduced Motion = fase terpilih pertama (default tetap Fase 0).
+- `PrefsHelper.kt`: `getAuroraPhaseMask`/`setAuroraPhaseMask` (kunci `aurora_phase_mask`, default semua fase, dinormalkan saat baca dan tulis).
+- `BoosterScreen.kt`: ubin hub ke-3 "Fase warna Aurora" HANYA saat tema Aurora Borealis (padat; ringkasan "Berganti di 4 fase" / "Berganti di n fase" / "Terkunci: nama"; ikon berwarna fase aktif); halaman tujuan `TAMPILAN_PAGE_AURORA` (`AuroraPhaseDestination`): penjelasan singkat + 4 ubin fase bersakelar berwarna fasenya; parameter baru `auroraPhaseMask`, `auroraPhase`, `onAuroraPhaseToggle`.
+- `MainActivity.kt`: meneruskan state dan callback ke layar. strings ID+EN (nama fase `translatable="false"`).
+- Tes: `BorealPhaseMaskTest.kt` baru (9 tes: normalisasi, bit, toggle, next, prefs, ViewModel, hub hanya Aurora + tujuan, string); `BorealPhaseTest.kt` dan `TampilanNavigationTest.kt` disesuaikan (hub 3 ubin padat).
+- Tinggi hub Tampilan: 3 ubin padat tetap di bawah tab Izin (4 ubin padat) yang terbukti muat di HP user.
+- Alasan 5 berkas kode: kontrak data baru (pref + state ViewModel + parameter layar).
+- NOT VERIFIED (CI/HP; sintaks `kotlinc` bersih).
+
 ## Batch 420: Aurora Borealis Fase 5 — siklus 4 fase warna TANPA timer
 
 Arahan user: "Next Option 3 tanpa timer" (lalu "Segera"). Spesifikasi meminta ganti fase tiap 20 dtk; guard proyek melarang timer/polling/animasi tema, jadi fase maju SATU langkah tiap UI terlihat lagi (event-driven).
