@@ -1,5 +1,18 @@
 # Changelog
 
+## Batch 420: Aurora Borealis Fase 5 — siklus 4 fase warna TANPA timer
+
+Arahan user: "Next Option 3 tanpa timer" (lalu "Segera"). Spesifikasi meminta ganti fase tiap 20 dtk; guard proyek melarang timer/polling/animasi tema, jadi fase maju SATU langkah tiap UI terlihat lagi (event-driven).
+
+- `Theme.kt`: `BorealPhaseCycle` (`COUNT = 4`, `next`, `isLocked`); `BorealPhaseAccents` = 4 palet spesifikasi bagian 2B (Boreal Emerald, Glacial Cyan, Cosmic Violet, Solar Magenta); `borealSkeuTokensFor(phase)` (glow, garis tepi kartu, ornamen HUD, motif knob via `copy`) dan `borealColorsFor(phase)` (primary/secondary/tertiary, wadah gelap berbasis aksen, `surfaceTint`); 4 set dibuat SEKALI saat startup, fase 0 = objek lama apa adanya (nol regresi tampilan awal); `AudioEnhancerTheme(auroraPhase)` membaca fase hanya untuk Aurora Borealis (tema lain selalu 0, tak rekomposisi).
+- `ReliefEngine.kt`: `reliefTokensFor(style, auroraPhase = 0)` dan `rememberReliefTokens(style, auroraPhase)`; aksen relief Aurora = `active-1` fase aktif.
+- `BoosterViewModel.kt`: `auroraPhase` + `onUiStopped(changingConfigurations)` (rotasi bukan "terlihat lagi") + `onUiStarted(phaseLocked)`; start dingin = Fase 0; terkunci Fase 0 bila terkunci.
+- `MainActivity.kt`: `auroraPhase = viewModel.auroraPhase` ke tema; `onStart`/`onStop` memanggil ViewModel; `auroraPhaseLocked()` = `ANIMATOR_DURATION_SCALE == 0` atau hemat baterai (Reduced Motion spesifikasi).
+- Tes: `BorealPhaseTest.kt` baru (5 tes: putaran fase, kunci, palet persis spesifikasi + fase 0 identik, pengkabelan tema/relief/Activity, larangan timer/polling/animasi); `ReliefEngineTest.kt` dan `SpaceBackdropTest.kt` disesuaikan (kabel `borealColorsFor(phase)`/`borealSkeuTokensFor(phase)`, hitungan `ornament =` jadi 3).
+- Tetap konstan di semua fase: permukaan, teks, error, kanvas ramai (kisi + bintang), glyph. Biaya: frame pertama tiap pergantian fase memanggang ulang pelat kartu yang terlihat (LRU 32 MB menahan ke-4 set).
+- Alasan 4 berkas kode: kontrak tema baru (`auroraPhase`) melintasi Activity -> ViewModel -> Theme -> Relief.
+- NOT VERIFIED (CI/HP; sintaks `kotlinc` bersih).
+
 ## Batch 419: Aurora Borealis Fase 4 selesai — penanda item `✦` Sorotan, `⬡` Modul, `❖` Sekunder
 
 Arahan user: "2" (sisa Fase 4 dengan usul saya). Semua hanya tema HUD (Aurora Borealis) dan memakai slot yang sama dengan elemen lama = 0 dp tinggi/lebar tambahan (pelajaran B415/B416).

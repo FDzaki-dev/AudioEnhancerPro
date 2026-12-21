@@ -140,3 +140,4 @@ docs/preview/current.html
 docs/widget_space_gen.py
 gradle.properties
 settings.gradle.kts
+app/src/test/java/com/audioenhancer/booster/BorealPhaseTest.kt

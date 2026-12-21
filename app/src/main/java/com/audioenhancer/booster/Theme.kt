@@ -2,6 +2,7 @@ package com.audioenhancer.booster
 
 import android.os.Build
 import android.graphics.Bitmap
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -1721,6 +1722,53 @@ val BorealSkeuTokens = SkeuTokens(
     depth = BorealDepth
 )
 
+/** Batch 420 (Aurora Borealis Fase 5, siklus 4 fase warna TANPA timer; keputusan user: "Option 3 tanpa timer"): logika murni. Fase maju SATU langkah tiap UI menjadi
+ *  terlihat lagi (bukan tiap 20 dtk): `BoosterViewModel.onUiStarted`/`onUiStopped` dipanggil dari `MainActivity.onStart`/`onStop`. Tidak ada timer, polling, atau animasi tema. */
+internal object BorealPhaseCycle {
+    const val COUNT = 4
+
+    /** Fase berikutnya, melingkar 0 -> 1 -> 2 -> 3 -> 0 (nilai di luar 0..3 dinormalkan lebih dulu). */
+    fun next(current: Int): Int = (current.mod(COUNT) + 1) % COUNT
+
+    /** Terkunci Fase 0 (Boreal Emerald) bila animasi sistem mati (`ANIMATOR_DURATION_SCALE == 0`) atau mode hemat baterai (spesifikasi bagian 1 poin 4: Reduced Motion). */
+    fun isLocked(animatorDurationScale: Float, powerSave: Boolean): Boolean = animatorDurationScale == 0f || powerSave
+}
+
+/** Batch 420: `active-1/2/3` keempat fase (spesifikasi bagian 2B): 0 Boreal Emerald, 1 Glacial Cyan, 2 Cosmic Violet, 3 Solar Magenta. Fase 0 = konstanta `Boreal*` di atas. */
+private val BorealPhaseAccents: List<Triple<Color, Color, Color>> = listOf(
+    Triple(BorealAccent, BorealSecondary, BorealTertiary),
+    Triple(Color(0xFF00D9F5), Color(0xFF38BDF8), Color(0xFF818CF8)),
+    Triple(Color(0xFFA855F7), Color(0xFF00D9F5), Color(0xFFEC4899)),
+    Triple(Color(0xFFF472B6), Color(0xFF00F5A0), Color(0xFF8B5CF6))
+)
+
+/** Batch 420: aksen utama (`active-1`) fase [phase] (dinormalkan); dipakai token relief. */
+internal fun borealPhaseAccent(phase: Int): Color = BorealPhaseAccents[phase.mod(BorealPhaseCycle.COUNT)].first
+
+/** Batch 420: salinan token Skeu per fase. Hanya yang bergantung aksen berubah: glow, garis tepi kartu (`active-1` -> `rail` -> `active-2`), ornamen HUD (siku `active-2`, strip
+ *  `active-1..3`) dan motif knob. Warna permukaan/teks konstan di semua fase (spesifikasi bagian 2A/2C). Bitmap pelat otomatis terpisah per fase (kunci cache memuat `DepthStyle`). */
+private fun buildBorealSkeuTokens(phase: Int): SkeuTokens {
+    val (a1, a2, a3) = BorealPhaseAccents[phase]
+    val border = Brush.linearGradient(
+        0.0f to a1.copy(alpha = 0.40f),
+        0.5f to Color(0x4D2D3B55),
+        1.0f to a2.copy(alpha = 0.20f)
+    )
+    val phasedOrnament = BorealCardOrnament.copy(ring = a1, limb = a2, star = a3)
+    val phasedKnob = BorealKnobDecor.copy(tint = a2, tint2 = a1)
+    return BorealSkeuTokens.copy(
+        primaryGlow = a1,
+        bevelBorderBrush = border,
+        cardBorderBrush = border,
+        depth = BorealDepth.copy(ornament = phasedOrnament, knobDecor = phasedKnob)
+    )
+}
+
+/** Batch 420: 4 set token, dibuat SEKALI saat startup (fase 0 = `BorealSkeuTokens` itu sendiri, identik). */
+private val BorealPhaseTokens: List<SkeuTokens> = List(BorealPhaseCycle.COUNT) { if (it == 0) BorealSkeuTokens else buildBorealSkeuTokens(it) }
+
+internal fun borealSkeuTokensFor(phase: Int): SkeuTokens = BorealPhaseTokens[phase.mod(BorealPhaseCycle.COUNT)]
+
 /** Pilihan varian aktif — persisted lewat `PrefsHelper.getAppThemeStyle` (String
  *  constants `APP_THEME_AMOLED_GLASS`/`APP_THEME_RADICAL_SKEUO`, nama TIDAK diubah
  *  biar data user lama valid), di-map ke enum ini di `MainActivity.kt`. Default
@@ -1948,6 +1996,25 @@ private val BorealDarkColors = darkColorScheme(
     onErrorContainer = Color(0xFFFFD9E0),
     outline = BorealBorderDefault
 )
+
+/** Batch 420: skema warna per fase (aksen + wadah gelap berbasis aksen + `surfaceTint`); permukaan, teks, dan error konstan. Fase 0 = `BorealDarkColors` apa adanya. */
+private fun buildBorealColors(phase: Int): ColorScheme {
+    val (a1, a2, a3) = BorealPhaseAccents[phase]
+    return BorealDarkColors.copy(
+        primary = a1,
+        primaryContainer = lerp(BorealBackground, a1, 0.22f),
+        onPrimaryContainer = lerp(Color.White, a1, 0.20f),
+        secondary = a2,
+        secondaryContainer = lerp(BorealBackground, a2, 0.22f),
+        onSecondaryContainer = lerp(Color.White, a2, 0.20f),
+        tertiary = a3,
+        surfaceTint = a1
+    )
+}
+
+private val BorealPhaseColors: List<ColorScheme> = List(BorealPhaseCycle.COUNT) { if (it == 0) BorealDarkColors else buildBorealColors(it) }
+
+internal fun borealColorsFor(phase: Int): ColorScheme = BorealPhaseColors[phase.mod(BorealPhaseCycle.COUNT)]
 
 private val AppTypography = Typography(
     // Batch 90 (roadmap.md Fase 7 Fase 2 opsi B, "Tipografi iOS"): dicek dulu
@@ -2294,9 +2361,12 @@ val LocalIsDarkTheme = compositionLocalOf { true }
 fun AudioEnhancerTheme(
     useDynamicColor: Boolean = false,
     themeStyle: AppThemeStyle = AppThemeStyle.AMOLED_GLASS,
+    // Batch 420 (Aurora Borealis Fase 5): fase warna 0..3, HANYA dibaca bila tema = Aurora Borealis (tema lain selalu 0 supaya pergantian fase tak memicu rekomposisi mereka).
+    auroraPhase: Int = 0,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
+    val phase = if (themeStyle == AppThemeStyle.AURORA_BOREALIS) auroraPhase else 0
     // Material You (wallpaper) MENANG kalau opt-in aktif — independen dari pilihan
     // Midnight/Aurora Glass/Neumorphism/Studio Equalizer/Serene M3.
     val colors = when {
@@ -2307,7 +2377,7 @@ fun AudioEnhancerTheme(
         themeStyle == AppThemeStyle.SERENE_M3 -> SereneDarkColors
         themeStyle == AppThemeStyle.OLD_MONEY -> OldMoneyDarkColors
         themeStyle == AppThemeStyle.SPACE -> SpaceDarkColors
-        themeStyle == AppThemeStyle.AURORA_BOREALIS -> BorealDarkColors
+        themeStyle == AppThemeStyle.AURORA_BOREALIS -> borealColorsFor(phase)
         else -> DarkColors
     }
     val skeuTokens = when (themeStyle) {
@@ -2317,7 +2387,7 @@ fun AudioEnhancerTheme(
         AppThemeStyle.SERENE_M3 -> SereneSkeuTokens
         AppThemeStyle.OLD_MONEY -> OldMoneySkeuTokens
         AppThemeStyle.SPACE -> SpaceSkeuTokens
-        AppThemeStyle.AURORA_BOREALIS -> BorealSkeuTokens
+        AppThemeStyle.AURORA_BOREALIS -> borealSkeuTokensFor(phase)
         else -> AmoledGlassSkeuTokens
     }
     // Batch 39: shapes juga di-pilih per-varian (sebelumnya `AppShapes` statis buat
@@ -2349,7 +2419,7 @@ fun AudioEnhancerTheme(
         else -> AppTypography
     }
     // Batch 368 (Fase 2 relief): token mesin relief per tema disuntik di samping `LocalSkeuTokens` (kartu/soket sudah memakainya).
-    val reliefTokens = rememberReliefTokens(themeStyle)
+    val reliefTokens = rememberReliefTokens(themeStyle, phase)
     CompositionLocalProvider(
         LocalIsDarkTheme provides true,
         LocalAppThemeStyle provides themeStyle,

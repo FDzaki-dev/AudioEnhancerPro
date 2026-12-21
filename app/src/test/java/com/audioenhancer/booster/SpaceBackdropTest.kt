@@ -90,7 +90,8 @@ class SpaceBackdropTest {
     fun `only cosmic orange and aurora borealis enable the card ornament`() {
         val theme = code(themeSource)
         val assignments = Regex("""\bornament\s*=\s*""").findAll(theme).count()
-        assertEquals("hanya SpaceDepth dan BorealDepth yang mengaktifkan ornamen", 2, assignments)
+        assertEquals("SpaceDepth, BorealDepth, dan salinan fase Boreal (buildBorealSkeuTokens, B420) yang memberi ornamen", 3, assignments)
+        assertTrue("salinan fase memakai BorealDepth.copy", theme.contains("BorealDepth.copy(ornament = phasedOrnament"))
         val spaceDepth = theme.substringAfter("val SpaceDepth = DepthStyle(").substringBefore("\n)\n")
         assertTrue(spaceDepth.contains("ornament = SpaceCardOrnament"))
         assertTrue("SpaceCardOrnament wajib di atas SpaceDepth", theme.indexOf("val SpaceCardOrnament") in 0 until theme.indexOf("val SpaceDepth = DepthStyle("))

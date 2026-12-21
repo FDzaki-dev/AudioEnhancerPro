@@ -242,6 +242,26 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
      *  APK dari cache tertahan di "Mengunduh 0%". UI membaca ini untuk menampilkan "Memasang update…". */
     var updateInstalling by mutableStateOf(false); private set
 
+    /** Batch 420 (Aurora Borealis Fase 5, siklus warna TANPA timer): fase warna aktif 0..3 (tema lain mengabaikannya). Start dingin = Fase 0 (Boreal Emerald, tampilan lama);
+     *  maju SATU langkah tiap UI terlihat lagi setelah benar-benar berhenti (bukan rotasi layar); terkunci Fase 0 saat animasi sistem mati / hemat baterai. Hidup di ViewModel
+     *  supaya selamat dari rotasi. Tanpa timer/polling/animasi. */
+    var auroraPhase by mutableIntStateOf(0); private set
+    private var auroraPhaseDue = false
+
+    fun onUiStopped(changingConfigurations: Boolean) {
+        if (!changingConfigurations) auroraPhaseDue = true
+    }
+
+    fun onUiStarted(phaseLocked: Boolean) {
+        if (phaseLocked) {
+            auroraPhase = 0
+            auroraPhaseDue = false
+        } else if (auroraPhaseDue) {
+            auroraPhase = BorealPhaseCycle.next(auroraPhase)
+            auroraPhaseDue = false
+        }
+    }
+
     // Batch 73: state tombol "Cek Update Sekarang" (SettingsScreen baru) — TERPISAH
     // dari `updateInfo` (silent auto-check) karena butuh bedakan ke user: belum pernah
     // dicek manual (IDLE), lagi mengecek (CHECKING), sudah dicek & TERNYATA paling

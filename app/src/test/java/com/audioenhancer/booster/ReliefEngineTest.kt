@@ -133,8 +133,8 @@ class ReliefEngineTest {
         }
         assertTrue("BorealDepth harus di atas BorealSkeuTokens (inisialisasi berurutan)", themeSource.indexOf("val BorealDepth = DepthStyle(") in 0 until end)
         for (wired in listOf(
-            "themeStyle == AppThemeStyle.AURORA_BOREALIS -> BorealDarkColors",
-            "AppThemeStyle.AURORA_BOREALIS -> BorealSkeuTokens",
+            "themeStyle == AppThemeStyle.AURORA_BOREALIS -> borealColorsFor(phase)", // Batch 420: fase warna (Fase 0 = BorealDarkColors apa adanya)
+            "AppThemeStyle.AURORA_BOREALIS -> borealSkeuTokensFor(phase)",
             "AppThemeStyle.AURORA_BOREALIS -> BorealShapes"
         )) {
             assertTrue("kabel tema hilang: $wired", themeSource.contains(wired))

@@ -202,7 +202,8 @@ internal fun reliefTokensFrom(base: Color, accent: Color): ReliefTokens {
 }
 
 /** Pemetaan 8 tema -> token relief (dasar = warna latar tema, aksen = warna utama tema). Id internal tema TIDAK berubah. */
-internal fun reliefTokensFor(style: AppThemeStyle): ReliefTokens = when (style) {
+/** Batch 420: [auroraPhase] (0..3) hanya dibaca tema Aurora Borealis (aksen relief = `active-1` fase aktif); tema lain mengabaikannya. */
+internal fun reliefTokensFor(style: AppThemeStyle, auroraPhase: Int = 0): ReliefTokens = when (style) {
     AppThemeStyle.AMOLED_GLASS -> reliefTokensFrom(GlassBase, MidnightBlueAccent)
     AppThemeStyle.RADICAL_SKEUO -> reliefTokensFrom(RadicalSurface, RadicalAccent)
     AppThemeStyle.SKEUOMORPHISM -> reliefTokensFrom(NeumoBackground, NeumoMistyPine)
@@ -210,13 +211,13 @@ internal fun reliefTokensFor(style: AppThemeStyle): ReliefTokens = when (style) 
     AppThemeStyle.SERENE_M3 -> reliefTokensFrom(SereneBackground, SereneAccent)
     AppThemeStyle.OLD_MONEY -> reliefTokensFrom(OldMoneyBackground, OldMoneyAccent)
     AppThemeStyle.SPACE -> reliefTokensFrom(SpaceBackground, SpaceAccent)
-    AppThemeStyle.AURORA_BOREALIS -> reliefTokensFrom(BorealBackground, BorealAccent)
+    AppThemeStyle.AURORA_BOREALIS -> reliefTokensFrom(BorealBackground, borealPhaseAccent(auroraPhase))
 }
 
 internal val LocalReliefTokens = compositionLocalOf { ReliefNeutralDark }
 
 @Composable
-internal fun rememberReliefTokens(style: AppThemeStyle): ReliefTokens = remember(style) { reliefTokensFor(style) }
+internal fun rememberReliefTokens(style: AppThemeStyle, auroraPhase: Int = 0): ReliefTokens = remember(style, auroraPhase) { reliefTokensFor(style, auroraPhase) }
 
 // ---------------------------------------------------------------------------------------------
 // Primitif gambar (spesifikasi bagian 3-4). Semua padat, 0 blur; bentuk bebas (spesifikasi sengaja tanpa radius).

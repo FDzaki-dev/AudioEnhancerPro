@@ -161,7 +161,7 @@ class MainActivity : ComponentActivity() {
                 controller.isAppearanceLightNavigationBars = false
             }
 
-            AudioEnhancerTheme(useDynamicColor = useDynamicColor, themeStyle = appThemeStyle) {
+            AudioEnhancerTheme(useDynamicColor = useDynamicColor, themeStyle = appThemeStyle, auroraPhase = viewModel.auroraPhase) {
                 SideEffect { FrameStats.label = appThemeStyle.name } // Batch 332: label tema di bagian "frame UI" ekspor
                 // Batch 37: root background sekarang gradient (bukan flat solid) —
                 // glassmorphism butuh backdrop bervariasi supaya kartu kaca di atasnya
@@ -421,9 +421,17 @@ class MainActivity : ComponentActivity() {
         return super.dispatchTouchEvent(ev)
     }
 
+    /** Batch 420: Reduced Motion (spesifikasi Aurora bagian 1 poin 4): animasi sistem dimatikan atau mode hemat baterai = fase warna terkunci di Fase 0. */
+    private fun auroraPhaseLocked(): Boolean {
+        val animatorScale = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        val powerSave = getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+        return BorealPhaseCycle.isLocked(animatorScale, powerSave)
+    }
+
     override fun onStart() {
         super.onStart()
         viewModel.setUiActive(true)
+        viewModel.onUiStarted(auroraPhaseLocked()) // Batch 420: siklus warna Aurora Borealis maju satu fase (event-driven, tanpa timer)
         Log.i("MainActivity", "LIFECYCLE ui aktif=true") // Batch 242: bukti kapan spektrum boleh dijeda (log kedua tak memuat ini)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) frameListener = FrameStats.attach(window) // Batch 331
     }
@@ -431,6 +439,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         viewModel.setUiActive(false)
+        viewModel.onUiStopped(isChangingConfigurations) // Batch 420: rotasi layar bukan "UI terlihat lagi"
         Log.i("MainActivity", "LIFECYCLE ui aktif=false") // Batch 242
         FrameStats.detach(window, frameListener) // Batch 331
         frameListener = null
