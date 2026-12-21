@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 430: kartu di lembar bawah tidak lagi memakai layer luring
+
+- Dasar: log 22 Des 07:45, geser slider di lembar bawah 89% frame > 16,7 ms (GPU p50 15,1 ms).
+- `SkeuomorphicComponents.kt`: di dalam sheet, kartu tema berornamen memakai klip biasa. Ini percobaan atas satu dugaan penyebab.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 429: spektrum tidak digambar ulang saat datanya tidak berubah
 
 - `BoosterViewModel.kt`: level spektrum ditulis ke state hanya bila isinya berbeda.

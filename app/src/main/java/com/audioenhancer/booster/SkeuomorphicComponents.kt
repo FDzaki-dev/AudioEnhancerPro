@@ -2225,6 +2225,8 @@ internal fun SkeuTile(
     }
 }
 
+private val LocalInBottomSheet = staticCompositionLocalOf { false }
+
 /** Batch 362: `ModalBottomSheet` bertema (padanan [SkeuAlertDialog]): `depth == null` -> warna wadah bawaan Material; `depth != null` ->
  *  warna kanvas tangga relief (Batch 383 Fase 5; kartu isi = timbul di atasnya). Selalu terbuka penuh sesuai isi (tanpa keadaan setengah). Isi dibungkus kolom ber-padding 22dp
  *  (sama dgn tepi layar utama) dan hanya bisa digulir bila isi lebih tinggi dari layar (fontScale besar / banyak band EQ). */
@@ -2241,6 +2243,7 @@ internal fun SkeuBottomSheet(
         containerColor = if (depth != null) LocalReliefTokens.current.canvasBg else BottomSheetDefaults.ContainerColor
     ) {
         TrackDialogWindowFrames()
+        CompositionLocalProvider(LocalInBottomSheet provides true) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2251,6 +2254,7 @@ internal fun SkeuBottomSheet(
                 .padding(start = 22.dp, end = 22.dp, bottom = 24.dp),
             content = content
         )
+        }
     }
 }
 
@@ -2343,7 +2347,8 @@ internal fun SkeuCard(
             Box(modifier = Modifier.reliefRaised(LocalReliefTokens.current, shape)) {
                 Column(
                     modifier = modifier
-                        .then(if (plateLayer != null) Modifier.graphicsLayer(plateLayer) else Modifier.clip(shape))
+                        // Batch 430: di lembar bawah isi kartu berubah tiap tick slider, jadi layer luring dirender ulang terus -> pakai klip biasa.
+                        .then(if (plateLayer != null && !LocalInBottomSheet.current) Modifier.graphicsLayer(plateLayer) else Modifier.clip(shape))
                         .depthPlateSurface(depth, tokens.cardRadius, DepthPartsRelief, corners = leaf),
                     content = content
                 )
