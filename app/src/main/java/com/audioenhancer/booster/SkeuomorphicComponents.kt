@@ -52,6 +52,8 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.icons.Icons
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -1758,11 +1760,17 @@ internal fun SkeuPresetPill(
         minHeight = 32.dp,
         // Batch 428: ikon akhiran membawa target sentuh 48 dp sendiri, jadi pil tak menambah padding vertikal/akhir.
         contentPadding = if (trailingIcon == null) PaddingValues(horizontal = 14.dp, vertical = 6.dp) else PaddingValues(start = 14.dp),
-        touchPad = PaddingValues(0.dp),
+        // Batch 433: tampak tetap 32 dp, area sentuh 48 dp. Pil berikon akhiran sudah 48 dp dari ikonnya.
+        touchPad = if (trailingIcon == null) PaddingValues(vertical = 8.dp) else PaddingValues(0.dp),
         spacing = 6.dp
     ) {
-        if (leadingIcon != null) leadingIcon()
-        Text(text = label, style = MaterialTheme.typography.labelLarge, color = textColor, maxLines = 1)
+        // Batch 433: keadaan terpilih = warna + cekung + centang (tidak hanya warna). Dibacakan lewat semantik `selected`.
+        if (leadingIcon != null) {
+            leadingIcon()
+        } else if (selected) {
+            Icon(Icons.Filled.Done, contentDescription = null, tint = textColor, modifier = Modifier.size(16.dp))
+        }
+        Text(text = label, style = MaterialTheme.typography.labelLarge, color = textColor)
         if (trailingIcon != null) trailingIcon()
     }
 }

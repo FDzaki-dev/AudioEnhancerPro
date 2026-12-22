@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 433: pil preset lebih mudah disentuh dan jelas saat terpilih
+
+- `SkeuomorphicComponents.kt` (`SkeuPresetPill`, tema berkedalaman): tampak 32 dp dengan area sentuh 48 dp; ikon centang saat terpilih; label tidak dibatasi satu baris.
+- Jarak antarbaris pil bertambah.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 432: hiasan latar lembar bawah dikembalikan
 
 - Percobaan v431 (latar polos): GPU tengah 15,6 ms, dengan hiasan 15,8 ms. Hiasan bukan penyebab lag.
