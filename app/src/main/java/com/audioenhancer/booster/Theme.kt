@@ -1778,7 +1778,7 @@ internal fun borealSkeuTokensFor(phase: Int): SkeuTokens = BorealPhaseTokens[pha
  *  Batch 324: +`SPACE` (varian ke-7, kosmos malam + kartu bersapuan orbit). Batch 347: tampil sebagai "Cosmic Orange" (palet jingga); id `SPACE` dan
  *  kunci tersimpan "space" TIDAK diubah supaya pilihan user lama tetap valid.
  *  Batch 390: +`AURORA_BOREALIS` (varian ke-8, biru-malam + aksen zamrud/sian; kunci tersimpan "aurora_borealis"). */
-enum class AppThemeStyle { AMOLED_GLASS, RADICAL_SKEUO, SKEUOMORPHISM, STUDIO_EQ, SERENE_M3, OLD_MONEY, SPACE, AURORA_BOREALIS }
+enum class AppThemeStyle { AMOLED_GLASS, RADICAL_SKEUO, SKEUOMORPHISM, STUDIO_EQ, SERENE_M3, OLD_MONEY, SPACE, AURORA_BOREALIS, RETRO_HARDWARE }
 
 val LocalAppThemeStyle = compositionLocalOf { AppThemeStyle.AMOLED_GLASS }
 val LocalSkeuTokens = compositionLocalOf { AmoledGlassSkeuTokens }
@@ -2378,6 +2378,7 @@ fun AudioEnhancerTheme(
         themeStyle == AppThemeStyle.OLD_MONEY -> OldMoneyDarkColors
         themeStyle == AppThemeStyle.SPACE -> SpaceDarkColors
         themeStyle == AppThemeStyle.AURORA_BOREALIS -> borealColorsFor(phase)
+        themeStyle == AppThemeStyle.RETRO_HARDWARE -> RetroColors
         else -> DarkColors
     }
     val skeuTokens = when (themeStyle) {
@@ -2388,6 +2389,7 @@ fun AudioEnhancerTheme(
         AppThemeStyle.OLD_MONEY -> OldMoneySkeuTokens
         AppThemeStyle.SPACE -> SpaceSkeuTokens
         AppThemeStyle.AURORA_BOREALIS -> borealSkeuTokensFor(phase)
+        AppThemeStyle.RETRO_HARDWARE -> RetroSkeuTokens
         else -> AmoledGlassSkeuTokens
     }
     // Batch 39: shapes juga di-pilih per-varian (sebelumnya `AppShapes` statis buat
@@ -2404,6 +2406,7 @@ fun AudioEnhancerTheme(
         AppThemeStyle.OLD_MONEY -> OldMoneyShapes
         AppThemeStyle.SPACE -> SpaceShapes
         AppThemeStyle.AURORA_BOREALIS -> BorealShapes
+        AppThemeStyle.RETRO_HARDWARE -> RetroShapes
         else -> AppShapes
     }
     // Batch 108: typography PERTAMA KALI jadi per-varian (sebelumnya `AppTypography`

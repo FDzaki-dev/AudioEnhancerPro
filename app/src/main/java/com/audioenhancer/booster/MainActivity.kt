@@ -149,6 +149,7 @@ class MainActivity : ComponentActivity() {
                 PrefsHelper.APP_THEME_OLD_MONEY -> AppThemeStyle.OLD_MONEY
                 PrefsHelper.APP_THEME_SPACE -> AppThemeStyle.SPACE
                 PrefsHelper.APP_THEME_AURORA_BOREALIS -> AppThemeStyle.AURORA_BOREALIS
+                PrefsHelper.APP_THEME_RETRO_HARDWARE -> AppThemeStyle.RETRO_HARDWARE
                 else -> AppThemeStyle.AMOLED_GLASS
             }
             // Batch 31: WAJIB dark-mode — tidak ada lagi themeMode/isSystemInDarkTheme
@@ -180,6 +181,7 @@ class MainActivity : ComponentActivity() {
                     AppThemeStyle.OLD_MONEY -> OldMoneyScreenBackgroundBrush
                     AppThemeStyle.SPACE -> SpaceScreenBackgroundBrush
                     AppThemeStyle.AURORA_BOREALIS -> BorealScreenBackgroundBrush
+                    AppThemeStyle.RETRO_HARDWARE -> RetroScreenBrush
                     else -> ScreenBackgroundBrush
                 }
                 // Batch 352: latar tema Space (gradien + kosmos + butiran) = satu layer luring di Box SAUDARA di belakang konten

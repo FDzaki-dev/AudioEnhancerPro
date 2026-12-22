@@ -212,6 +212,7 @@ internal fun reliefTokensFor(style: AppThemeStyle, auroraPhase: Int = 0): Relief
     AppThemeStyle.OLD_MONEY -> reliefTokensFrom(OldMoneyBackground, OldMoneyAccent)
     AppThemeStyle.SPACE -> reliefTokensFrom(SpaceBackground, SpaceAccent)
     AppThemeStyle.AURORA_BOREALIS -> reliefTokensFrom(BorealBackground, borealPhaseAccent(auroraPhase))
+    AppThemeStyle.RETRO_HARDWARE -> reliefTokensFrom(RetroChassis, RetroAmber)
 }
 
 internal val LocalReliefTokens = compositionLocalOf { ReliefNeutralDark }

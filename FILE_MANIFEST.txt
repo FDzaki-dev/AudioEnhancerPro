@@ -145,3 +145,5 @@ app/src/main/res/drawable/widget_aurora_on.xml
 app/src/main/res/drawable/widget_aurora_off.xml
 docs/widget_aurora_gen.py
 docs/archive/widget_space_gen.py
+app/src/main/java/com/audioenhancer/booster/RetroHardwareSkin.kt
+docs/Retro_Hardware_Skin_Spec.md

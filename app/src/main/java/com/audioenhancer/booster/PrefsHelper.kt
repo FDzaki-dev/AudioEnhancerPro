@@ -81,6 +81,7 @@ object PrefsHelper {
     const val APP_THEME_OLD_MONEY = "old_money"
     const val APP_THEME_SPACE = "space" // Batch 324: varian ke-7 (luar angkasa)
     const val APP_THEME_AURORA_BOREALIS = "aurora_borealis" // Batch 390: varian ke-8 (Aurora Borealis, biru-malam + zamrud/sian)
+    const val APP_THEME_RETRO_HARDWARE = "retro_hardware"
 
     fun isOnboardingDone(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

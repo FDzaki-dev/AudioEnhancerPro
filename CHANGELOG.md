@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 442: tema Retro Hardware (tahap 1)
+
+- Tema baru: sasis arang, aksen studio, sudut rapat, knob bulat.
+- Belum ada: 5 preset layar dan 8 primitif perangkat keras. NOT VERIFIED (CI/HP).
+
 ## Batch 441: bentuk widget Aurora Borealis
 
 - Pelat bersudut 12 dp dengan siku HUD, panel dan tombol daya terpotong dua sudut, batang equalizer miring.
