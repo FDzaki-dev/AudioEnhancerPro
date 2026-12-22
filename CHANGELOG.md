@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 452: polling status berhenti saat app di latar belakang
+
+- Badge status, tombol daya, dan tampilan Timer Tidur kini hanya memperbarui diri tiap detik selagi layar terlihat.
+- Timer Tidur itu sendiri dijalankan Service, tidak berubah.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 451: tab horizontal jadi bawaan, butiran elemen kecil, kolom isian tembus tipis
 
 - Layar utama bawaan kini mode tab horizontal. Pilihan yang pernah Anda simpan di Pengaturan tetap dipakai.

@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -97,12 +98,16 @@ import kotlinx.coroutines.withContext
 private fun ServiceStatusBadge(onRestartService: () -> Unit = {}) {
     var isRunning by remember { mutableStateOf(AudioEnhancerService.isRunning) }
     val haptics = rememberAppHaptics()
+    val lifecycleOwner = LocalContext.current as? LifecycleOwner
 
     // Cek status tiap 1 detik selagi layar ini terbuka, biar badge selalu akurat.
-    LaunchedEffect(Unit) {
-        while (true) {
-            isRunning = AudioEnhancerService.isRunning
-            kotlinx.coroutines.delay(1000)
+    // Batch 452: polling hanya selagi layar terlihat (STARTED); di latar belakang tidak ada wake-up.
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner?.lifecycle?.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                isRunning = AudioEnhancerService.isRunning
+                kotlinx.coroutines.delay(1000)
+            }
         }
     }
 
@@ -167,11 +172,15 @@ private fun PowerToggleRow() {
     val context = LocalContext.current
     val haptics = rememberAppHaptics()
     var isRunning by remember { mutableStateOf(AudioEnhancerService.isRunning) }
+    val lifecycleOwner = context as? LifecycleOwner
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            isRunning = AudioEnhancerService.isRunning
-            kotlinx.coroutines.delay(1000)
+    // Batch 452: polling hanya selagi layar terlihat (STARTED); di latar belakang tidak ada wake-up.
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner?.lifecycle?.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                isRunning = AudioEnhancerService.isRunning
+                kotlinx.coroutines.delay(1000)
+            }
         }
     }
 

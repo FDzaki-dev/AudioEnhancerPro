@@ -83,6 +83,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -512,17 +515,20 @@ fun SettingsScreen(
         var sleepEndAt by remember { mutableLongStateOf(PrefsHelper.getSleepTimerEndAt(context)) }
         var sleepNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
         var sleepServiceRunning by remember { mutableStateOf(AudioEnhancerService.isRunning) }
-        LaunchedEffect(Unit) {
-            while (true) {
-                sleepEndAt = PrefsHelper.getSleepTimerEndAt(context)
-                sleepServiceRunning = AudioEnhancerService.isRunning
-                // Batch 375 (audit anti-jank): `sleepNow` dibaca di komposisi (`sleepRemainingMs`), jadi menulisnya tiap detik
-                // merekomposisi layar walau Timer Tidur mati. Kini ditulis hanya selagi timer berjalan (`sleepEndAt > now`) atau
-                // sekali lagi saat habis (`sleepNow < sleepEndAt`, agar kartu berganti ke mode pilih durasi). Penulisan nilai
-                // sama tidak merekomposisi, jadi `sleepEndAt`/`sleepServiceRunning` tetap aman dibaca tiap detik.
-                val now = System.currentTimeMillis()
-                if (sleepEndAt > now || sleepNow < sleepEndAt) sleepNow = now
-                delay(1000L)
+        val lifecycleOwner = context as? LifecycleOwner
+        LaunchedEffect(lifecycleOwner) {
+            lifecycleOwner?.lifecycle?.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    sleepEndAt = PrefsHelper.getSleepTimerEndAt(context)
+                    sleepServiceRunning = AudioEnhancerService.isRunning
+                    // Batch 375 (audit anti-jank): `sleepNow` dibaca di komposisi (`sleepRemainingMs`), jadi menulisnya tiap detik
+                    // merekomposisi layar walau Timer Tidur mati. Kini ditulis hanya selagi timer berjalan (`sleepEndAt > now`) atau
+                    // sekali lagi saat habis (`sleepNow < sleepEndAt`, agar kartu berganti ke mode pilih durasi). Penulisan nilai
+                    // sama tidak merekomposisi, jadi `sleepEndAt`/`sleepServiceRunning` tetap aman dibaca tiap detik.
+                    val now = System.currentTimeMillis()
+                    if (sleepEndAt > now || sleepNow < sleepEndAt) sleepNow = now
+                    delay(1000L)
+                }
             }
         }
         val sleepRemainingMs = sleepEndAt - sleepNow

@@ -35,7 +35,7 @@ Prioritas sumber: ZIP/sumber terbaru dari user > file ini > README > CHANGELOG. 
 
 ## 🧭 Status Terkini (state akhir — BUKAN histori)
 
-- **Batch terakhir**: 451 — tab horizontal jadi bawaan, butiran elemen kecil (`depthGrainOn`), kolom isian alpha 0,82; NOT VERIFIED (CI/HP). B450 = CI run 246 lulus penuh (479 tes) + DEVICE-VERIFIED (user 22 Des: slider "Sudah enak").
+- **Batch terakhir**: 452 — 3 loop polling 1 dtk di UI dibungkus `repeatOnLifecycle(STARTED)`; NOT VERIFIED (CI/HP). B451 juga belum diverifikasi.
 - **Proyek**: aplikasi Android Kotlin + Jetpack Compose, tampil "Boomly"; repo/`applicationId` `com.audioenhancer.booster`/`rootProject.name`/folder Termux tetap `AudioEnhancerPro`.
 - **Toolchain (terverifikasi dari berkas)**: AGP 8.7.3, Gradle 8.9 (di-bootstrap workflow, retry 3x), Kotlin 1.9.25 + compose compiler 1.5.15, Compose BOM 2024.09.00 (Compose 1.7.0/M3 1.3.0), compileSdk 34, targetSdk 34, minSdk 24, JDK 17, detekt 1.23.6, `profileinstaller` 1.4.1, Shizuku API/provider 13.1.5. CI: `ubuntu-24.04`, action versi Node 24 (checkout@v7, setup-java@v6, upload-artifact@v7).
 - **Isi repo**: 29 berkas Kotlin utama, 33 berkas tes (±476 tes diharapkan), 8 tema, 9 preset bawaan.
@@ -243,6 +243,7 @@ Sumber: `docs/Aurora_Borealis_Theme_Config.txt` (CSS agnostik, v2.0.0 "Zero-GPU 
 ---
 
 ## 📅 LOG BATCH ringkas (descending; B353-B372 = `docs/archive/PROJECT_STATE_LOG_B353-B372.md`, B143-B352 = `docs/archive/PROJECT_STATE_FULL_B352.md`, B1-B142 = `docs/archive/PROJECT_STATE_LOG_B1-B142.md`; detail teknis = `CHANGELOG.md`)
+- **B452** (`BoosterScreen.kt`, `SettingsScreen.kt`): "next" user; item polling di audit v374. Loop ViewModel sudah dijaga `uiActive` (B162), tidak diubah. NOT VERIFIED.
 - **B451** (`SkeuomorphicComponents.kt`, `PrefsHelper.kt`): arahan user: dekorasi Fase 6b (d) "kontrol ketat", kolom isian transparan tetap opak, layar utama default horizontal (menutup Tahap 4b dan sisa 6b (a)/(d)). Jangan ukur GPU slider lagi tanpa keluhan baru. NOT VERIFIED.
 - **B450** (`BoosterViewModel.kt`, `SkeuomorphicComponents.kt`): CI run 245 (B449): 479/479 tes, hanya 1 temuan detekt typed (impor). Log `203028` (tema RETRO_HARDWARE): selang p50 16,6 ms, 1% telat, gpu p50 14,1 ms, gambar UI p50 3,3 ms; `setParameter` beruntun ±1 ms saat geser -> worker diberi jeda 40 ms. NOT VERIFIED.
 - **B449** (`SkeuomorphicComponents.kt`, `SliderDragGuardTest.kt` +1 tes): log `aep_debug_20261222_202328` (setelah B448, lembar di jendela utama, 1200 frame): gpu p50 14,3 / p90 17,3 ms (sebelumnya jendela sheet 15,1 / 36,8), gambar UI p50 3,0 ms, selang p50 16,6 ms, 12% frame telat. Hipotesis jendela hanya benar untuk ekor (p90); median GPU tak berubah. Temuan lain: thumb hanya bisa di posisi kelipatan langkah (Compressor langkah 5 = 21 posisi). NOT VERIFIED.
@@ -303,4 +304,4 @@ Sumber: `docs/Aurora_Borealis_Theme_Config.txt` (CSS agnostik, v2.0.0 "Zero-GPU 
 
 ---
 
-[RESUME POINT: [Default tab horizontal + butiran elemen kecil + kolom isian, Batch 451; ZIP `Boomly_v451.zip`] -> [NOT VERIFIED CI/HP] -> [(1) DAILY UPDATE v451; (2) cek CI; (3) uji HP: tab horizontal (pasang baru / saklar belum pernah diubah), sakelar + slider di tema berkedalaman, dialog simpan preset; (4) revert = `Boomly_v450.zip`]]
+[RESUME POINT: [Polling UI ikut lifecycle, Batch 452; ZIP `Boomly_v452.zip`] -> [NOT VERIFIED CI/HP] -> [(1) DAILY UPDATE v452; (2) cek CI; (3) uji HP: buka app dari latar belakang, badge/tombol daya/Timer Tidur kembali sinkron <= 1 dtk; visual B451; (4) revert = `Boomly_v451.zip`]]
