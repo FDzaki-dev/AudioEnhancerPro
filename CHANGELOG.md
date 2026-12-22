@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 443: bereskan temuan CI run 238
+
+- Konstanta widget dipindah ke atas pemakainya; 2 warna widget tak terpakai dihapus. Tampilan dan perilaku tidak berubah.
+- NOT VERIFIED (CI).
+
 ## Batch 442: tema Retro Hardware (tahap 1)
 
 - Tema baru: sasis arang, aksen studio, sudut rapat, knob bulat.

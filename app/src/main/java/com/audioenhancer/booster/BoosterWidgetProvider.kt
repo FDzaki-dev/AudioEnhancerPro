@@ -44,6 +44,12 @@ class BoosterWidgetProvider : AppWidgetProvider() {
 
     companion object {
         private const val ACTION_TOGGLE = "com.audioenhancer.booster.WIDGET_TOGGLE"
+        private const val EQ_MIN_WIDTH_DP = 260
+        private const val SHORT_HEIGHT_DP = 60
+        private const val TALL_HEIGHT_DP = 90
+        private const val STATUS_SMALL_SP = 12f
+        private const val STATUS_NORMAL_SP = 13f
+        private const val STATUS_LARGE_SP = 16f
 
         /** Dipanggil dari AudioEnhancerService tiap isRunning berubah. Aman dipanggil
          *  walau belum ada widget yang dipasang user (getAppWidgetIds balikin array kosong). */
@@ -107,13 +113,6 @@ class BoosterWidgetProvider : AppWidgetProvider() {
             views.setTextViewTextSize(R.id.widget_status_text, TypedValue.COMPLEX_UNIT_SP, statusSp)
             views.setViewVisibility(R.id.widget_eq, if (narrow) View.GONE else View.VISIBLE)
         }
-
-        private const val EQ_MIN_WIDTH_DP = 260
-        private const val SHORT_HEIGHT_DP = 60
-        private const val TALL_HEIGHT_DP = 90
-        private const val STATUS_SMALL_SP = 12f
-        private const val STATUS_NORMAL_SP = 13f
-        private const val STATUS_LARGE_SP = 16f
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {

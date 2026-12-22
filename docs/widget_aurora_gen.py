@@ -167,7 +167,7 @@ for on in (True, False):
     (DRAW / f"widget_status_dot_{'on' if on else 'off'}.xml").write_text(knob(on))
 (DRAW / "ic_widget_eq.xml").write_text(equalizer())
 
-COLORS = dict(void="#07030F", gem="#6D28D9", deep="#0E0720", surface="#170B33", card_light="#2A1656",
+COLORS = dict(void="#07030F", deep="#0E0720", card_light="#2A1656",
               card_dark="#1A0D3A", text_primary="#F5F3FF", text_secondary="#C9BCE8", text_active="#D8B4FE",
               glyph_off="#9D8CC4", glyph_on="#E9D5FF", eq_off="#8673B0", eq_on="#00D9F5")
 p = RES / "values/widget_theme.xml"

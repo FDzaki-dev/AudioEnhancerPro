@@ -2,9 +2,7 @@
 <!-- Batch 440: token widget Aurora Borealis: Cosmic Violet (palet = fase Cosmic Violet di Theme.kt). Pelat/panel: docs/widget_aurora_gen.py. -->
 <resources>
     <color name="widget_void">#07030F</color>
-    <color name="widget_gem">#6D28D9</color>
     <color name="widget_deep">#0E0720</color>
-    <color name="widget_surface">#170B33</color>
     <color name="widget_card_light">#2A1656</color>
     <color name="widget_card_dark">#1A0D3A</color>
     <color name="widget_text_primary">#F5F3FF</color>
