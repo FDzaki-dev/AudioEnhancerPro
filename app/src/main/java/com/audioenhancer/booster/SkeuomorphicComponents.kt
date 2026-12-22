@@ -81,6 +81,7 @@ import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -1895,7 +1896,8 @@ private fun DepthTabLabelRow(
                     style = if (labels.items.size > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = color,
-                    maxLines = 1
+                    // Batch 435: di font besar label membungkus, bukan terpotong.
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -3144,6 +3146,8 @@ private fun ReliefSwitch(
     val thumbOffset by animateDpAsState(if (checked) RELIEF_SWITCH_TRAVEL else 0.dp, label = "reliefSwitchThumbOffset")
     Box(
         modifier = modifier
+            // Batch 435: lintasan tetap tampak 46x26 dp; sakelar yang bisa diketuk memesan tinggi sentuh 48 dp.
+            .then(if (onCheckedChange != null) Modifier.minimumInteractiveComponentSize() else Modifier)
             .width(46.dp)
             .height(26.dp)
             .reliefRecessed(relief, trackShape, insetDp = RELIEF_SWITCH_INSET_DP)

@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 435: sakelar lebih mudah diketuk, label tab tidak terpotong
+
+- Sakelar: tampilan tetap 46x26 dp, area sentuh 48 dp. Baris berisi sakelar bisa sedikit lebih tinggi.
+- Label tab membungkus dan rata tengah bila huruf diperbesar.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 434: repositori dirapikan
 
 - README berisi pintasan dan bagian yang bisa diciutkan.
