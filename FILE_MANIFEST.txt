@@ -138,8 +138,11 @@ docs/archive/PROJECT_STATE_STATUS_B386-B400.md
 docs/archive/roadmap.md
 docs/preset_loudness_check.py
 docs/preview/current.html
-docs/widget_space_gen.py
 gradle.properties
 settings.gradle.kts
 app/src/test/java/com/audioenhancer/booster/BorealPhaseTest.kt
 app/src/test/java/com/audioenhancer/booster/BorealPhaseMaskTest.kt
+app/src/main/res/drawable/widget_aurora_on.xml
+app/src/main/res/drawable/widget_aurora_off.xml
+docs/widget_aurora_gen.py
+docs/archive/widget_space_gen.py

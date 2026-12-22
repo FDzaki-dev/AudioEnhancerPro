@@ -1,133 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Batch 325: skin SPACE (rombak total dari Neumorphism burgundy). Pelat = bahasa "orbit" (pojok besar kiri-atas, selaras SpaceOrbitCorners) dgn tepi gradasi
-     cyan-ungu-magenta 1dp, bidang void gradasi + 3 kabut nebula (radial) + 13 bintang kecil di cincin 5dp yang terlihat di antara pelat dan knob/panel.
-     Aura ungu + bayangan gelap = tumpukan layer alpha-bertingkat (profil Gaussian) di ruang inset 6dp (sama seperti B217). Layer-list murni, 0 bitmap.
-     Dihasilkan docs/widget_space_gen.py; ubah angka lewat skrip. -->
+<!-- Aurora Borealis: Cosmic Violet. Dihasilkan docs/widget_aurora_gen.py; ubah lewat skrip. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#057A5CFF" /></shape>
+    <item android:left="0.0dp" android:top="0.0dp" android:right="0.0dp" android:bottom="0.0dp">
+        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#06A855F7" /></shape>
     </item>
-    <item android:left="0.5dp" android:top="0.5dp" android:right="0.5dp" android:bottom="0.5dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#037A5CFF" /></shape>
+    <item android:left="1.0dp" android:top="1.0dp" android:right="1.0dp" android:bottom="1.0dp">
+        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#09A855F7" /></shape>
     </item>
-    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#047A5CFF" /></shape>
+    <item android:left="2.0dp" android:top="2.0dp" android:right="2.0dp" android:bottom="2.0dp">
+        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#0DA855F7" /></shape>
     </item>
-    <item android:left="1.5dp" android:top="1.5dp" android:right="1.5dp" android:bottom="1.5dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#057A5CFF" /></shape>
+    <item android:left="3.0dp" android:top="3.0dp" android:right="3.0dp" android:bottom="3.0dp">
+        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#12A855F7" /></shape>
     </item>
-    <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#077A5CFF" /></shape>
+    <item android:left="4.0dp" android:top="4.0dp" android:right="4.0dp" android:bottom="4.0dp">
+        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#18A855F7" /></shape>
     </item>
-    <item android:left="2.5dp" android:top="2.5dp" android:right="2.5dp" android:bottom="2.5dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#087A5CFF" /></shape>
-    </item>
-    <item android:left="3dp" android:top="3dp" android:right="3dp" android:bottom="3dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#0A7A5CFF" /></shape>
-    </item>
-    <item android:left="3.5dp" android:top="3.5dp" android:right="3.5dp" android:bottom="3.5dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#0A7A5CFF" /></shape>
-    </item>
-    <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#0B7A5CFF" /></shape>
-    </item>
-    <item android:left="4.5dp" android:top="4.5dp" android:right="4.5dp" android:bottom="4.5dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#0A7A5CFF" /></shape>
-    </item>
-    <item android:left="5dp" android:top="5dp" android:right="5dp" android:bottom="5dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#087A5CFF" /></shape>
-    </item>
-    <item android:left="5.5dp" android:top="5.5dp" android:right="5.5dp" android:bottom="5.5dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#067A5CFF" /></shape>
-    </item>
-    <item android:left="1.4dp" android:top="2.2dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#0102030A" /></shape>
-    </item>
-    <item android:left="1.9dp" android:top="2.7dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#0102030A" /></shape>
-    </item>
-    <item android:left="2.4dp" android:top="3.2dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#0302030A" /></shape>
-    </item>
-    <item android:left="2.9dp" android:top="3.7dp" android:right="0.1dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#0502030A" /></shape>
-    </item>
-    <item android:left="3.4dp" android:top="4.2dp" android:right="0.6dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#0802030A" /></shape>
-    </item>
-    <item android:left="3.9dp" android:top="4.7dp" android:right="1.1dp" android:bottom="0.3dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#0C02030A" /></shape>
-    </item>
-    <item android:left="4.4dp" android:top="5.2dp" android:right="1.6dp" android:bottom="0.8dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#1202030A" /></shape>
-    </item>
-    <item android:left="4.9dp" android:top="5.7dp" android:right="2.1dp" android:bottom="1.3dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#1902030A" /></shape>
-    </item>
-    <item android:left="5.4dp" android:top="6.2dp" android:right="2.6dp" android:bottom="1.8dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#1F02030A" /></shape>
-    </item>
-    <item android:left="5.9dp" android:top="6.7dp" android:right="3.1dp" android:bottom="2.3dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#2502030A" /></shape>
-    </item>
-    <item android:left="6.4dp" android:top="7.2dp" android:right="3.6dp" android:bottom="2.8dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#2602030A" /></shape>
-    </item>
-    <item android:left="6.9dp" android:top="7.7dp" android:right="4.1dp" android:bottom="3.3dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#1F02030A" /></shape>
+    <item android:left="5.0dp" android:top="5.0dp" android:right="5.0dp" android:bottom="5.0dp">
+        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><solid android:color="#1FA855F7" /></shape>
     </item>
     <item android:left="6dp" android:top="6dp" android:right="6dp" android:bottom="6dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><gradient android:angle="315" android:centerColor="#E6B9A3FF" android:startColor="#F27DE3FF" android:endColor="#D9FF7AD9" /></shape>
+        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><gradient android:angle="315" android:startColor="#FFA855F7" android:centerColor="#CC00D9F5" android:endColor="#F2EC4899" /></shape>
     </item>
-    <item android:left="7dp" android:top="7dp" android:right="7dp" android:bottom="7dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><gradient android:angle="315" android:centerColor="@color/widget_deep" android:startColor="@color/widget_card_dark" android:endColor="@color/widget_void" /></shape>
+    <item android:left="7.2dp" android:top="7.2dp" android:right="7.2dp" android:bottom="7.2dp">
+        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><gradient android:angle="315" android:startColor="@color/widget_card_dark" android:centerColor="@color/widget_deep" android:endColor="@color/widget_void" /></shape>
     </item>
-    <item android:left="7dp" android:top="7dp" android:right="7dp" android:bottom="7dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><gradient android:type="radial" android:centerX="0.05" android:centerY="0.1" android:gradientRadius="150%" android:startColor="#4C7DE3FF" android:endColor="#007DE3FF" /></shape>
+    <item android:left="7.2dp" android:top="7.2dp" android:right="7.2dp" android:bottom="7.2dp">
+        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><gradient android:type="radial" android:centerX="0.1" android:centerY="0.0" android:gradientRadius="130%" android:startColor="#66A855F7" android:endColor="#00A855F7" /></shape>
     </item>
-    <item android:left="7dp" android:top="7dp" android:right="7dp" android:bottom="7dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><gradient android:type="radial" android:centerX="0.93" android:centerY="0.85" android:gradientRadius="160%" android:startColor="#5C7A5CFF" android:endColor="#007A5CFF" /></shape>
+    <item android:left="7.2dp" android:top="7.2dp" android:right="7.2dp" android:bottom="7.2dp">
+        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><gradient android:type="radial" android:centerX="0.95" android:centerY="1.0" android:gradientRadius="130%" android:startColor="#3DEC4899" android:endColor="#00EC4899" /></shape>
     </item>
-    <item android:left="7dp" android:top="7dp" android:right="7dp" android:bottom="7dp">
-        <shape android:shape="rectangle"><corners android:topLeftRadius="@dimen/widget_corner_radius" android:topRightRadius="@dimen/widget_corner_radius_small" android:bottomRightRadius="@dimen/widget_corner_radius_small" android:bottomLeftRadius="@dimen/widget_corner_radius_small" /><gradient android:type="radial" android:centerX="0.5" android:centerY="0" android:gradientRadius="100%" android:startColor="#29FF7AD9" android:endColor="#00FF7AD9" /></shape>
+    <item android:left="34dp" android:top="9dp" android:width="1.3dp" android:height="1.3dp" android:gravity="left|top">
+        <shape android:shape="oval"><solid android:color="#CCF5F3FF" /></shape>
     </item>
-    <item android:left="33.35dp" android:top="8.95dp" android:width="1.3dp" android:height="1.3dp" android:gravity="left|top">
-        <shape android:shape="oval"><solid android:color="#CCEEF2FF" /></shape>
+    <item android:left="104dp" android:top="9.4dp" android:width="1dp" android:height="1dp" android:gravity="left|top">
+        <shape android:shape="oval"><solid android:color="#99C4B5FD" /></shape>
     </item>
-    <item android:left="70.5dp" android:top="9.4dp" android:width="1dp" android:height="1dp" android:gravity="left|top">
-        <shape android:shape="oval"><solid android:color="#B27DE3FF" /></shape>
+    <item android:right="24dp" android:top="9dp" android:width="1.3dp" android:height="1.3dp" android:gravity="right|top">
+        <shape android:shape="oval"><solid android:color="#B3F5F3FF" /></shape>
     </item>
-    <item android:left="117.4dp" android:top="8.9dp" android:width="1.2dp" android:height="1.2dp" android:gravity="left|top">
-        <shape android:shape="oval"><solid android:color="#8CEEF2FF" /></shape>
+    <item android:left="52dp" android:bottom="9dp" android:width="1.2dp" android:height="1.2dp" android:gravity="left|bottom">
+        <shape android:shape="oval"><solid android:color="#8CF5F3FF" /></shape>
     </item>
-    <item android:left="40dp" android:top="9.15dp" android:width="1.1dp" android:height="1.1dp" android:gravity="center_horizontal|top">
-        <shape android:shape="oval"><solid android:color="#D9FFD98E" /></shape>
-    </item>
-    <item android:top="8.95dp" android:right="24.35dp" android:width="1.3dp" android:height="1.3dp" android:gravity="right|top">
-        <shape android:shape="oval"><solid android:color="#BFEEF2FF" /></shape>
-    </item>
-    <item android:top="9.4dp" android:right="61.5dp" android:width="1dp" android:height="1dp" android:gravity="right|top">
-        <shape android:shape="oval"><solid android:color="#CCB9A3FF" /></shape>
-    </item>
-    <item android:top="8.9dp" android:right="103.4dp" android:width="1.2dp" android:height="1.2dp" android:gravity="right|top">
-        <shape android:shape="oval"><solid android:color="#80EEF2FF" /></shape>
-    </item>
-    <item android:left="51.4dp" android:bottom="9dp" android:width="1.2dp" android:height="1.2dp" android:gravity="left|bottom">
-        <shape android:shape="oval"><solid android:color="#99EEF2FF" /></shape>
-    </item>
-    <item android:left="96.5dp" android:bottom="9.4dp" android:width="1dp" android:height="1dp" android:gravity="left|bottom">
-        <shape android:shape="oval"><solid android:color="#BFB9A3FF" /></shape>
-    </item>
-    <item android:right="52dp" android:bottom="8.95dp" android:width="1.3dp" android:height="1.3dp" android:gravity="center_horizontal|bottom">
-        <shape android:shape="oval"><solid android:color="#B27DE3FF" /></shape>
-    </item>
-    <item android:left="62dp" android:bottom="9.3dp" android:width="1dp" android:height="1dp" android:gravity="center_horizontal|bottom">
-        <shape android:shape="oval"><solid android:color="#8CEEF2FF" /></shape>
-    </item>
-    <item android:right="45.4dp" android:bottom="9dp" android:width="1.2dp" android:height="1.2dp" android:gravity="right|bottom">
-        <shape android:shape="oval"><solid android:color="#CCFFD98E" /></shape>
-    </item>
-    <item android:right="87.5dp" android:bottom="9.4dp" android:width="1dp" android:height="1dp" android:gravity="right|bottom">
-        <shape android:shape="oval"><solid android:color="#99EEF2FF" /></shape>
+    <item android:right="46dp" android:bottom="9dp" android:width="1.2dp" android:height="1.2dp" android:gravity="right|bottom">
+        <shape android:shape="oval"><solid android:color="#B3C4B5FD" /></shape>
     </item>
 </layer-list>

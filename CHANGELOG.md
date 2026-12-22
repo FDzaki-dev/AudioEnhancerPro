@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 440: widget Aurora Borealis: Cosmic Violet
+
+- Widget beranda memakai warna violet kosmik dengan tirai aurora (violet, cyan, magenta). Perilaku tidak berubah.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 439: widget menyesuaikan ukuran
 
 - Widget sempit: bar hias disembunyikan agar teks muat. Teks status mengecil atau membesar mengikuti tinggi widget.
