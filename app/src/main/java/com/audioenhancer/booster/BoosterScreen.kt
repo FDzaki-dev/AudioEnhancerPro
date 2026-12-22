@@ -78,7 +78,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -2501,63 +2500,54 @@ fun BoosterScreen(
             context, Manifest.permission.RECORD_AUDIO
         ) == PackageManager.PERMISSION_GRANTED
 
-        var showSpectrum by rememberSaveable { mutableStateOf(PrefsHelper.getShowSpectrum(context)) } // Batch 437
-        SkeuTintedCard(tint = MaterialTheme.colorScheme.primary) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                    Text(
-                        stringResource(R.string.spectrum_title),
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    val spectrumName = stringResource(R.string.spectrum_title)
-                    SkeuSwitch(
-                        checked = showSpectrum,
-                        onCheckedChange = {
-                            showSpectrum = it
-                            PrefsHelper.setShowSpectrum(context, it)
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        },
-                        modifier = Modifier.semantics { contentDescription = spectrumName }
-                    )
-                }
-                when {
-                    !showSpectrum -> Unit // Batch 437: isi disembunyikan, judul + sakelar tetap ada
-                    !recordAudioGranted -> {
+        // Batch 438: kartu hilang SEPENUHNYA bila dimatikan di Pengaturan. `remember` (bukan Saveable) = dibaca ulang tiap layar utama tampil lagi.
+        val showSpectrum = remember { PrefsHelper.getShowSpectrum(context) }
+        if (showSpectrum) {
+            SkeuTintedCard(tint = MaterialTheme.colorScheme.primary) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                         Text(
-                            stringResource(R.string.spectrum_perm_body),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                            stringResource(R.string.spectrum_title),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyMedium
                         )
-                        CompositionLocalProvider(LocalIndication provides NoRippleIndication) {
-                            SkeuButton(onClick = {
-                                recordAudioLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            }) {
-                                Text(stringResource(R.string.spectrum_perm_button))
+                    }
+                    when {
+                        !recordAudioGranted -> {
+                            Text(
+                                stringResource(R.string.spectrum_perm_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                            )
+                            CompositionLocalProvider(LocalIndication provides NoRippleIndication) {
+                                SkeuButton(onClick = {
+                                    recordAudioLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }) {
+                                    Text(stringResource(R.string.spectrum_perm_button))
+                                }
                             }
                         }
-                    }
-                    visualizerEffectState == AudioEnhancerService.EffectState.ENABLED -> {
-                        SpectrumBars(
-                            levels = spectrumLevels,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(64.dp)
-                                .padding(top = 8.dp)
-                        )
-                    }
-                    else -> {
-                        // FAILED atau UNAVAILABLE-padahal-izin-ada = device/effect tidak
-                        // didukung — bukan lagi soal izin (recordAudioGranted true di sini).
-                        Text(
-                            stringResource(R.string.spectrum_failed_body),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
+                        visualizerEffectState == AudioEnhancerService.EffectState.ENABLED -> {
+                            SpectrumBars(
+                                levels = spectrumLevels,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(64.dp)
+                                    .padding(top = 8.dp)
+                            )
+                        }
+                        else -> {
+                            // FAILED atau UNAVAILABLE-padahal-izin-ada = device/effect tidak
+                            // didukung — bukan lagi soal izin (recordAudioGranted true di sini).
+                            Text(
+                                stringResource(R.string.spectrum_failed_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
                     }
                 }
             }

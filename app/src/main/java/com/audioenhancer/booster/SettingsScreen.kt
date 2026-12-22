@@ -273,6 +273,34 @@ fun SettingsScreen(
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
+        // Batch 438: tampil/sembunyi kartu Spectrum Visualizer di layar utama.
+        var showSpectrum by remember { mutableStateOf(PrefsHelper.getShowSpectrum(context)) }
+        SkeuCard {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = showSpectrum,
+                        onValueChange = {
+                            showSpectrum = it
+                            PrefsHelper.setShowSpectrum(context, it)
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        },
+                        role = Role.Switch
+                    )
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.spectrum_title),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f)
+                )
+                SkeuSwitch(checked = showSpectrum, onCheckedChange = null)
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
         // Batch 91 (roadmap.md Fase 7 Fase 2 opsi A, "Grouped-list SettingsScreen.kt"):
         // diaudit dulu sebelum ubah apa pun (bukan langsung refactor) — screen ini
         // SEBELUMNYA render versi-app sebagai 1 baris teks gabung ("Versi aplikasi: X")

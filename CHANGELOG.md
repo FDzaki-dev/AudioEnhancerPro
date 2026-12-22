@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 438: Spectrum Visualizer bisa disembunyikan sepenuhnya
+
+- Sakelarnya pindah ke Pengaturan. Bila mati, kartu spektrum tidak tampil di layar utama.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 437: Spectrum Visualizer bisa disembunyikan
 
 - Sakelar di judul kartu untuk menampilkan atau menyembunyikan spektrum. Pilihan tersimpan.
