@@ -539,6 +539,11 @@ jobs:
           {
             echo "## 🔊 Boomly — Build ${VERSION_NAME:-N/A}"
             echo ""
+            REPO_URL="${{ github.server_url }}/${{ github.repository }}"
+            echo "[Releases]($REPO_URL/releases) · [Actions]($REPO_URL/actions) · [Changelog]($REPO_URL/blob/main/CHANGELOG.md)"
+            echo ""
+            echo "<details><summary>Rincian build</summary>"
+            echo ""
             echo "| | |"
             echo "|---|---|"
             echo "| **Versi** | \`${VERSION_NAME:-gagal ditentukan}\` |"
@@ -560,6 +565,8 @@ jobs:
               echo "| **Release** | ⚠️ APK tidak sampai dibuat — cek log step build di atas |"
             fi
             echo "| **Laporan Claude** | workflow \"Android CI Artifact for Claude\" (paralel, artifact \`laporan-untuk-claude\`) |"
+            echo ""
+            echo "</details>"
           } >> "$GITHUB_STEP_SUMMARY"
 
       # Batch 381: lini masa durasi per langkah (non-blocking; data untuk batch percepatan berikutnya). Logika di skrip terpisah.

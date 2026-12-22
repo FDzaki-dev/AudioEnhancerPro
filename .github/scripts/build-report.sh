@@ -265,16 +265,19 @@ BATCH_PS=$(grep -o -m1 'Batch terakhir\*\*: [0-9]*' PROJECT_STATE.md 2>/dev/null
 } > laporan-untuk-claude.txt
 
 echo "::notice::$ARCH_SUMMARY · $SARIF_SUMMARY · $DET_SUMMARY · $DETT_SUMMARY · $LINT_SUMMARY · $TEST_SUMMARY · $KWARN_SUMMARY"
+# Batch 434: ringkasan ringkas; rincian diciutkan dan hanya terbuka otomatis bila ada yang tidak lulus.
+RESULTS=("$ARCH_SUMMARY" "$SARIF_SUMMARY" "$DET_SUMMARY" "$DETT_SUMMARY" "$LINT_SUMMARY" "$TEST_SUMMARY" "$KWARN_SUMMARY")
+PASSED=0
+for r in "${RESULTS[@]}"; do case "$r" in *"✅"*) PASSED=$((PASSED + 1)) ;; esac; done
+if [ "$PASSED" -eq "${#RESULTS[@]}" ]; then ICON="✅"; OPEN=""; else ICON="⚠️"; OPEN=" open"; fi
 {
-  echo "### 🔎 Laporan untuk Claude (non-blocking)"
+  echo "### $ICON Analisis: $PASSED/${#RESULTS[@]} lulus"
   echo ""
-  echo "- $ARCH_SUMMARY"
-  echo "- $SARIF_SUMMARY"
-  echo "- $DET_SUMMARY"
-  echo "- $DETT_SUMMARY"
-  echo "- $LINT_SUMMARY"
-  echo "- $TEST_SUMMARY"
-  echo "- $KWARN_SUMMARY"
+  echo "<details$OPEN><summary>Rincian per alat</summary>"
+  echo ""
+  printf -- '- %s\n' "${RESULTS[@]}"
   echo "- Artifact: \`AEP_laporan-untuk-claude_run${RUN_NUMBER}\`"
+  echo ""
+  echo "</details>"
 } >> "$GITHUB_STEP_SUMMARY"
 cat laporan-untuk-claude.txt
