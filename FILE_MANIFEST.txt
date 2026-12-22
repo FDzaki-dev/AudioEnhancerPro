@@ -75,7 +75,6 @@ app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
 app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
 app/src/main/res/values-en/strings.xml
 app/src/main/res/values-night/colors.xml
-app/src/main/res/values-v31/widget_theme.xml
 app/src/main/res/values/colors.xml
 app/src/main/res/values/strings.xml
 app/src/main/res/values/themes.xml

@@ -21,8 +21,6 @@
     <dimen name="widget_knob_max_size">56dp</dimen>
     <!-- Padding dalam panel = ruang bayangan 4dp + napas teks 12dp. -->
     <dimen name="widget_panel_padding">16dp</dimen>
-    <!-- Radius pelat (pojok besar kiri-atas). Android 12+ mengganti dgn radius sistem peluncur (values-v31). -->
-    <dimen name="widget_corner_radius">22dp</dimen>
-    <!-- Batch 325: pojok kecil bahasa "orbit" Space = 6dp (SpaceOrbitCorners 44/6/6/6): dipakai 3 pojok lain pelat. Panel teks kebalikannya (24dp/6dp literal di widget_panel_*.xml). -->
-    <dimen name="widget_corner_radius_small">6dp</dimen>
+    <!-- Radius pelat seragam (BorealCardCorners 12 dp); pelat ter-inset 6 dp sehingga tak terpotong radius peluncur. -->
+    <dimen name="widget_corner_radius">12dp</dimen>
 </resources>

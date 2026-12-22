@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 441: bentuk widget Aurora Borealis
+
+- Pelat bersudut 12 dp dengan siku HUD, panel dan tombol daya terpotong dua sudut, batang equalizer miring.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 440: widget Aurora Borealis: Cosmic Violet
 
 - Widget beranda memakai warna violet kosmik dengan tirai aurora (violet, cyan, magenta). Perilaku tidak berubah.
