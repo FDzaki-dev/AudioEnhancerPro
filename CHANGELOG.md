@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 451: tab horizontal jadi bawaan, butiran elemen kecil, kolom isian tembus tipis
+
+- Layar utama bawaan kini mode tab horizontal. Pilihan yang pernah Anda simpan di Pengaturan tetap dipakai.
+- Butiran tema kini juga ada di kotak ikon cekung, lintasan sakelar, serta trek dan thumb slider (tanpa alur ukir atau ornamen). Sakelar tuas Retro tidak berubah.
+- Kolom isian di tema berkedalaman sedikit tembus (opasitas 82%).
+- NOT VERIFIED (CI/HP).
+
 ## Batch 450: penerapan efek saat geser slider dijarangkan
 
 - Saat slider digeser, efek audio kini diterapkan paling cepat tiap 40 ms (sebelumnya tanpa jeda). Nilai terakhir tetap selalu diterapkan.

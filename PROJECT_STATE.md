@@ -35,7 +35,7 @@ Prioritas sumber: ZIP/sumber terbaru dari user > file ini > README > CHANGELOG. 
 
 ## 🧭 Status Terkini (state akhir — BUKAN histori)
 
-- **Batch terakhir**: 450 — jeda 40 ms antar-penerapan efek slider (`BoosterViewModel`) + impor `clipPath` dibuang; NOT VERIFIED (CI/HP).
+- **Batch terakhir**: 451 — tab horizontal jadi bawaan, butiran elemen kecil (`depthGrainOn`), kolom isian alpha 0,82; NOT VERIFIED (CI/HP). B450 = CI run 246 lulus penuh (479 tes) + DEVICE-VERIFIED (user 22 Des: slider "Sudah enak").
 - **Proyek**: aplikasi Android Kotlin + Jetpack Compose, tampil "Boomly"; repo/`applicationId` `com.audioenhancer.booster`/`rootProject.name`/folder Termux tetap `AudioEnhancerPro`.
 - **Toolchain (terverifikasi dari berkas)**: AGP 8.7.3, Gradle 8.9 (di-bootstrap workflow, retry 3x), Kotlin 1.9.25 + compose compiler 1.5.15, Compose BOM 2024.09.00 (Compose 1.7.0/M3 1.3.0), compileSdk 34, targetSdk 34, minSdk 24, JDK 17, detekt 1.23.6, `profileinstaller` 1.4.1, Shizuku API/provider 13.1.5. CI: `ubuntu-24.04`, action versi Node 24 (checkout@v7, setup-java@v6, upload-artifact@v7).
 - **Isi repo**: 29 berkas Kotlin utama, 33 berkas tes (±476 tes diharapkan), 8 tema, 9 preset bawaan.
@@ -171,7 +171,7 @@ Isi: 7 tema dark-only, mesin kedalaman, layout, haptic, bilah tab.
 
 ## 📋 TODO / ROADMAP (aktif)
 - **SELESAI (jangan dibuka lagi tanpa diminta)**: Fase 0 (robustness audio), Fase 3 (audit polish; B285), M0-M9 (CI gate, rotasi state, preset per jadwal, DB OEM, statistik lokal, audit recomposition, bersih warning lint), EQ curve editor, Scheduler, Export/Import preset, Sleep timer, 7 tema + mesin kedalaman, Compressor/Vocal Focus/Clarity/Gain Keluaran, penyapu yatim, update dalam app, jaring analisis statis.
-- **Langkah berikut yang tak terblokir (urut)**: (1) verifikasi CI + HP untuk B352 (poin 1-3 di atas); (2) bila masih stuttering di Cosmic Orange, SATU kandidat per batch dengan bukti log: bilah tab/header/label yang digambar di luar kartu, spektrum 20 Hz di kartu, facet ROUND (20 path/kartu) dipanggang ke bitmap; (3) atas permintaan user: widget beranda ikut Cosmic Orange (`widget_theme.xml` + drawable `widget_*.xml`, `docs/widget_space_gen.py`; >5 file = pecah), ornamen bilah tab/thumb slider/chip/dialog.
+- **Langkah berikut**: (1) CI B451; (2) uji HP visual B451; (3) atas permintaan user: widget beranda ikut Cosmic Orange (>5 berkas = pecah) atau audit anti-jank temuan 1 (ukur dulu).
 - **Track manual user**: T1 commit `gradlew` + `gradle-wrapper.jar` permanen (`gradle wrapper --gradle-version 8.9`, 4 berkas; membuka pre-commit hook; repo kini di-bootstrap CI); T2 uji device swipe lintas tab + Jadwal Otomatis.
 - **BLOCKED / tidak direkomendasikan**: M6 cloud backup preset (butuh OAuth Google, bentrok guard secret, user tak publish Play Store); fade-out Timer Tidur (user skip).
 - **DI LUAR PLANNING (jangan dikerjakan proaktif)**: guard/test Android < 12; hapus/kurangi watchdog atau hidupkan heartbeat; `HorizontalPager`/auto-height; retry gatekeeper slider selain `thumbOnlyDrag`; Fase 4 (kompat device), Fase 5 (feature backlog maintenance mode) dan kandidat iOS-look Fase 7 D/E/F (nav bar large-title collapsing, audit `OnboardingScreen`, ikon ala SF Symbols) tanpa arahan user; per-app profile, Android Auto/Wear; upgrade AGP/Kotlin/BOM; membangun ulang Reverb.
@@ -243,6 +243,7 @@ Sumber: `docs/Aurora_Borealis_Theme_Config.txt` (CSS agnostik, v2.0.0 "Zero-GPU 
 ---
 
 ## 📅 LOG BATCH ringkas (descending; B353-B372 = `docs/archive/PROJECT_STATE_LOG_B353-B372.md`, B143-B352 = `docs/archive/PROJECT_STATE_FULL_B352.md`, B1-B142 = `docs/archive/PROJECT_STATE_LOG_B1-B142.md`; detail teknis = `CHANGELOG.md`)
+- **B451** (`SkeuomorphicComponents.kt`, `PrefsHelper.kt`): arahan user: dekorasi Fase 6b (d) "kontrol ketat", kolom isian transparan tetap opak, layar utama default horizontal (menutup Tahap 4b dan sisa 6b (a)/(d)). Jangan ukur GPU slider lagi tanpa keluhan baru. NOT VERIFIED.
 - **B450** (`BoosterViewModel.kt`, `SkeuomorphicComponents.kt`): CI run 245 (B449): 479/479 tes, hanya 1 temuan detekt typed (impor). Log `203028` (tema RETRO_HARDWARE): selang p50 16,6 ms, 1% telat, gpu p50 14,1 ms, gambar UI p50 3,3 ms; `setParameter` beruntun ±1 ms saat geser -> worker diberi jeda 40 ms. NOT VERIFIED.
 - **B449** (`SkeuomorphicComponents.kt`, `SliderDragGuardTest.kt` +1 tes): log `aep_debug_20261222_202328` (setelah B448, lembar di jendela utama, 1200 frame): gpu p50 14,3 / p90 17,3 ms (sebelumnya jendela sheet 15,1 / 36,8), gambar UI p50 3,0 ms, selang p50 16,6 ms, 12% frame telat. Hipotesis jendela hanya benar untuk ekor (p90); median GPU tak berubah. Temuan lain: thumb hanya bisa di posisi kelipatan langkah (Compressor langkah 5 = 21 posisi). NOT VERIFIED.
 - **B448** (`SkeuomorphicComponents.kt`, `BoosterScreen.kt`, `RetroChassisShell.kt`, `SliderDragGuardTest.kt` +2 tes; 4 berkas karena dua permintaan: lag slider + tahap 4): user meminta lag slider dihilangkan (membuka lagi masalah yang sebelumnya diterima). Hipotesis baru: biaya GPU jendela sheet (p50 ~15 ms vs ~4 ms jendela utama). Bila masih lag setelah uji HP, penyebabnya isi lembar, bukan jendela. Frame lembar kini tercatat di bagian jendela utama pada ekspor log. NOT VERIFIED.
@@ -302,4 +303,4 @@ Sumber: `docs/Aurora_Borealis_Theme_Config.txt` (CSS agnostik, v2.0.0 "Zero-GPU 
 
 ---
 
-[RESUME POINT: [Jeda penerapan efek slider, Batch 450; ZIP `Boomly_v450.zip`] -> [NOT VERIFIED CI/HP] -> [(1) DAILY UPDATE v450; (2) cek CI (detekt typed harus 0); (3) uji HP geser slider di lembar; (4) bila masih terasa telat: ukur biaya GPU isi lembar (dekor `retroHardwareDecor` + latar gelap + kartu), jangan tebak; (5) revert = `Boomly_v449.zip`]]
+[RESUME POINT: [Default tab horizontal + butiran elemen kecil + kolom isian, Batch 451; ZIP `Boomly_v451.zip`] -> [NOT VERIFIED CI/HP] -> [(1) DAILY UPDATE v451; (2) cek CI; (3) uji HP: tab horizontal (pasang baru / saklar belum pernah diubah), sakelar + slider di tema berkedalaman, dialog simpan preset; (4) revert = `Boomly_v450.zip`]]

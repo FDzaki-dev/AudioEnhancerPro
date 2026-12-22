@@ -405,11 +405,11 @@ object PrefsHelper {
     }
 
     // --- Batch 97: mode navigasi layar utama (BoosterScreen.kt) — opsi custom di
-    // SettingsScreen.kt. false (default) = 1 scroll vertikal (revert ke pra-Batch 94),
-    // true = 3 tab horizontal-scrollable (Kontrol/Tampilan/Bantuan, TabRow+HorizontalPager,
+    // SettingsScreen.kt. false = 1 scroll vertikal (revert ke pra-Batch 94),
+    // true (default sejak Batch 451; pilihan yang sudah tersimpan tetap dipakai) = tab horizontal-scrollable (Kontrol/Tampilan/Bantuan, TabRow+HorizontalPager,
     // implementasi Batch 94-96 dipertahankan 1:1 di baliknya). ---
     fun getUseHorizontalTabLayout(context: Context): Boolean =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_HORIZONTAL_TAB_LAYOUT, false)
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_HORIZONTAL_TAB_LAYOUT, true)
 
     fun setUseHorizontalTabLayout(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()

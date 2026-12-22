@@ -1497,6 +1497,14 @@ private fun Modifier.depthPlateSurface(
     }
 }
 
+/** Batch 451: butiran mengikuti bentuk elemen kecil (soket, lintasan sakelar, trek & thumb slider): 1 `drawPath` ber-shader, path di-cache;
+ *  tanpa bitmap, clip, alur ukir, atau ornamen. `style == null` (tema tanpa kedalaman) = tanpa perubahan. */
+private fun Modifier.depthGrainOn(style: DepthStyle?, shape: Shape): Modifier =
+    if (style == null) this else depthDraw("grainOn", style, shape) {
+        val path = shape.createOutline(size, layoutDirection, this).toDepthPath()
+        onDrawBehind { drawPath(path, DepthGrainBrush, alpha = style.grainAlpha) }
+    }
+
 /** Bentuk kunci: sudut tema (tombol/tab; chamfer Old Money/Serene, membulat tema lain — lihat
  *  `depthCornerShape`), pil (preset), bundar (tombol ikon). */
 private enum class DepthKeyShape { Chamfer, Pill, Circle }
@@ -2344,6 +2352,9 @@ internal fun SkeuBottomSheet(
 
 private val SHEET_DISMISS_DRAG = 80.dp
 
+/** Batch 451 (permintaan user: transparan tanpa kehilangan opak): butiran dialog samar terlihat di balik kolom isian. */
+private const val FIELD_CONTAINER_ALPHA = 0.82f
+
 /** Warna kolom isian: `depth != null` → wadah = lantai sumur gelap (cekung secara tonal);
  *  selain itu = default Material persis. */
 @Composable
@@ -2353,8 +2364,8 @@ internal fun skeuFieldColors(): TextFieldColors {
         OutlinedTextFieldDefaults.colors()
     } else {
         OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = depth.wellFloor,
-            unfocusedContainerColor = depth.wellFloor
+            focusedContainerColor = depth.wellFloor.copy(alpha = FIELD_CONTAINER_ALPHA),
+            unfocusedContainerColor = depth.wellFloor.copy(alpha = FIELD_CONTAINER_ALPHA)
         )
     }
 }
@@ -2367,7 +2378,8 @@ private fun ReliefSocket(
     shape: Shape,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Box(modifier = Modifier.reliefRecessed(LocalReliefTokens.current, shape)) {
+    val depth = LocalSkeuTokens.current.depth
+    Box(modifier = Modifier.reliefRecessed(LocalReliefTokens.current, shape).depthGrainOn(depth, shape)) {
         Column(modifier = modifier, content = content)
     }
 }
@@ -2772,6 +2784,7 @@ private fun SkeuSliderTrack(
                 // B226: trek 10 -> 14dp supaya siluet khas tema (pojok besar-kecil) terbaca; thumb 22dp tetap lebih tinggi.
                 .height(14.dp)
                 .reliefRecessed(relief, shape, insetDp = RELIEF_TRACK_INSET_DP)
+                .depthGrainOn(depth, shape)
                 // Jalur isian dipanggang SEKALI selebar trek; tiap frame geser hanya memindah `clipRect` (gunting GPU): 0 Path baru, 0 `clipPath`.
                 .drawWithCache {
                     val lipTop = RELIEF_TRACK_LIP_TOP_DP.dp.toPx()
@@ -2852,6 +2865,7 @@ private fun SkeuSliderThumb(accentColor: Color, enabled: Boolean) {
             modifier = Modifier
                 .size(SkeuSliderThumbSize)
                 .reliefRaised(LocalReliefTokens.current, shape)
+                .depthGrainOn(depth, shape)
                 // Batch 405: motif ringkas di atas lempeng; titik aksen fitur di tengah tetap di paling atas.
                 .depthKnobMotif(depth, shape, compact = true),
             contentAlignment = Alignment.Center
@@ -3263,6 +3277,7 @@ private fun ReliefSwitch(
             .width(46.dp)
             .height(26.dp)
             .reliefRecessed(relief, trackShape, insetDp = RELIEF_SWITCH_INSET_DP)
+            .depthGrainOn(tokens.depth, trackShape)
             // Batch 377: jalur tint dibangun SEKALI per ukuran/bentuk/warna (cache gambar), bukan tiap frame animasi tint.
             .depthDraw("reliefSwitchTint", trackShape, accentColor, tintAlpha) {
                 val tintPath = trackShape.createOutline(size, layoutDirection, this).toDepthPath()
