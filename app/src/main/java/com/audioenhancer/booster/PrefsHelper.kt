@@ -416,6 +416,14 @@ object PrefsHelper {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putInt("eq_band_$band", value).apply()
     }
 
+    // --- Batch 437: tampil/sembunyikan isi kartu Spectrum Visualizer (bawaan tampil) ---
+    fun getShowSpectrum(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean("show_spectrum", true)
+
+    fun setShowSpectrum(context: Context, show: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean("show_spectrum", show).apply()
+    }
+
     // --- Dynamic color (Material You): opt-in, default false supaya identitas visual app terjaga ---
     fun getUseDynamicColor(context: Context): Boolean =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_DYNAMIC_COLOR, false)

@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 437: Spectrum Visualizer bisa disembunyikan
+
+- Sakelar di judul kartu untuk menampilkan atau menyembunyikan spektrum. Pilihan tersimpan.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 436: tidak menyala sendiri saat app dibuka, slider mengikuti ketukan
 
 - Sesudah Anda menekan Matikan, membuka app tidak menyalakan Enhancer lagi. Kalau terakhir menyala, tetap menyala.

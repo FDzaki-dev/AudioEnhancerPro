@@ -78,6 +78,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -2500,6 +2501,7 @@ fun BoosterScreen(
             context, Manifest.permission.RECORD_AUDIO
         ) == PackageManager.PERMISSION_GRANTED
 
+        var showSpectrum by rememberSaveable { mutableStateOf(PrefsHelper.getShowSpectrum(context)) } // Batch 437
         SkeuTintedCard(tint = MaterialTheme.colorScheme.primary) {
             Column(modifier = Modifier.padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2507,10 +2509,22 @@ fun BoosterScreen(
                     Text(
                         stringResource(R.string.spectrum_title),
                         fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    val spectrumName = stringResource(R.string.spectrum_title)
+                    SkeuSwitch(
+                        checked = showSpectrum,
+                        onCheckedChange = {
+                            showSpectrum = it
+                            PrefsHelper.setShowSpectrum(context, it)
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        },
+                        modifier = Modifier.semantics { contentDescription = spectrumName }
                     )
                 }
                 when {
+                    !showSpectrum -> Unit // Batch 437: isi disembunyikan, judul + sakelar tetap ada
                     !recordAudioGranted -> {
                         Text(
                             stringResource(R.string.spectrum_perm_body),
