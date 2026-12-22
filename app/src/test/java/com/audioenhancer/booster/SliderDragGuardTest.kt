@@ -94,4 +94,18 @@ class SliderDragGuardTest {
         assertTrue(dragBody.contains("val anchorFraction = if (nearThumb) startFraction else touchFraction"))
         assertTrue("ketukan hanya bila belum jadi geser/gulir", dragBody.contains("!decided && !downTaken"))
     }
+
+    @Test
+    fun `lembar bawah digambar di jendela utama bukan jendela terpisah`() {
+        assertFalse("ModalBottomSheet = jendela terpisah (geser slider tertinggal)", source.contains("ModalBottomSheet("))
+        assertTrue(source.contains("internal fun SkeuSheetHost("))
+    }
+
+    @Test
+    fun `isian trek dipanggang sekali dan hanya digunting per frame`() {
+        val track = source.substringAfter("private fun SkeuSliderTrack(").substringBefore("private fun SkeuSliderThumb(")
+        assertTrue(track.contains("drawWithCache"))
+        assertTrue(track.contains("clipRect("))
+        assertFalse("tanpa clipPath per frame", track.contains("clipPath("))
+    }
 }

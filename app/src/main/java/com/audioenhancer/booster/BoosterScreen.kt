@@ -2297,7 +2297,8 @@ fun BoosterScreen(
     // Di layar lebar (tablet/foldable), konten dibatasi max 600dp dan ditengahkan supaya
     // slider/kartu tidak melebar aneh sampai ke tepi — di HP biasa (layar < 600dp) perilakunya
     // tetap sama seperti sebelumnya (full width).
-    Box(modifier = Modifier.fillMaxSize()) {
+    // Akar = tuan rumah lembar bawah (digambar di jendela utama).
+    SkeuSheetHost {
         // Batch 141: detektor swipe-antar-tab dipasang di Box induk (bukan di Column ber-scroll)
         // supaya area geser = seluruh layar, bukan cuma setinggi konten tab. Dipasang KONDISIONAL
         // via `.then(...)`: mode vertikal (default) rantai modifier-nya identik dgn sebelum

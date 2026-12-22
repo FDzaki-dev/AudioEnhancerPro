@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 448: geser slider di lembar bawah dan sakelar tuas Retro
+
+- Lembar bawah kini digambar di jendela utama, bukan jendela terpisah, untuk mengurangi slider yang tertinggal dari jari. Isian slider juga digambar lebih ringan.
+- Tema Retro Hardware memakai sakelar tuas logam dengan lampu hijau sage.
+- NOT VERIFIED (CI/HP). Hilangnya lag belum diukur.
+
 ## Batch 447: Retro Hardware tahap 3, meteran jarum dan monitor gelombang
 
 - Di tema Retro Hardware, kartu Spectrum Visualizer kini berisi meteran jarum analog dan layar dua gelombang yang warnanya mengikuti preset. Bila kartu disembunyikan, nyalakan lagi di Pengaturan.

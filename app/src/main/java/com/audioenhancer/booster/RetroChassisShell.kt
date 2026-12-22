@@ -1,6 +1,8 @@
 package com.audioenhancer.booster
 
 import android.content.Context
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -16,12 +18,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,8 +35,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.DrawResult
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -132,6 +138,7 @@ private val RetroTileShape = RoundedCornerShape(10.dp)
 private val RetroWindowShape = RoundedCornerShape(6.dp)
 private const val SHOWCASE_NEEDLE_LEVEL = 0.72f
 private const val WAVE_POINTS = 96
+private val RETRO_LED = Color(0xFF85B59B)
 
 /**
  * Etalase satu preset: ubin = cuplikan layarnya sendiri (material latar + huruf + jendela instrumen khas), bukan ubin generik.
@@ -543,4 +550,58 @@ private fun signalLevel(bands: FloatArray): Float {
         sum += value
     }
     return (peak + sum / bands.size) / 2f
+}
+
+/** Primitif 7, sakelar tuas logam dua posisi: tuas bergeser, LED sage menyala di sisi yang ditinggalkan tuas. Ukuran sama dengan sakelar lain. */
+@Composable
+internal fun HardwareToggleSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier,
+    enabled: Boolean
+) {
+    val position = animateFloatAsState(if (checked) 1f else 0f, tween(120), label = "retroLever")
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier = modifier
+            .then(if (onCheckedChange != null) Modifier.minimumInteractiveComponentSize() else Modifier)
+            .size(width = 46.dp, height = 26.dp)
+            .alpha(if (enabled) 1f else 0.5f)
+            .then(
+                if (onCheckedChange != null) {
+                    Modifier.toggleable(
+                        value = checked, enabled = enabled, interactionSource = interaction, indication = null,
+                        role = Role.Switch, onValueChange = onCheckedChange
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .drawWithCache {
+                val pad = 3.dp.toPx()
+                val lever = Size(20.dp.toPx(), size.height - pad * 2f)
+                val travel = size.width - pad * 2f - lever.width
+                val corner = CornerRadius(3.dp.toPx())
+                val metal = Brush.verticalGradient(listOf(Color(0xFFB4B8B1), Color(0xFF4A4F4C)), startY = pad, endY = pad + lever.height)
+                val frame = Stroke(1.dp.toPx())
+                val ridge = 1.5.dp.toPx()
+                val led = 3.5.dp.toPx()
+                val ledInset = pad + 9.dp.toPx()
+                onDrawBehind {
+                    val p = position.value
+                    val on = p > 0.5f
+                    drawRoundRect(Color(0xFF0B0D0C), cornerRadius = corner)
+                    drawRoundRect(Color(0xFF626661), cornerRadius = corner, style = frame)
+                    val lamp = Offset(if (on) ledInset else size.width - ledInset, size.height / 2f)
+                    if (on) drawCircle(RETRO_LED.copy(alpha = 0.3f), led * 2f, lamp)
+                    drawCircle(if (on) RETRO_LED else Color(0xFF3A3E3B), led, lamp)
+                    val left = pad + travel * p
+                    drawRoundRect(metal, Offset(left, pad), lever, corner)
+                    for (i in -1..1) {
+                        val x = left + lever.width / 2f + i * 4.dp.toPx()
+                        drawLine(Color(0xFF242725), Offset(x, pad * 2f), Offset(x, size.height - pad * 2f), ridge)
+                    }
+                }
+            }
+    )
 }

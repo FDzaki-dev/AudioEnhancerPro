@@ -52,6 +52,7 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.Icons
 import androidx.compose.animation.core.Animatable
@@ -67,6 +68,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.InteractionSource
@@ -105,6 +109,7 @@ import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
@@ -120,6 +125,7 @@ import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
@@ -134,11 +140,13 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -2108,16 +2116,6 @@ private fun TrackDialogWindowFrames() {
     }
 }
 
-/** Batch 426: sentuhan di jendela sheet tak lewat `MainActivity.dispatchTouchEvent`. Hanya mengamati (pass `Initial`), tak mengonsumsi event. */
-private fun Modifier.noteFrameTouches(): Modifier = pointerInput(Unit) {
-    awaitPointerEventScope {
-        while (true) {
-            awaitPointerEvent(PointerEventPass.Initial)
-            FrameStats.noteTouch()
-        }
-    }
-}
-
 /** Dialog fisik: `depth == null` → `AlertDialog` Material lama persis; `depth != null` → lempeng timbul mesin relief
  *  (bentuk sudut tema, B187; Batch 383 Fase 5: bibir terang + ekstrusi padat, tanpa bayangan jatuh/butiran/alur ukir). */
 @Composable
@@ -2237,36 +2235,115 @@ internal fun SkeuTile(
 
 private val LocalInBottomSheet = staticCompositionLocalOf { false }
 
-/** Batch 362: `ModalBottomSheet` bertema (padanan [SkeuAlertDialog]): `depth == null` -> warna wadah bawaan Material; `depth != null` ->
- *  warna kanvas tangga relief (Batch 383 Fase 5; kartu isi = timbul di atasnya). Selalu terbuka penuh sesuai isi (tanpa keadaan setengah). Isi dibungkus kolom ber-padding 22dp
- *  (sama dgn tepi layar utama) dan hanya bisa digulir bila isi lebih tinggi dari layar (fontScale besar / banyak band EQ). */
+/** Lembar bawah digambar di JENDELA UTAMA (bukan `ModalBottomSheet`, yang membuka jendela terpisah): log HP menunjukkan frame jendela sheet
+ *  jauh lebih mahal di GPU daripada jendela utama (p50 ~15 ms vs ~4 ms), sehingga geser slider di lembar tertinggal dari jari. */
+@Stable
+private class SheetHostState {
+    var panel by mutableStateOf<(@Composable () -> Unit)?>(null)
+}
+
+private val LocalSheetHost = staticCompositionLocalOf<SheetHostState?> { null }
+
+/** Akar layar yang menampung [SkeuBottomSheet]. Selama lembar terbuka, isi di belakangnya disembunyikan dari TalkBack (perilaku modal). */
+@Composable
+internal fun SkeuSheetHost(content: @Composable BoxScope.() -> Unit) {
+    val host = remember { SheetHostState() }
+    val panel = host.panel
+    Box(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalSheetHost provides host) {
+            Box(
+                modifier = if (panel != null) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize(),
+                content = content
+            )
+        }
+        panel?.invoke()
+    }
+}
+
+/** Batch 362: lembar bawah bertema (padanan [SkeuAlertDialog]): `depth == null` -> warna wadah bawaan Material; `depth != null` ->
+ *  warna kanvas tangga relief (Batch 383 Fase 5; kartu isi = timbul di atasnya). Tinggi sesuai isi; bergulir hanya bila isi lebih tinggi dari
+ *  layar. Tutup: ketuk latar gelap, tombol/gestur Kembali, atau tarik pegangan ke bawah. Butuh leluhur [SkeuSheetHost]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SkeuBottomSheet(
     onDismissRequest: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val depth = LocalSkeuTokens.current.depth
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = if (depth != null) LocalReliefTokens.current.canvasBg else BottomSheetDefaults.ContainerColor
-    ) {
-        TrackDialogWindowFrames()
-        CompositionLocalProvider(LocalInBottomSheet provides true) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .noteFrameTouches()
-                // Batch 388: dekorasi dipasang SEBELUM verticalScroll (ukuran = viewport, tidak ikut bergulir) dan dipanggang sekali.
-                .then(if (depth != null) Modifier.depthPlateSurface(depth, depth.panelCorner, DepthPartsRelief) else Modifier)
-                .verticalScroll(rememberScrollState())
-                .padding(start = 22.dp, end = 22.dp, bottom = 24.dp),
-            content = content
-        )
+    val host = checkNotNull(LocalSheetHost.current) { "SkeuBottomSheet butuh SkeuSheetHost" }
+    val locals = rememberUpdatedState(currentCompositionLocalContext)
+    val latestDismiss = rememberUpdatedState(onDismissRequest)
+    val body = rememberUpdatedState(content)
+    DisposableEffect(host) {
+        val panel: @Composable () -> Unit = {
+            CompositionLocalProvider(locals.value) {
+                val depth = LocalSkeuTokens.current.depth
+                val container = if (depth != null) LocalReliefTokens.current.canvasBg else BottomSheetDefaults.ContainerColor
+                val enter = remember { Animatable(1f) }
+                val drag = remember { mutableFloatStateOf(0f) }
+                val dismissDistance = with(LocalDensity.current) { SHEET_DISMISS_DRAG.toPx() }
+                LaunchedEffect(Unit) { enter.animateTo(0f, tween(180)) }
+                BackHandler { latestDismiss.value() }
+                Box(Modifier.fillMaxSize()) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(BottomSheetDefaults.ScrimColor)
+                            .pointerInput(Unit) { detectTapGestures { latestDismiss.value() } }
+                    )
+                    Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 32.dp), contentAlignment = Alignment.BottomCenter) {
+                        Surface(
+                            modifier = Modifier
+                                .widthIn(max = 640.dp)
+                                .fillMaxWidth()
+                                .graphicsLayer { translationY = enter.value * size.height + drag.floatValue },
+                            shape = BottomSheetDefaults.ExpandedShape,
+                            color = container,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ) {
+                            Column(Modifier.navigationBarsPadding()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .draggable(
+                                            state = rememberDraggableState { delta -> drag.floatValue = (drag.floatValue + delta).coerceAtLeast(0f) },
+                                            orientation = Orientation.Vertical,
+                                            onDragStopped = {
+                                                if (drag.floatValue > dismissDistance) latestDismiss.value() else drag.floatValue = 0f
+                                            }
+                                        )
+                                        .semantics {
+                                            dismiss {
+                                                latestDismiss.value()
+                                                true
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    BottomSheetDefaults.DragHandle()
+                                }
+                                CompositionLocalProvider(LocalInBottomSheet provides true) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            // Batch 388: dekorasi dipasang SEBELUM verticalScroll (ukuran = viewport, tidak ikut bergulir) dan dipanggang sekali.
+                                            .then(if (depth != null) Modifier.depthPlateSurface(depth, depth.panelCorner, DepthPartsRelief) else Modifier)
+                                            .verticalScroll(rememberScrollState())
+                                            .padding(start = 22.dp, end = 22.dp, bottom = 24.dp),
+                                        content = body.value
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
+        host.panel = panel
+        onDispose { if (host.panel === panel) host.panel = null }
     }
 }
+
+private val SHEET_DISMISS_DRAG = 80.dp
 
 /** Warna kolom isian: `depth != null` → wadah = lantai sumur gelap (cekung secara tonal);
  *  selain itu = default Material persis. */
@@ -2696,21 +2773,30 @@ private fun SkeuSliderTrack(
                 // B226: trek 10 -> 14dp supaya siluet khas tema (pojok besar-kecil) terbaca; thumb 22dp tetap lebih tinggi.
                 .height(14.dp)
                 .reliefRecessed(relief, shape, insetDp = RELIEF_TRACK_INSET_DP)
-                .drawBehind {
-                    // B296: isian dari [asal] ke thumb. `fillOrigin == null` -> x0 = 0 (isian dari tepi kiri).
-                    val frac = sliderFraction(sliderState)
-                    val origin = fillOriginFraction(sliderState, fillOrigin)
-                    val x0 = size.width * min(origin, frac)
-                    val fillW = size.width * max(origin, frac) - x0
+                // Jalur isian dipanggang SEKALI selebar trek; tiap frame geser hanya memindah `clipRect` (gunting GPU): 0 Path baru, 0 `clipPath`.
+                .drawWithCache {
                     val lipTop = RELIEF_TRACK_LIP_TOP_DP.dp.toPx()
-                    val lipBottom = RELIEF_TRACK_LIP_BOTTOM_DP.dp.toPx()
-                    val fillH = size.height - lipTop - lipBottom
-                    if (fillW > 0f && fillH > 0f) {
-                        translate(left = x0, top = lipTop) {
-                            val fillPath = shape.createOutline(Size(fillW, fillH), layoutDirection, this).toDepthPath()
-                            clipPath(fillPath) {
-                                drawPath(fillPath, trackColor)
-                                drawRect(fillWall, topLeft = Offset.Zero, size = Size(fillW, min(fillH, RELIEF_TRACK_SHADE_DP.dp.toPx())))
+                    val fillH = size.height - lipTop - RELIEF_TRACK_LIP_BOTTOM_DP.dp.toPx()
+                    val fill = Path()
+                    val shade = Path()
+                    if (size.width > 0f && fillH > 0f) {
+                        fill.addPath(shape.createOutline(Size(size.width, fillH), layoutDirection, this).toDepthPath())
+                        val band = Path()
+                        band.addRect(Rect(0f, 0f, size.width, min(fillH, RELIEF_TRACK_SHADE_DP.dp.toPx())))
+                        shade.op(fill, band, PathOperation.Intersect)
+                    }
+                    onDrawBehind {
+                        // B296: isian dari [asal] ke thumb. `fillOrigin == null` -> x0 = 0 (isian dari tepi kiri).
+                        val frac = sliderFraction(sliderState)
+                        val origin = fillOriginFraction(sliderState, fillOrigin)
+                        val x0 = size.width * min(origin, frac)
+                        val x1 = size.width * max(origin, frac)
+                        if (x1 > x0 && fillH > 0f) {
+                            translate(top = lipTop) {
+                                clipRect(left = x0, top = 0f, right = x1, bottom = fillH) {
+                                    drawPath(fill, trackColor)
+                                    drawPath(shade, fillWall)
+                                }
                             }
                         }
                     }
@@ -3065,6 +3151,8 @@ internal fun FeatureControl(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
+                    // Layer sendiri: geser hanya merekam ulang slider, bukan seluruh kartu/lembar.
+                    .graphicsLayer()
                     .semantics { contentDescription = "$title, $valueLabel" }
             )
             Box(
@@ -3136,7 +3224,11 @@ internal fun SkeuSwitch(
     enabled: Boolean = true
 ) {
     // Batch 387 (Fase 6b): jalur switch lama dihapus; semua 7 tema berkedalaman memakai mesin relief.
-    ReliefSwitch(checked, onCheckedChange, modifier, accentColor, enabled)
+    if (LocalSkeuTokens.current === RetroSkeuTokens) {
+        HardwareToggleSwitch(checked, onCheckedChange, modifier, enabled)
+    } else {
+        ReliefSwitch(checked, onCheckedChange, modifier, accentColor, enabled)
+    }
 }
 
 /** Batch 373 (Fase 4 relief): lintasan = sumur cekung (`reliefRecessed`, bayangan dalam 3 dp), ON = lintasan bertint aksen fitur (alpha 0,55, dibaca
