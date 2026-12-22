@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 446: etalase preset Retro berkarakter
+
+- Tiap preset tampil sebagai cuplikan layarnya sendiri: Walnut (serat kayu, meteran VU), E-Ink (raster tinta, halaman kertas), OLED (asap, satu garis menyala), Sage (osiloskop fosfor), Amber (bar LED).
+- Sakelar diganti pilihan tunggal dengan bingkai dan centang.
+- Temuan CI run 241 dibereskan: 2 tes hub Tampilan dan 1 peringatan `Name shadowed: context`.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 445: preset Retro pindah ke tab Tampilan
 
 - Deretan preset di atas layar dihapus. Preset kini dipilih lewat ubin dan halaman sendiri, sama seperti Fase warna Aurora.

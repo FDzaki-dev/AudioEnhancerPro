@@ -26,6 +26,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
@@ -1990,7 +1991,6 @@ fun BoosterScreen(
 
     @Composable
     fun RetroPresetDestination() {
-        val context = LocalContext.current
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SkeuIconButton(onClick = { tampilanPage = TAMPILAN_PAGE_HUB }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
@@ -2002,17 +2002,13 @@ fun BoosterScreen(
             )
         }
         Text(stringResource(R.string.retro_preset_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            RetroScreenPreset.values().forEach { preset ->
-                val on = preset == RetroScreen.preset
-                KontrolNavTile(
-                    preset.label,
-                    stringResource(retroPresetDescRes(preset)),
-                    Icons.Filled.Palette,
-                    preset.ink,
-                    stateText = stringResource(if (on) R.string.tampilan_toggle_on else R.string.tampilan_toggle_off),
-                    trailing = { SkeuSwitch(checked = on, onCheckedChange = null) },
-                    compact = true
+        Column(modifier = Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            RetroScreenPreset.entries.forEach { preset ->
+                RetroPresetCard(
+                    preset = preset,
+                    selected = preset == RetroScreen.preset,
+                    description = stringResource(retroPresetDescRes(preset)),
+                    selectedLabel = stringResource(R.string.tampilan_toggle_on)
                 ) {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     RetroScreen.select(context, preset)
