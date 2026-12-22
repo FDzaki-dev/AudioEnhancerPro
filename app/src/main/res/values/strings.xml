@@ -440,4 +440,11 @@
     <string name="bantuan_dump_title">Izin DUMP</string>
     <string name="bantuan_dump_summary">Efek ikut sesi pemutar, diberikan lewat Shizuku</string>
     <string name="bantuan_help_summary">Penjelasan setiap kontrol dan efek, satu per satu</string>
+    <string name="retro_preset_title">Preset layar Retro</string>
+    <string name="retro_preset_hint">Pilih satu preset. Warna latar dan aksen mengikuti pilihan ini.</string>
+    <string name="retro_preset_walnut">Kayu hangat ala hi-fi</string>
+    <string name="retro_preset_eink">Kertas tinta yang kalem</string>
+    <string name="retro_preset_oled">Hitam pekat berasap</string>
+    <string name="retro_preset_sage">Fosfor hijau redup</string>
+    <string name="retro_preset_amber">Fosfor amber redup</string>
 </resources>

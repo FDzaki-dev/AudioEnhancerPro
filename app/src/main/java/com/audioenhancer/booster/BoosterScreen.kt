@@ -803,9 +803,18 @@ private const val KONTROL_PAGE_PRESETS = 1
 private const val KONTROL_PAGE_CONTROLS = 2
 
 // Batch 400: halaman tab Tampilan (disimpan lewat rememberSaveable): 0 = ubin navigasi (tab), 1 = halaman Gaya Tampilan (grid ubin gaya + sheet).
+private fun retroPresetDescRes(preset: RetroScreenPreset): Int = when (preset) {
+    RetroScreenPreset.WALNUT -> R.string.retro_preset_walnut
+    RetroScreenPreset.E_INK -> R.string.retro_preset_eink
+    RetroScreenPreset.OLED -> R.string.retro_preset_oled
+    RetroScreenPreset.SAGE -> R.string.retro_preset_sage
+    RetroScreenPreset.AMBER -> R.string.retro_preset_amber
+}
+
 private const val TAMPILAN_PAGE_HUB = 0
 private const val TAMPILAN_PAGE_STYLE = 1
 private const val TAMPILAN_PAGE_AURORA = 2 // Batch 421: layar tujuan Fase warna Aurora (hanya tema Aurora Borealis)
+private const val TAMPILAN_PAGE_RETRO = 3 // Layar tujuan Preset layar Retro (hanya tema Retro Hardware)
 
 // Batch 401: halaman tab Bantuan (disimpan lewat rememberSaveable): 0 = ubin navigasi (tab), 1 = Izin baterai & autostart, 2 = Izin DUMP.
 private const val BANTUAN_PAGE_HUB = 0
@@ -1933,6 +1942,17 @@ fun BoosterScreen(
                     tampilanPage = TAMPILAN_PAGE_AURORA
                 }
             }
+            if (appThemeStyleKey == PrefsHelper.APP_THEME_RETRO_HARDWARE) {
+                KontrolNavTile(
+                    stringResource(R.string.retro_preset_title),
+                    RetroScreen.preset.label,
+                    Icons.Filled.Palette,
+                    RetroScreen.preset.ink,
+                    compact = true
+                ) {
+                    tampilanPage = TAMPILAN_PAGE_RETRO
+                }
+            }
         }
     }
 
@@ -1969,7 +1989,44 @@ fun BoosterScreen(
     }
 
     @Composable
+    fun RetroPresetDestination() {
+        val context = LocalContext.current
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SkeuIconButton(onClick = { tampilanPage = TAMPILAN_PAGE_HUB }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+            }
+            Text(
+                stringResource(R.string.retro_preset_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+        Text(stringResource(R.string.retro_preset_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            RetroScreenPreset.values().forEach { preset ->
+                val on = preset == RetroScreen.preset
+                KontrolNavTile(
+                    preset.label,
+                    stringResource(retroPresetDescRes(preset)),
+                    Icons.Filled.Palette,
+                    preset.ink,
+                    stateText = stringResource(if (on) R.string.tampilan_toggle_on else R.string.tampilan_toggle_off),
+                    trailing = { SkeuSwitch(checked = on, onCheckedChange = null) },
+                    compact = true
+                ) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    RetroScreen.select(context, preset)
+                }
+            }
+        }
+    }
+
+    @Composable
     fun TampilanDestination() {
+        if (tampilanPage == TAMPILAN_PAGE_RETRO) {
+            RetroPresetDestination()
+            return
+        }
         // Batch 421 (perbaikan CI run 217): cabang layar Fase warna Aurora di SINI, bukan di rantai `else if` utama, supaya urutan rantai halaman (dijaga tes) tak berubah.
         if (tampilanPage == TAMPILAN_PAGE_AURORA) {
             AuroraPhaseDestination()

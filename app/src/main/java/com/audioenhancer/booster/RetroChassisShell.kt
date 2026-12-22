@@ -1,26 +1,14 @@
 package com.audioenhancer.booster
 
 import android.content.Context
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -28,12 +16,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /** 5 profil layar. Nama enum = nilai tersimpan. */
 internal enum class RetroScreenPreset(
@@ -64,48 +47,12 @@ internal object RetroScreen {
     }
 }
 
-/** Sasis: plat seri + stempel QC + pengalih 5 preset. Tema lain ([enabled] = false) hanya Box biasa. */
+/** Sasis: hiasan perangkat keras (pemilihan preset ada di hub Tampilan). Tema lain ([enabled] = false) hanya Box biasa. */
 @Composable
 internal fun RetroChassisShell(enabled: Boolean, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val chassis = if (enabled) Modifier.retroHardwareDecor(RetroScreen.preset.scanlineAlpha) else Modifier
     Column(modifier.then(chassis)) {
-        if (enabled) RetroHeader()
         Box(Modifier.weight(1f).fillMaxWidth(), content = content)
-    }
-}
-
-@Composable
-private fun RetroHeader() {
-    val context = LocalContext.current
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("BML-70", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-            Text("QC OK", color = Color(0xFFC98D55), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RetroScreenPreset.values().forEach { preset ->
-                val selected = preset == RetroScreen.preset
-                val interaction = remember { MutableInteractionSource() }
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .selectable(selected, interaction, indication = null, role = Role.Tab) { RetroScreen.select(context, preset) }
-                        .padding(vertical = 8.dp)
-                        .border(1.dp, if (selected) preset.ink else Color(0xFF626661), RoundedCornerShape(3.dp))
-                        .padding(vertical = 6.dp, horizontal = 2.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        if (selected) "✓ ${preset.label}" else preset.label,
-                        color = if (selected) preset.ink else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                        fontSize = 11.sp,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
     }
 }
 

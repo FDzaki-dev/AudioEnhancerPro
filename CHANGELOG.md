@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 445: preset Retro pindah ke tab Tampilan
+
+- Deretan preset di atas layar dihapus. Preset kini dipilih lewat ubin dan halaman sendiri, sama seperti Fase warna Aurora.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 444: Retro Hardware tahap 2
 
 - Sasis (plat seri, stempel QC, sekrup, ventilasi, scanline) dan 5 preset layar tersimpan.

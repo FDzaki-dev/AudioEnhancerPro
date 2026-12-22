@@ -435,4 +435,11 @@
     <string name="bantuan_dump_title">DUMP permission</string>
     <string name="bantuan_dump_summary">Effects follow the player session, granted via Shizuku</string>
     <string name="bantuan_help_summary">Every control and effect explained, one by one</string>
+    <string name="retro_preset_title">Retro screen preset</string>
+    <string name="retro_preset_hint">Pick one preset. Background and accent colors follow it.</string>
+    <string name="retro_preset_walnut">Warm hi-fi walnut</string>
+    <string name="retro_preset_eink">Calm ink on paper</string>
+    <string name="retro_preset_oled">Deep smoked black</string>
+    <string name="retro_preset_sage">Dim green phosphor</string>
+    <string name="retro_preset_amber">Dim amber phosphor</string>
 </resources>
