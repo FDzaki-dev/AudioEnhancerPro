@@ -83,6 +83,13 @@ object PrefsHelper {
     const val APP_THEME_AURORA_BOREALIS = "aurora_borealis" // Batch 390: varian ke-8 (Aurora Borealis, biru-malam + zamrud/sian)
     const val APP_THEME_RETRO_HARDWARE = "retro_hardware"
 
+    fun getRetroPreset(context: Context): String? =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString("retro_screen_preset", null)
+
+    fun setRetroPreset(context: Context, preset: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString("retro_screen_preset", preset).apply()
+    }
+
     fun isOnboardingDone(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return prefs.getBoolean(KEY_ONBOARDING_DONE, false)

@@ -2378,7 +2378,7 @@ fun AudioEnhancerTheme(
         themeStyle == AppThemeStyle.OLD_MONEY -> OldMoneyDarkColors
         themeStyle == AppThemeStyle.SPACE -> SpaceDarkColors
         themeStyle == AppThemeStyle.AURORA_BOREALIS -> borealColorsFor(phase)
-        themeStyle == AppThemeStyle.RETRO_HARDWARE -> RetroColors
+        themeStyle == AppThemeStyle.RETRO_HARDWARE -> RetroScreen.preset.colors
         else -> DarkColors
     }
     val skeuTokens = when (themeStyle) {

@@ -147,3 +147,4 @@ docs/widget_aurora_gen.py
 docs/archive/widget_space_gen.py
 app/src/main/java/com/audioenhancer/booster/RetroHardwareSkin.kt
 docs/Retro_Hardware_Skin_Spec.md
+app/src/main/java/com/audioenhancer/booster/RetroChassisShell.kt

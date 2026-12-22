@@ -131,6 +131,7 @@ class MainActivity : ComponentActivity() {
             if (savedInstanceState == null) handleShortcutIntent(launchIntent)
         }
 
+        RetroScreen.load(this)
         setContent {
             var useDynamicColor by remember { mutableStateOf(PrefsHelper.getUseDynamicColor(this@MainActivity)) }
             // Batch 36: switch sistem desain baru (AMOLED Glass <-> Radical Literal
@@ -181,7 +182,7 @@ class MainActivity : ComponentActivity() {
                     AppThemeStyle.OLD_MONEY -> OldMoneyScreenBackgroundBrush
                     AppThemeStyle.SPACE -> SpaceScreenBackgroundBrush
                     AppThemeStyle.AURORA_BOREALIS -> BorealScreenBackgroundBrush
-                    AppThemeStyle.RETRO_HARDWARE -> RetroScreenBrush
+                    AppThemeStyle.RETRO_HARDWARE -> RetroScreen.preset.brush
                     else -> ScreenBackgroundBrush
                 }
                 // Batch 352: latar tema Space (gradien + kosmos + butiran) = satu layer luring di Box SAUDARA di belakang konten
@@ -222,6 +223,7 @@ class MainActivity : ComponentActivity() {
                     if (flatCachedBackdrop) FlatBackdropLayer(screenBrush, backdropGrain)
                     if (auroraBackdrop) BorealBackdropLayer(screenBrush, backdropGrain)
                     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    RetroChassisShell(appThemeStyle == AppThemeStyle.RETRO_HARDWARE, Modifier.fillMaxSize()) {
                     // Batch 149: rememberSaveable — rotasi layar (Activity di-recreate, manifest tanpa
                     // configChanges) tidak lagi mereset layar Bantuan/Onboarding & Settings ke layar utama.
                     var showOnboarding by rememberSaveable {
@@ -356,6 +358,7 @@ class MainActivity : ComponentActivity() {
                             onReinstallUpdate = { viewModel.reinstallDownloadedUpdate() },
                             onUpdateDownloadFailedShown = { viewModel.dismissUpdateDownloadFailed() }
                         )
+                    }
                     }
                     }
                   }

@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 444: Retro Hardware tahap 2
+
+- Sasis (plat seri, stempel QC, sekrup, ventilasi, scanline) dan 5 preset layar tersimpan.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 443: bereskan temuan CI run 238
 
 - Konstanta widget dipindah ke atas pemakainya; 2 warna widget tak terpakai dihapus. Tampilan dan perilaku tidak berubah.

@@ -21,7 +21,6 @@ private val RetroTerracotta = Color(0xFFCC6B5A)
 private val RetroSage = Color(0xFF85B59B)
 private val RetroCyan = Color(0xFF76B5C5)
 
-internal val RetroScreenBrush: Brush = Brush.verticalGradient(listOf(RetroChassis, RetroCanvas))
 private val RetroFaceBrush: Brush = Brush.verticalGradient(listOf(RetroPanel, RetroChassis))
 private val RetroBevelBrush: Brush = Brush.verticalGradient(listOf(Color(0x14FFFFFF), Color(0xB8000000)))
 
