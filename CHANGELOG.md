@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 447: Retro Hardware tahap 3, meteran jarum dan monitor gelombang
+
+- Di tema Retro Hardware, kartu Spectrum Visualizer kini berisi meteran jarum analog dan layar dua gelombang yang warnanya mengikuti preset. Bila kartu disembunyikan, nyalakan lagi di Pengaturan.
+- Temuan CI run 242 dibereskan (SpotBugs: penghitung loop pecahan).
+- NOT VERIFIED (CI/HP).
+
 ## Batch 446: etalase preset Retro berkarakter
 
 - Tiap preset tampil sebagai cuplikan layarnya sendiri: Walnut (serat kayu, meteran VU), E-Ink (raster tinta, halaman kertas), OLED (asap, satu garis menyala), Sage (osiloskop fosfor), Amber (bar LED).

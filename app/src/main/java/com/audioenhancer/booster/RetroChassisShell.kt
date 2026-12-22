@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -128,6 +130,8 @@ private fun DrawScope.screw(center: Offset, radius: Float) {
 
 private val RetroTileShape = RoundedCornerShape(10.dp)
 private val RetroWindowShape = RoundedCornerShape(6.dp)
+private const val SHOWCASE_NEEDLE_LEVEL = 0.72f
+private const val WAVE_POINTS = 96
 
 /**
  * Etalase satu preset: ubin = cuplikan layarnya sendiri (material latar + huruf + jendela instrumen khas), bukan ubin generik.
@@ -281,7 +285,7 @@ private fun CacheDrawScope.phosphorSurface(preset: RetroScreenPreset): DrawResul
 /** Jendela instrumen khas tiap preset. */
 private fun Modifier.retroInstrument(preset: RetroScreenPreset): Modifier = drawWithCache {
     when (preset) {
-        RetroScreenPreset.WALNUT -> vuMeter()
+        RetroScreenPreset.WALNUT -> vuMeter { SHOWCASE_NEEDLE_LEVEL }
         RetroScreenPreset.E_INK -> paperPage(preset)
         RetroScreenPreset.OLED -> singleTrace(preset)
         RetroScreenPreset.SAGE -> oscilloscope(preset)
@@ -289,7 +293,8 @@ private fun Modifier.retroInstrument(preset: RetroScreenPreset): Modifier = draw
     }
 }
 
-private fun CacheDrawScope.vuMeter(): DrawResult {
+/** Primitif 3, meteran jarum analog: [level] 0..1 dibaca di fase GAMBAR, pelat dan skala dipanggang per ukuran. */
+private fun CacheDrawScope.vuMeter(level: () -> Float): DrawResult {
     val face = Brush.verticalGradient(listOf(Color(0xFFF0DBB0), Color(0xFFC48F55)))
     val dark = Color(0xFF2A1B10)
     val pivot = Offset(size.width / 2f, size.height * 1.02f)
@@ -299,21 +304,21 @@ private fun CacheDrawScope.vuMeter(): DrawResult {
         return Offset(pivot.x + cos(rad) * length, pivot.y + sin(rad) * length)
     }
     val ticks = Path()
-    var angle = 220f
-    while (angle <= 320f) {
+    for (i in 0..8) {
+        val angle = 220f + i * 12.5f
         val from = polar(angle, radius)
         val to = polar(angle, radius + 5.dp.toPx())
         ticks.moveTo(from.x, from.y)
         ticks.lineTo(to.x, to.y)
-        angle += 12.5f
     }
     val arcOrigin = pivot - Offset(radius, radius)
     val arcSize = Size(radius * 2f, radius * 2f)
     val thin = Stroke(1.dp.toPx())
     val zone = Stroke(3.dp.toPx())
     val frame = Stroke(3.dp.toPx())
-    val tip = polar(292f, radius + 4.dp.toPx())
+    val needle = radius + 4.dp.toPx()
     return onDrawBehind {
+        val tip = polar(220f + level().coerceIn(0f, 1f) * 100f, needle)
         drawRect(face)
         drawArc(dark, 220f, 70f, false, arcOrigin, arcSize, style = thin)
         drawArc(Color(0xFFB23A2C), 290f, 30f, false, arcOrigin, arcSize, style = zone)
@@ -438,4 +443,104 @@ private fun CacheDrawScope.ledBars(preset: RetroScreenPreset): DrawResult {
         drawPath(peak, preset.ink2)
         drawRect(border, style = hair)
     }
+}
+
+/**
+ * Dek spektrum tema Retro (pengganti bar): meteran jarum + monitor dua gelombang, digerakkan [levels] yang sama dengan bar lama.
+ * Tanpa timer/animasi sendiri: gambar ulang hanya saat data berubah; [levels] dibaca di fase gambar (0 rekomposisi).
+ */
+@Composable
+internal fun RetroSpectrumDeck(levels: () -> FloatArray, modifier: Modifier = Modifier) {
+    val preset = RetroScreen.preset
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AnalogNeedleGauge({ signalLevel(levels()) }, Modifier.width(92.dp).fillMaxHeight())
+        DualWaveMonitor(preset, levels, Modifier.weight(1f).fillMaxHeight())
+    }
+}
+
+@Composable
+private fun AnalogNeedleGauge(normalizedProvider: () -> Float, modifier: Modifier) {
+    Box(modifier.graphicsLayer().clip(RetroWindowShape).drawWithCache { vuMeter(normalizedProvider) })
+}
+
+/** Primitif 2, kaca layar cekung: latar, grid kalibrasi, dan bingkai; dipanggang per ukuran/preset. */
+private fun Modifier.retroDisplayViewport(preset: RetroScreenPreset): Modifier = drawWithCache {
+    val grid = Path()
+    for (i in 1 until 8) {
+        grid.moveTo(size.width * i / 8f, 0f)
+        grid.lineTo(size.width * i / 8f, size.height)
+    }
+    for (i in 1 until 4) {
+        grid.moveTo(0f, size.height * i / 4f)
+        grid.lineTo(size.width, size.height * i / 4f)
+    }
+    val gridColor = preset.ink.copy(alpha = 0.14f)
+    val frameColor = preset.ink.copy(alpha = 0.35f)
+    val hair = Stroke(1.dp.toPx())
+    onDrawBehind {
+        drawRect(preset.screenBg)
+        drawPath(grid, gridColor, style = hair)
+        drawRect(frameColor, style = hair)
+    }
+}
+
+/** Primitif 4, dua gelombang harmonik: amplitudo mengikuti band spektrum; hening = garis datar. Path dipakai ulang antar frame. */
+@Composable
+private fun DualWaveMonitor(preset: RetroScreenPreset, levels: () -> FloatArray, modifier: Modifier) {
+    Box(
+        modifier
+            .graphicsLayer()
+            .clip(RetroWindowShape)
+            .retroDisplayViewport(preset)
+            .drawWithCache {
+                val primary = Path()
+                val secondary = Path()
+                val thick = Stroke(1.75.dp.toPx(), cap = StrokeCap.Round)
+                val thin = Stroke(1.dp.toPx(), cap = StrokeCap.Round)
+                val back = preset.ink2.copy(alpha = 0.85f)
+                onDrawBehind {
+                    val bands = levels()
+                    primary.reset()
+                    secondary.reset()
+                    val mid = size.height / 2f
+                    for (i in 0..WAVE_POINTS) {
+                        val t = i / WAVE_POINTS.toFloat()
+                        val x = size.width * t
+                        val y1 = mid - sin(t * 12f * PI.toFloat()) * mid * 0.86f * bandAt(bands, t)
+                        val y2 = mid - cos(t * 7f * PI.toFloat()) * mid * 0.60f * bandAt(bands, 1f - t)
+                        if (i == 0) {
+                            primary.moveTo(x, y1)
+                            secondary.moveTo(x, y2)
+                        } else {
+                            primary.lineTo(x, y1)
+                            secondary.lineTo(x, y2)
+                        }
+                    }
+                    drawPath(secondary, back, style = thin)
+                    drawPath(primary, preset.ink, style = thick)
+                }
+            }
+    )
+}
+
+/** Level band pada posisi [t] (0..1), diinterpolasi linear antar band. */
+private fun bandAt(bands: FloatArray, t: Float): Float {
+    if (bands.isEmpty()) return 0f
+    val position = t.coerceIn(0f, 1f) * (bands.size - 1)
+    val low = position.toInt()
+    val high = minOf(low + 1, bands.size - 1)
+    return (bands[low] + (bands[high] - bands[low]) * (position - low)).coerceIn(0f, 1f)
+}
+
+/** Level jarum: tengah-tengah antara puncak dan rata-rata band. */
+private fun signalLevel(bands: FloatArray): Float {
+    if (bands.isEmpty()) return 0f
+    var peak = 0f
+    var sum = 0f
+    for (band in bands) {
+        val value = band.coerceIn(0f, 1f)
+        peak = maxOf(peak, value)
+        sum += value
+    }
+    return (peak + sum / bands.size) / 2f
 }

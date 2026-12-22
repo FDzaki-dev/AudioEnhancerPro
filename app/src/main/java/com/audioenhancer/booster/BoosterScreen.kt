@@ -2584,14 +2584,20 @@ fun BoosterScreen(
                             }
                         }
                         visualizerEffectState == AudioEnhancerService.EffectState.ENABLED -> {
-                            SpectrumBars(
-                                levels = spectrumLevels,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(64.dp)
-                                    .padding(top = 8.dp)
-                            )
+                            val spectrumModifier = Modifier
+                                .fillMaxWidth()
+                                .height(64.dp)
+                                .padding(top = 8.dp)
+                            // Tema Retro: meteran jarum + monitor gelombang di slot yang sama (0 dp tambahan).
+                            if (appThemeStyleKey == PrefsHelper.APP_THEME_RETRO_HARDWARE) {
+                                RetroSpectrumDeck(spectrumLevels, spectrumModifier)
+                            } else {
+                                SpectrumBars(
+                                    levels = spectrumLevels,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = spectrumModifier
+                                )
+                            }
                         }
                         else -> {
                             // FAILED atau UNAVAILABLE-padahal-izin-ada = device/effect tidak
