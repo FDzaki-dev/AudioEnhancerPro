@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 449: thumb slider mengikuti jari
+
+- Selagi digeser, thumb bergerak mulus mengikuti jari, tidak lagi meloncat per langkah. Nilai yang diterapkan tetap berkelipatan seperti sebelumnya.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 448: geser slider di lembar bawah dan sakelar tuas Retro
 
 - Lembar bawah kini digambar di jendela utama, bukan jendela terpisah, untuk mengurangi slider yang tertinggal dari jari. Isian slider juga digambar lebih ringan.

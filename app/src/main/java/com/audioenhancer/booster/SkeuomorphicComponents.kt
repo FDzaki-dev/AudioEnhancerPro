@@ -2910,6 +2910,8 @@ private val SliderGrabRadius = 32.dp
  *  (`drag selesai [label]`: awal, akhir, jumlah emisi, geseran, alasan berhenti, apakah event dikonsumsi induk)
  *  supaya penyebab "terhempas ke 0%" bisa dibuktikan, bukan ditebak. */
 private fun Modifier.thumbOnlyDrag(
+    // Posisi thumb mentah selagi digeser (mengikuti jari tanpa loncat per langkah); `NaN` = tidak menggeser. Nilai yang diterapkan TETAP ter-snap.
+    visual: MutableFloatState,
     enabled: State<Boolean>,
     value: State<Float>,
     range: State<ClosedFloatingPointRange<Float>>,
@@ -2989,6 +2991,7 @@ private fun Modifier.thumbOnlyDrag(
                 if (horizontal) change.consume()
                 if (dragging) {
                     val fraction = (anchorFraction + sign * totalX / trackWidthPx).coerceIn(0f, 1f)
+                    visual.floatValue = r.start + fraction * span
                     val snapped = snapToStep(r.start + fraction * span, step.value, r)
                     if (snapped != lastEmitted) {
                         if (abs(snapped - lastEmitted) > span * 0.5f) {
@@ -3006,6 +3009,7 @@ private fun Modifier.thumbOnlyDrag(
             }
         } finally {
             touching.value = false
+            visual.floatValue = Float.NaN
             if (dragging) {
                 android.util.Log.i(
                     "SliderDrag",
@@ -3063,6 +3067,7 @@ internal fun FeatureControl(
     val latestOnDragEnd = rememberUpdatedState(dragEndHandler)
     // Batch 303: true selama jari menyentuh slider (diisi `thumbOnlyDrag`); dibaca HANYA di callback, tanpa rekomposisi.
     val touching = remember { mutableStateOf(false) }
+    val visual = remember { mutableFloatStateOf(Float.NaN) }
     // Batch 304: bukti untuk "terhempas ke 0%": nilai yang turun ke awal rentang dari > 25% rentang dicatat bersama
     // status sentuh, siapa pun penulisnya (drag, preset, efek lain). Hanya membaca; tanpa mengubah perilaku.
     val lastSeenValue = remember { floatArrayOf(value) }
@@ -3119,7 +3124,7 @@ internal fun FeatureControl(
         // M3 tak pernah menerima event. Scroll halaman tetap jalan (event vertikal tidak dikonsumsi, induk tetap melihatnya).
         Box(modifier = Modifier.fillMaxWidth().padding(top = sliderTopGap)) {
             Slider(
-                value = value,
+                value = if (visual.floatValue.isNaN()) value else visual.floatValue,
                 onValueChange = { raw ->
                     // Batch 303: selagi jari menyentuh, nilai HANYA boleh berubah lewat `thumbOnlyDrag`; callback internal
                     // `Slider` M3 diabaikan (rawOffset M3 basi -> bisa melempar nilai ke 0%). Yang lolos hanya aksi
@@ -3158,7 +3163,7 @@ internal fun FeatureControl(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .thumbOnlyDrag(latestEnabled, latestValue, latestRange, latestStep, isRtl, latestOnDrag, latestOnDragEnd, touching, title)
+                    .thumbOnlyDrag(visual, latestEnabled, latestValue, latestRange, latestStep, isRtl, latestOnDrag, latestOnDragEnd, touching, title)
             )
         }
     }

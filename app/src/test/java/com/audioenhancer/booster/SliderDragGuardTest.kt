@@ -108,4 +108,12 @@ class SliderDragGuardTest {
         assertTrue(track.contains("clipRect("))
         assertFalse("tanpa clipPath per frame", track.contains("clipPath("))
     }
+
+    @Test
+    fun `thumb mengikuti jari tanpa loncat sementara nilai tetap ter-snap`() {
+        assertTrue(dragBody.contains("visual.floatValue = r.start + fraction * span"))
+        assertTrue("dibersihkan saat gestur selesai", dragBody.substringAfter("} finally {").contains("visual.floatValue = Float.NaN"))
+        assertTrue(featureBody.contains("value = if (visual.floatValue.isNaN()) value else visual.floatValue"))
+        assertTrue("nilai yang diterapkan tetap kelipatan langkah", dragBody.contains("onDrag.value.invoke(snapped)"))
+    }
 }
