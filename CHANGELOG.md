@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 439: widget menyesuaikan ukuran
+
+- Widget sempit: bar hias disembunyikan agar teks muat. Teks status mengecil atau membesar mengikuti tinggi widget.
+- Teks widget tidak lagi dipotong "...".
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 438: Spectrum Visualizer bisa disembunyikan sepenuhnya
 
 - Sakelarnya pindah ke Pengaturan. Bila mati, kartu spektrum tidak tampil di layar utama.
