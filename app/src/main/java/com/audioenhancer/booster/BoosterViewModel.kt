@@ -26,6 +26,8 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 
+private const val SLIDER_APPLY_MIN_INTERVAL_MS = 40L
+
 // Batch 17 (audit High #2, lanjutan Batch 16): ekstraksi state + business logic seputar
 // koneksi ke AudioEnhancerService dari MainActivity.kt ke sini. Plain AndroidViewModel,
 // TANPA DI framework — Hilt sempat dipasang di Batch 18, TAPI DICABUT lagi di Batch 49
@@ -181,6 +183,8 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
                 if (eqApplyKick.receiveCatching().isClosed) break
                 applyLatestEqualizerBands()
                 applyLatestSliders()
+                // Batch 450: jeda antar-putaran agar geser slider tak membanjiri audioserver; kick CONFLATED menjamin nilai terakhir tetap diterapkan.
+                delay(SLIDER_APPLY_MIN_INTERVAL_MS)
             }
         }
     }

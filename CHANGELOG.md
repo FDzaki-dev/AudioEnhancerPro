@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 450: penerapan efek saat geser slider dijarangkan
+
+- Saat slider digeser, efek audio kini diterapkan paling cepat tiap 40 ms (sebelumnya tanpa jeda). Nilai terakhir tetap selalu diterapkan.
+- Temuan CI run 245 dibereskan (detekt typed: impor `clipPath` tak terpakai).
+- NOT VERIFIED (CI/HP). Pengaruh ke rasa geser belum diukur.
+
 ## Batch 449: thumb slider mengikuti jari
 
 - Selagi digeser, thumb bergerak mulus mengikuti jari, tidak lagi meloncat per langkah. Nilai yang diterapkan tetap berkelipatan seperti sebelumnya.
