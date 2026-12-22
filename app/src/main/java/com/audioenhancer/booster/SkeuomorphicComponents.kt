@@ -2227,9 +2227,6 @@ internal fun SkeuTile(
 
 private val LocalInBottomSheet = staticCompositionLocalOf { false }
 
-/** Batch 431: PERCOBAAN SEMENTARA ukur GPU slider (disetujui user). Kembalikan ke `true` atau hapus sesudah log dibandingkan. */
-private const val SHEET_DECOR_ENABLED = false
-
 /** Batch 362: `ModalBottomSheet` bertema (padanan [SkeuAlertDialog]): `depth == null` -> warna wadah bawaan Material; `depth != null` ->
  *  warna kanvas tangga relief (Batch 383 Fase 5; kartu isi = timbul di atasnya). Selalu terbuka penuh sesuai isi (tanpa keadaan setengah). Isi dibungkus kolom ber-padding 22dp
  *  (sama dgn tepi layar utama) dan hanya bisa digulir bila isi lebih tinggi dari layar (fontScale besar / banyak band EQ). */
@@ -2252,7 +2249,7 @@ internal fun SkeuBottomSheet(
                 .fillMaxWidth()
                 .noteFrameTouches()
                 // Batch 388: dekorasi dipasang SEBELUM verticalScroll (ukuran = viewport, tidak ikut bergulir) dan dipanggang sekali.
-                .then(if (depth != null && SHEET_DECOR_ENABLED) Modifier.depthPlateSurface(depth, depth.panelCorner, DepthPartsRelief) else Modifier)
+                .then(if (depth != null) Modifier.depthPlateSurface(depth, depth.panelCorner, DepthPartsRelief) else Modifier)
                 .verticalScroll(rememberScrollState())
                 .padding(start = 22.dp, end = 22.dp, bottom = 24.dp),
             content = content

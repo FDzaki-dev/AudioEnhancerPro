@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 432: hiasan latar lembar bawah dikembalikan
+
+- Percobaan v431 (latar polos): GPU tengah 15,6 ms, dengan hiasan 15,8 ms. Hiasan bukan penyebab lag.
+- `SkeuomorphicComponents.kt`: kembali seperti v430.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 431: percobaan sementara, latar lembar bawah polos
 
 - `SkeuomorphicComponents.kt`: hiasan latar lembar bawah dimatikan lewat `SHEET_DECOR_ENABLED = false`. Kartu, dialog, dan slider tetap.
