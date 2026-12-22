@@ -802,7 +802,9 @@ class AudioEnhancerService : Service() {
     private fun attachEffects() {
         // Batch 336: bypass idle (opt-in) = semua pengaturan netral -> efek dibuat TANPA menyala (lihat `mixBypassed`); default MATI = tak berubah.
         val bypass = mixBypassNow()
-        val enableNow = deferredEnableKinds.isEmpty() && !bypass // Batch 321: penyapu yatim jalan = buat tanpa menyala (lihat `deferredEnableKinds`)
+        // Batch 436: layanan yang dibuat hanya karena app di-bind sesudah user mematikan = efek dibuat TANPA menyala.
+        val idle = !PrefsHelper.getUserWantsRunning(this)
+        val enableNow = deferredEnableKinds.isEmpty() && !bypass && !idle // Batch 321: penyapu yatim jalan = buat tanpa menyala (lihat `deferredEnableKinds`)
         attachBass(enableNow)
         attachVirtualizer(enableNow)
         attachEqualizer(enableNow)
@@ -817,6 +819,7 @@ class AudioEnhancerService : Service() {
         // Batch 120: dipanggil PALING TERAKHIR — Visualizer cuma observer pasif, urutan
         // relatif ke 5 effect di atas tidak relevan (tidak ikut chain DSP apa pun).
         attachVisualizer()
+        if (idle) visualizer?.enabled = false // Batch 436: dinyalakan lagi oleh enableEffects() saat user menekan Nyalakan
 
         // Terapkan ulang setting terakhir yang tersimpan, supaya tidak balik ke default
         // setiap kali service ini dibuat ulang (app ditutup, task dikill, atau HP reboot).
@@ -1484,6 +1487,7 @@ class AudioEnhancerService : Service() {
     @android.annotation.SuppressLint("NewApi")
     private fun enableMixEffect(kind: OrphanEffects.Kind) {
         if (mixBypassNow()) return // Batch 336: bypass idle aktif = efek sengaja dibiarkan mati
+        if (!PrefsHelper.getUserWantsRunning(this)) return // Batch 436: user mematikan = penyapu yatim tak boleh menyalakan efek
         when (kind) {
             OrphanEffects.Kind.BASS -> {
                 try { bassBoost?.enabled = true } catch (e: Exception) {

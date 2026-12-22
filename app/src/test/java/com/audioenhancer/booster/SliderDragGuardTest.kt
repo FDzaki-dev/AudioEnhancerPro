@@ -89,8 +89,9 @@ class SliderDragGuardTest {
     }
 
     @Test
-    fun `drag relatif tetap dibatasi 0 sampai 1 dan dimulai hanya dekat thumb`() {
-        assertTrue(dragBody.contains("(startFraction + sign * totalX / trackWidthPx).coerceIn(0f, 1f)"))
-        assertTrue(dragBody.contains("dragging = horizontal && nearThumb"))
+    fun `slider mengikuti jari dari titik mana pun dan tetap dibatasi 0 sampai 1`() {
+        assertTrue(dragBody.contains("(anchorFraction + sign * totalX / trackWidthPx).coerceIn(0f, 1f)"))
+        assertTrue(dragBody.contains("val anchorFraction = if (nearThumb) startFraction else touchFraction"))
+        assertTrue("ketukan hanya bila belum jadi geser/gulir", dragBody.contains("!decided && !downTaken"))
     }
 }

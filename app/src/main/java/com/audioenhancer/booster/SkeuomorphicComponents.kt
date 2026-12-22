@@ -2800,7 +2800,8 @@ private fun SkeuSliderThumb(accentColor: Color, enabled: Boolean) {
 private val SkeuSliderThumbSize = 22.dp
 private val SliderGrabRadius = 32.dp
 
-/** Batch 172-174 (request user: slider sentuh-jauh-dari-thumb; B174: "di-tap bukan di-drag malah
+/** Batch 436 (request user): ketukan dan geser dari titik mana pun mengubah nilai; aturan "hanya dari thumb" di bawah ini TIDAK berlaku lagi.
+ *  Batch 172-174 (request user: slider sentuh-jauh-dari-thumb; B174: "di-tap bukan di-drag malah
  *  ngikut = regresi"). Slider HANYA berubah lewat DRAG yang dimulai dekat thumb
  *  ([SliderGrabRadius], horizontal); TAP (di mana pun) TIDAK pernah mengubah nilai. Semua sentuhan
  *  diproses di sini: `pointerInput` pass `Initial` (jalan SEBELUM handler bawaan `Slider`)
@@ -2847,6 +2848,11 @@ private fun Modifier.thumbOnlyDrag(
         val thumbX = thumbWidthPx / 2f + startFraction * trackWidthPx
         val thumbCenterX = if (isRtl.value) size.width - thumbX else thumbX
         val nearThumb = abs(down.position.x - thumbCenterX) <= grabRadiusPx
+        // Batch 436: slider mengikuti jari. Dekat thumb = drag relatif (tanpa lompatan); jauh = mulai dari titik sentuh.
+        val touchX = if (isRtl.value) size.width - down.position.x else down.position.x
+        val touchFraction = ((touchX - thumbWidthPx / 2f) / trackWidthPx).coerceIn(0f, 1f)
+        val anchorFraction = if (nearThumb) startFraction else touchFraction
+        val downTaken = down.isConsumed // sentuhan yang menghentikan gulir bukan ketukan
         down.consume()
         var lastEmitted = startValue
         var decided = false
@@ -2864,7 +2870,17 @@ private fun Modifier.thumbOnlyDrag(
                     .changes.firstOrNull { it.id == down.id }
                 if (change == null || !change.pressed) {
                     endReason = if (change == null) "pointer-hilang" else "lepas"
-                    if (dragging) onDragEnd.value.invoke()
+                    if (dragging) {
+                        onDragEnd.value.invoke()
+                    } else if (!decided && !downTaken && change != null && !change.isConsumed) {
+                        // Batch 436: ketukan = lompat ke titik yang diketuk.
+                        val tapped = snapToStep(r.start + touchFraction * span, step.value, r)
+                        if (tapped != lastEmitted) {
+                            lastEmitted = tapped
+                            onDrag.value.invoke(tapped)
+                            onDragEnd.value.invoke()
+                        }
+                    }
                     return@awaitEachGesture
                 }
                 if (change.isConsumed) consumedByParent = true
@@ -2882,11 +2898,11 @@ private fun Modifier.thumbOnlyDrag(
                 if (!decided && kotlin.math.hypot(totalX, totalY) >= viewConfiguration.touchSlop) {
                     decided = true
                     horizontal = abs(totalX) > abs(totalY)
-                    dragging = horizontal && nearThumb
+                    dragging = horizontal
                 }
                 if (horizontal) change.consume()
                 if (dragging) {
-                    val fraction = (startFraction + sign * totalX / trackWidthPx).coerceIn(0f, 1f)
+                    val fraction = (anchorFraction + sign * totalX / trackWidthPx).coerceIn(0f, 1f)
                     val snapped = snapToStep(r.start + fraction * span, step.value, r)
                     if (snapped != lastEmitted) {
                         if (abs(snapped - lastEmitted) > span * 0.5f) {

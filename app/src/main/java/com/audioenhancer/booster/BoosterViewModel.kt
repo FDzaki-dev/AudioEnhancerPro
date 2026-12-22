@@ -521,7 +521,8 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
      *  (dialog itu tetap tanggung jawab MainActivity, bukan ViewModel). */
     fun attemptBindService() {
         connectionState = ConnectionState.CONNECTING
-        startBoosterService()
+        // Batch 436: membuka app tidak menyalakan ulang Enhancer yang sudah dimatikan user; bind saja (layanan dibuat tanpa efek menyala).
+        if (PrefsHelper.getUserWantsRunning(getApplication())) startBoosterService()
         val ctx: Context = getApplication()
         val intent = Intent(ctx, AudioEnhancerService::class.java)
         try {

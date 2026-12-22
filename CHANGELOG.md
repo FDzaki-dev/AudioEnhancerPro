@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 436: tidak menyala sendiri saat app dibuka, slider mengikuti ketukan
+
+- Sesudah Anda menekan Matikan, membuka app tidak menyalakan Enhancer lagi. Kalau terakhir menyala, tetap menyala.
+- Slider: ketuk di mana saja untuk melompat ke titik itu; geser dari titik mana pun. Gulir vertikal tidak mengubah nilai.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 435: sakelar lebih mudah diketuk, label tab tidak terpotong
 
 - Sakelar: tampilan tetap 46x26 dp, area sentuh 48 dp. Baris berisi sakelar bisa sedikit lebih tinggi.
