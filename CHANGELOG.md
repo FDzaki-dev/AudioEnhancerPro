@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 431: percobaan sementara, latar lembar bawah polos
+
+- `SkeuomorphicComponents.kt`: hiasan latar lembar bawah dimatikan lewat `SHEET_DECOR_ENABLED = false`. Kartu, dialog, dan slider tetap.
+- Tujuan: membandingkan waktu GPU saat slider digeser. Bukan perubahan tampilan permanen.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 430: kartu di lembar bawah tidak lagi memakai layer luring
 
 - Dasar: log 22 Des 07:45, geser slider di lembar bawah 89% frame > 16,7 ms (GPU p50 15,1 ms).
