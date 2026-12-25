@@ -1990,13 +1990,13 @@ internal fun SkeuTabBar(
             position.animateTo(selectedIndex.toFloat(), tween<Float>(durationMillis = ms, easing = DepthTabEasing))
         }
     }
-    // Batch 383 (Fase 5 relief): palung = sumur relief; pil = lempeng timbul relief (ekstrusi 5 dp kanan-bawah dipotong palung).
+    // Batch 463 (koreksi user: dulu terbalik): bilah = lempeng timbul relief; tab TERPILIH = sumur cekung yang meluncur.
     // Kontrak gestur/glide B191-B195 TIDAK berubah, hanya lapisan visual.
     val relief = LocalReliefTokens.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .reliefRecessed(relief, trough)
+            .reliefRaised(relief, trough)
             .clip(trough)
             // Batch 389: butiran palung (alur ukir hanya di pil, agar tak bersilangan).
             .depthPlateSurface(depth, depth.panelCorner, DepthPartsGrain)
@@ -2076,14 +2076,14 @@ internal fun SkeuTabBar(
                     }
                 }
         ) {
-            // 1) pill timbul (kunci) — meluncur; berada DI BAWAH kedua lapisan label.
+            // 1) pill cekung (tab terpilih) — meluncur; berada DI BAWAH kedua lapisan label.
             Box(Modifier.matchParentSize()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(1f / count)
                         .fillMaxHeight()
                         .graphicsLayer { translationX = position.value * size.width }
-                        .reliefRaised(relief, keyShape)
+                        .reliefRecessed(relief, keyShape)
                         // Batch 389: butiran + alur ukir pil ikut meluncur bersama layer pil; dipanggang sekali per ukuran.
                         .clip(keyShape)
                         .depthPlateSurface(depth, depth.keyCorner, DepthPartsRelief)

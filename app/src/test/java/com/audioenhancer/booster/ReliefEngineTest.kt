@@ -183,6 +183,15 @@ class ReliefEngineTest {
         assertTrue(source.contains("translate(0f, shift)"))
     }
 
+    @Test
+    fun `tab terpilih cekung di atas bilah timbul`() {
+        val rel = "src/main/java/com/audioenhancer/booster/SkeuomorphicComponents.kt"
+        val components = checkNotNull(listOf(rel, "app/$rel").map { File(it) }.firstOrNull { it.isFile }?.readText())
+        assertTrue(components.contains(".reliefRaised(relief, trough)"))
+        assertTrue(components.contains(".reliefRecessed(relief, keyShape)"))
+        assertFalse(components.contains(".reliefRaised(relief, keyShape)"))
+    }
+
     // ---- Batch 460: elemen timbul tanpa sudut tidak digambari bingkai ----
 
     @Test

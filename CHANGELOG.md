@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 463: tab terpilih kini cekung
+
+- Bilah tab sekarang timbul, dan tab yang dipilih tampak tertekan ke dalam.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 462: kedalaman 3D kembali lurus ke bawah
 
 - Dinding kartu dan tombol timbul kini tegak ke bawah, tidak lagi miring ke samping.
