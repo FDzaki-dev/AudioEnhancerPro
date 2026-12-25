@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 459: perbaikan gagal build
+
+- Memperbaiki galat kompilasi pada penanda thumb tema dari Batch 458.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 458: panel lurus dan aksen sesuai tema
 
 - Panel, kartu, dan ubin tidak lagi tampak bergeser ke samping.

@@ -20,14 +20,14 @@ internal fun Modifier.themeGem(motif: DepthKnobMotif?, color: Color): Modifier =
     val line = 1.2.dp.toPx()
     val glint = lerp(color, Color.White, 0.65f)
     fun at(x: Float, y: Float) = Offset(c.x + x * r, c.y + y * r)
-    fun shape(vararg p: Offset) = Path().apply {
+    fun shape(p: List<Offset>) = Path().apply {
         moveTo(p[0].x, p[0].y)
         for (i in 1 until p.size) lineTo(p[i].x, p[i].y)
         close()
     }
     val path: Path? = when (motif) {
         // Batu kunci lengkung.
-        DepthKnobMotif.ARCH -> shape(at(-0.9f, -0.8f), at(0.9f, -0.8f), at(0.5f, 0.9f), at(-0.5f, 0.9f))
+        DepthKnobMotif.ARCH -> shape(listOf(at(-0.9f, -0.8f), at(0.9f, -0.8f), at(0.5f, 0.9f), at(-0.5f, 0.9f)))
         // Helai daun.
         DepthKnobMotif.VEIN -> Path().apply {
             moveTo(at(-0.9f, 0.9f).x, at(-0.9f, 0.9f).y)
@@ -36,11 +36,13 @@ internal fun Modifier.themeGem(motif: DepthKnobMotif?, color: Color): Modifier =
             close()
         }
         // Belah ketupat lencana.
-        DepthKnobMotif.PLAQUE -> shape(at(0f, -1.15f), at(0.85f, 0f), at(0f, 1.15f), at(-0.85f, 0f))
+        DepthKnobMotif.PLAQUE -> shape(listOf(at(0f, -1.15f), at(0.85f, 0f), at(0f, 1.15f), at(-0.85f, 0f)))
         // Oktagon bezel.
         DepthKnobMotif.BEZEL -> shape(
-            at(-0.45f, -1f), at(0.45f, -1f), at(1f, -0.45f), at(1f, 0.45f),
-            at(0.45f, 1f), at(-0.45f, 1f), at(-1f, 0.45f), at(-1f, -0.45f)
+            listOf(
+                at(-0.45f, -1f), at(0.45f, -1f), at(1f, -0.45f), at(1f, 0.45f),
+                at(0.45f, 1f), at(-0.45f, 1f), at(-1f, 0.45f), at(-1f, -0.45f)
+            )
         )
         else -> null
     }
