@@ -1614,10 +1614,9 @@ internal fun SkeuButton(
         Button(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
         return
     }
-    val gemColor = MaterialTheme.colorScheme.primary
     DepthKeyBox(
         onClick = onClick,
-        modifier = modifier.gemInlay(gemColor, diameter = 7.dp, seat = GemSeat.START, inset = 9.dp, alpha = if (enabled) 1f else 0.4f),
+        modifier = modifier.gemGlint(if (enabled) 1f else 0.4f),
         enabled = enabled,
         selected = null,
         role = Role.Button,
@@ -1657,10 +1656,9 @@ internal fun SkeuOutlinedButton(
         )
         return
     }
-    val gemColor = MaterialTheme.colorScheme.primary
     DepthKeyBox(
         onClick = onClick,
-        modifier = modifier.gemInlay(gemColor, diameter = 7.dp, seat = GemSeat.START, inset = 9.dp, alpha = if (enabled) 1f else 0.4f),
+        modifier = modifier.gemGlint(if (enabled) 1f else 0.4f),
         enabled = enabled,
         selected = null,
         role = Role.Button,
@@ -2671,6 +2669,7 @@ internal fun SkeuPowerButton(
         // bayangan bawaan yang sama, jadi bentuk bayangan IDENTIK. Bedanya `elevation` (State animasi) kini dibaca di fase GAMBAR,
         // bukan komposisi: menekan tombol tak lagi merekomposisi subtree tombol (dan menyusun ulang layer bayangannya) tiap frame animasi.
         val powerShadowShape: Shape = shape
+        val gemColor = MaterialTheme.colorScheme.primary
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -2702,6 +2701,7 @@ internal fun SkeuPowerButton(
                             .depthPlateSurface(depth, depth.keyCorner, DepthPartsGrain)
                             // Batch 405: motif ukiran knob per tema, di dalam isi reliefPush (ikut bergeser saat ditekan), di belakang ikon.
                             .depthKnobMotif(depth, shape, compact = false)
+                            .gemCut(gemColor, shape)
                     }
                 )
                 .then(
@@ -2722,10 +2722,6 @@ internal fun SkeuPowerButton(
         val knobOrnament = depth?.ornament
         if (knobOrnament != null) {
             Box(Modifier.matchParentSize().depthKnobOrbit(knobOrnament))
-        }
-        if (depth != null) {
-            val gemColor = MaterialTheme.colorScheme.primary
-            Box(Modifier.matchParentSize().gemInlay(gemColor, diameter = 11.dp, seat = GemSeat.TOP, inset = 9.dp))
         }
     }
 }
@@ -2873,11 +2869,9 @@ private fun SkeuSliderThumb(accentColor: Color, enabled: Boolean) {
                 .reliefRaised(LocalReliefTokens.current, shape)
                 .depthGrainOn(depth, shape)
                 // Batch 405: motif ringkas di atas lempeng; titik aksen fitur di tengah tetap di paling atas.
-                .depthKnobMotif(depth, shape, compact = true),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(Modifier.matchParentSize().gemInlay(accentColor, diameter = 10.dp, alpha = ringAlpha))
-        }
+                .depthKnobMotif(depth, shape, compact = true)
+                .gemCut(accentColor, shape, strength = 2.2f * ringAlpha)
+        )
         return
     }
     val dialBrush = Brush.radialGradient(
@@ -3309,7 +3303,7 @@ private fun ReliefSwitch(
                 .size(RELIEF_SWITCH_THUMB)
                 .reliefPush(relief, thumbShape, pressed)
                 .alpha(if (enabled) 1f else 0.5f)
-                .gemInlay(accentColor, diameter = 8.dp)
+                .gemCut(accentColor, thumbShape, strength = if (checked) 2.4f else 0.8f)
         )
     }
 }

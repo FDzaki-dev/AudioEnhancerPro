@@ -3,65 +3,67 @@ package com.audioenhancer.booster
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Letak permata pada elemen yang bisa diaksi. */
-internal enum class GemSeat { CENTER, TOP, START }
-
-private val GEM_GOLD = Color(0xFFE2C275)
-private val GEM_GOLD_DARK = Color(0xFF7A5B22)
-private const val GEM_SIDES = 8
-private const val GEM_TABLE_RATIO = 0.48f
+private const val CUT_SIDES = 8
 
 /**
- * Permata bersegi delapan berdudukan emas. Statis: seluruh Path dan warna dibangun sekali per ukuran di cache gambar
- * (tanpa animasi, blur, atau alokasi di fase gambar). Hanya hiasan: tak menyentuh sentuhan maupun semantik.
+ * Batu potong: permukaan kontrol itu sendiri menjadi permata (tanpa dudukan emas atau titik tempelan). Semburat warna tema
+ * dari kiri-atas + delapan bidang potong samar, digambar DI BAWAH isi (ikon tetap di atas). Statis, dibangun sekali per ukuran.
  */
-internal fun Modifier.gemInlay(
-    color: Color,
-    diameter: Dp,
-    seat: GemSeat = GemSeat.CENTER,
-    inset: Dp = 0.dp,
-    alpha: Float = 1f
-): Modifier = drawWithCache {
-    val r = diameter.toPx() / 2f
-    val center = when (seat) {
-        GemSeat.CENTER -> Offset(size.width / 2f, size.height / 2f)
-        GemSeat.TOP -> Offset(size.width / 2f, inset.toPx() + r)
-        GemSeat.START -> Offset(inset.toPx() + r, size.height / 2f)
-    }
-    fun vertex(i: Int, radius: Float): Offset {
-        val angle = (i + 0.5f) * (2f * Math.PI.toFloat() / GEM_SIDES)
-        return Offset(center.x + radius * cos(angle), center.y + radius * sin(angle))
-    }
-    val facets = List(GEM_SIDES) { i ->
+internal fun Modifier.gemCut(color: Color, shape: Shape, strength: Float = 1f): Modifier = drawWithCache {
+    val clip = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+    val center = Offset(size.width / 2f, size.height / 2f)
+    val reach = size.maxDimension
+    val step = 2f * Math.PI.toFloat() / CUT_SIDES
+    fun edge(i: Int) = Offset(center.x + reach * cos((i + 0.5f) * step), center.y + reach * sin((i + 0.5f) * step))
+    val facets = List(CUT_SIDES) { i ->
         val path = Path().apply {
-            val points = listOf(vertex(i, r), vertex(i + 1, r), vertex(i + 1, r * GEM_TABLE_RATIO), vertex(i, r * GEM_TABLE_RATIO))
-            moveTo(points[0].x, points[0].y)
-            points.drop(1).forEach { lineTo(it.x, it.y) }
+            moveTo(center.x, center.y)
+            lineTo(edge(i).x, edge(i).y)
+            lineTo(edge(i + 1).x, edge(i + 1).y)
             close()
         }
-        // Cahaya dari kiri-atas: segi di sisi itu lebih terang, sisi seberangnya lebih gelap.
-        val light = -cos((i + 1) * (2f * Math.PI.toFloat() / GEM_SIDES) - Math.PI.toFloat() / 4f)
-        path to if (light >= 0f) lerp(color, Color.White, light * 0.6f) else lerp(color, Color.Black, -light * 0.45f)
+        // Cahaya dari kiri-atas; selang-seling tipis supaya potongan terbaca hanya bila diperhatikan.
+        val light = -cos((i + 1) * step - Math.PI.toFloat() / 4f) + if (i % 2 == 0) 0.35f else -0.35f
+        val tone = if (light >= 0f) Color.White else Color.Black
+        path to tone.copy(alpha = (kotlin.math.abs(light) * 0.055f * strength).coerceAtMost(1f))
     }
-    val table = lerp(color, Color.White, 0.22f)
-    val bezel = Stroke(width = r * 0.28f)
-    val rim = Stroke(width = r * 0.1f)
-    val spark = Offset(center.x - r * 0.24f, center.y - r * 0.26f)
+    val body = Brush.linearGradient(
+        listOf(color.copy(alpha = (0.30f * strength).coerceAtMost(1f)), color.copy(alpha = (0.08f * strength).coerceAtMost(1f))),
+        start = Offset.Zero,
+        end = Offset(size.width, size.height)
+    )
+    onDrawWithContent {
+        clipPath(clip) {
+            drawRect(body)
+            facets.forEach { (path, tone) -> drawPath(path, tone) }
+        }
+        drawContent()
+    }
+}
+
+/** Kilau tepi setipis rambut di bibir atas tombol: seperti kaca potong, bukan ornamen. */
+internal fun Modifier.gemGlint(alpha: Float = 1f): Modifier = drawWithCache {
+    val y = 6.dp.toPx()
+    val glint = Brush.horizontalGradient(
+        0f to Color.Transparent,
+        0.30f to Color.White.copy(alpha = 0.40f * alpha),
+        0.70f to Color.Transparent
+    )
+    val stroke = 1.dp.toPx()
+    val start = Offset(14.dp.toPx(), y)
+    val end = Offset(size.width - 14.dp.toPx(), y)
     onDrawWithContent {
         drawContent()
-        drawCircle(GEM_GOLD, radius = r * 1.1f, center = center, style = bezel, alpha = alpha)
-        drawCircle(GEM_GOLD_DARK, radius = r * 1.26f, center = center, style = rim, alpha = alpha)
-        facets.forEach { (path, shade) -> drawPath(path, shade, alpha = alpha) }
-        drawCircle(table, radius = r * GEM_TABLE_RATIO, center = center, alpha = alpha)
-        drawCircle(Color.White, radius = r * 0.14f, center = spark, alpha = alpha * 0.95f)
+        if (end.x > start.x) drawLine(glint, start, end, strokeWidth = stroke)
     }
 }

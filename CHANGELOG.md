@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 456: permata dirancang ulang lebih halus
+
+- Knob, slider, dan sakelar kini berpermukaan batu potong samar sewarna tema.
+- Permata tempelan dihapus; tombol hanya diberi kilau tepi tipis.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 455: aksen permata pada kontrol
 
 - Tombol, tombol daya, slider, dan sakelar mendapat permata berdudukan emas.
