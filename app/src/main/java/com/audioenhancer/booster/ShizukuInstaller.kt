@@ -128,6 +128,13 @@ internal object ShizukuInstaller {
     /** Batch 367: true bila server Shizuku hidup DAN izin untuk Boomly sudah ada (tanpa dialog apa pun). Panggil dari thread IO (IPC binder). */
     fun readyWithoutPrompt(): Boolean = shizukuAlive() && shizukuPermissionGranted()
 
+    /** Panggil [onStarted] tiap kali server Shizuku baru hidup (tanpa polling); hasilnya = fungsi pelepas pendengar. */
+    fun listenServerStarted(onStarted: () -> Unit): () -> Unit {
+        val listener = Shizuku.OnBinderReceivedListener { onStarted() }
+        Shizuku.addBinderReceivedListener(listener)
+        return { Shizuku.removeBinderReceivedListener(listener) }
+    }
+
     private fun shizukuAlive(): Boolean = try {
         Shizuku.pingBinder()
     } catch (e: Exception) {

@@ -70,7 +70,7 @@ Aplikasi Android penjernih/penguat audio sistem (Kotlin + Jetpack Compose). Nama
 ./gradlew assembleDebug
 ./gradlew detekt lintDebug   # opsional, non-blocking
 ```
-CI (`.github/workflows/build.yml`) jalan di tiap push ke `main`/`master`: build debug (hanya verifikasi kompilasi), lalu APK release signed (butuh 4 secret keystore; tanpa secret langkah rilis dilewati) yang terbit di **Releases** sebagai `v{run_number}` dan diunggah juga sebagai artifact `AEP-v{run_number}-run{run_id}-release`. Build gagal mengunggah artifact `log_fail_v*` (14 hari).
+CI (`.github/workflows/build.yml`) jalan di tiap push ke `main`/`master`: build debug (hanya verifikasi kompilasi), lalu APK release signed (butuh 4 secret keystore; tanpa secret langkah rilis dilewati) yang terbit di **Releases** sebagai `v{run_number}` dan diunggah juga sebagai artifact `AEP-v{run_number}-run{run_id}-release`. Build gagal mengunggah artifact `AEP_log-fail-<debug|release>_batch-<B>_run-<N>` (14 hari).
 
 Workflow terpisah `android-artifact.yml` (paralel, non-blocking) menjalankan detekt, detekt typed, Android Lint, ArchUnit, SpotBugs, tes unit, dan peringatan kompilator; hasilnya satu berkas `laporan-untuk-claude.txt` di artifact `AEP_report_batch-<B>_run-<N>` (7 hari). Aturan ada di `config/` dan `app/lint.xml`.
 
@@ -100,6 +100,6 @@ Workflow terpisah `android-artifact.yml` (paralel, non-blocking) menjalankan det
 - **Efek tidak terasa**: pastikan slider tidak abu-abu (tidak didukung chipset) dan app musik sedang memutar audio. Beberapa custom ROM memblokir `AudioEffect` pihak ketiga. Jangan "force stop" app: itu menghapus state dan mematikan service.
 - **Equalizer manual tidak muncul**: kartu muncul bila chipset punya `Equalizer` dengan band > 0, atau lewat cadangan 5 band `DynamicsProcessing` (Android 9+, belum diuji di HP fisik). Bila keduanya gagal, ini batasan hardware; laporkan model HP + versi Android.
 - **Banner update tidak muncul**: buka Pengaturan > Cek Update Sekarang (hasilnya selalu ditampilkan, termasuk galat jaringan). Pastikan izin "Install unknown apps" untuk Boomly aktif (APK terunduh dipakai ulang). Cek otomatis butuh akses ke `api.github.com` dan ditahan sementara bila kena batas API GitHub.
-- **Build GitHub Actions gagal**: unduh artifact `log_fail_v*` untuk galat kompilasi. Kegagalan unduhan Maven Robolectric di tes unit = masalah jaringan runner, jalankan ulang.
+- **Build GitHub Actions gagal**: unduh artifact `AEP_log-fail-*` untuk galat kompilasi. Kegagalan unduhan Maven Robolectric di tes unit = masalah jaringan runner, jalankan ulang.
 
 </details>

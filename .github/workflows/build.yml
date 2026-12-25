@@ -128,6 +128,12 @@ jobs:
       # Batch 381: `cache: 'gradle'` bawaan setup-java MENULIS cache di akhir SETIAP run yang kuncinya berubah/tak ada (puluhan detik
       # kompres+unggah ~300 MB). Diganti restore manual + simpan HANYA saat miss (lihat step "Simpan cache Gradle (hanya saat miss)").
       # Cakupan jalur sama persis dengan bawaan setup-java: ~/.gradle/caches + ~/.gradle/wrapper.
+      - name: Nomor batch untuk nama artifact
+        id: batch
+        run: |
+          B="$(grep -o -m1 'Batch terakhir\*\*: [0-9]*' PROJECT_STATE.md | grep -o '[0-9]*$' || true)"
+          echo "n=${B:-na}" >> "$GITHUB_OUTPUT"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v6
         with:
@@ -283,13 +289,13 @@ jobs:
         run: |
           "$RUNNER_TEMP/gradle-retry.sh" gradle-build-debug.log assembleDebug --stacktrace
 
-      # Diminta user: artifact 'log_fail_v*' biar gampang diunduh langsung kalau CI
+      # Diminta user: artifact 'AEP_log-fail-*' biar gampang diunduh langsung kalau CI
       # gagal, tanpa perlu buka & scroll log mentah di tab Actions.
       - name: Upload failure log (debug build)
         if: failure() && steps.build_debug.outcome == 'failure'
         uses: actions/upload-artifact@v7
         with:
-          name: log_fail_v${{ steps.version.outputs.name }}-debug-run${{ github.run_number }}
+          name: AEP_log-fail-debug_batch-${{ steps.batch.outputs.n }}_run-${{ github.run_number }}
           path: |
             gradle-wrapper-bootstrap.log
             gradle-build-debug.log
@@ -327,7 +333,7 @@ jobs:
       # tetap berstatus failing -> `if: failure()` polos di sini tetap `true` ->
       # step ini TETAP jalan walau gradle-build-release.log gak pernah dibuat
       # (release build gak pernah jalan sama sekali) -> artifact
-      # 'log_fail_v*-release-*' ke-upload isi cuma bootstrap log + report cache,
+      # 'AEP_log-fail-release_*' ke-upload isi cuma bootstrap log + report cache,
       # MENYESATKAN (kelihatan kayak release build ikut gagal, padahal cuma
       # kena efek job failing dari debug). Fix: tambah syarat
       # `steps.build_release.outcome == 'failure'` — `outcome` step yang
@@ -342,7 +348,7 @@ jobs:
         if: failure() && steps.build_release.outcome == 'failure'
         uses: actions/upload-artifact@v7
         with:
-          name: log_fail_v${{ steps.version.outputs.name }}-release-run${{ github.run_number }}
+          name: AEP_log-fail-release_batch-${{ steps.batch.outputs.n }}_run-${{ github.run_number }}
           path: |
             gradle-wrapper-bootstrap.log
             gradle-build-release.log

@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 454: perbaikan gagal build dan nama log seragam
+
+- Memulihkan fungsi yang terhapus di Batch 453 sehingga build gagal.
+- Artifact log kegagalan kini `AEP_log-fail-*_batch-<B>_run-<N>`.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 453: pembaruan dipasang tanpa dialog konfirmasi
 
 - Android 12+: pembaruan dipasang tanpa dialog, tanpa Shizuku.
