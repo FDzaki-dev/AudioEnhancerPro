@@ -241,9 +241,6 @@
     <string name="update_installing_button">Installing update…</string>
     <string name="update_installing_label">Installing update… Boomly will restart on its own when it finishes.</string>
     <string name="update_install_button">Install Now</string>
-    <string name="update_install_held_message">Shizuku is not ready: %1$s. Start Shizuku and come back to Boomly; the install continues automatically from the package already downloaded. Tap Install again to use the system installer.</string>
-    <string name="update_install_reason_fallback">Shizuku not used: %1$s. Falling back to the system installer.</string>
-    <string name="update_install_reason_failed">Install via Shizuku failed: %1$s</string>
     <string name="update_download_failed_message">Failed to process update, please try again later</string>
 
     <!-- Settings (new feature, Batch 73 — manual update-check entry point, user asked -->
@@ -401,7 +398,8 @@
     <string name="perm_record_title">Record audio (spectrum)</string>
     <string name="perm_record_body">Only for the spectrum visualizer. Boomly does not record or store sound.</string>
     <string name="perm_install_title">Install apps from Boomly</string>
-    <string name="perm_install_body">Used to install updates through the system installer. Not needed when using silent install via Shizuku.</string>
+    <string name="perm_install_body">Used to install Boomly updates, with no confirmation dialog on Android 12+.</string>
+    <string name="update_installing_snackbar">The update is about to be installed. Boomly will restart.</string>
     <string name="perm_auto_title">Normal permissions (granted at install)</string>
     <string name="perm_auto_body">Audio settings, vibration, media foreground service, auto-start after reboot, and internet for update checks.</string>
     <string name="perm_exact_alarm_note">Exact alarms are not used: the heartbeat is permanently off to save battery; recovery runs through the 15-minute watchdog.</string>

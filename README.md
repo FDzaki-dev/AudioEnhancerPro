@@ -72,7 +72,7 @@ Aplikasi Android penjernih/penguat audio sistem (Kotlin + Jetpack Compose). Nama
 ```
 CI (`.github/workflows/build.yml`) jalan di tiap push ke `main`/`master`: build debug (hanya verifikasi kompilasi), lalu APK release signed (butuh 4 secret keystore; tanpa secret langkah rilis dilewati) yang terbit di **Releases** sebagai `v{run_number}` dan diunggah juga sebagai artifact `AEP-v{run_number}-run{run_id}-release`. Build gagal mengunggah artifact `log_fail_v*` (14 hari).
 
-Workflow terpisah `android-artifact.yml` (paralel, non-blocking) menjalankan detekt, detekt typed, Android Lint, ArchUnit, SpotBugs, tes unit, dan peringatan kompilator; hasilnya satu berkas `laporan-untuk-claude.txt` di artifact `AEP_laporan-untuk-claude_run<N>` (7 hari). Aturan ada di `config/` dan `app/lint.xml`.
+Workflow terpisah `android-artifact.yml` (paralel, non-blocking) menjalankan detekt, detekt typed, Android Lint, ArchUnit, SpotBugs, tes unit, dan peringatan kompilator; hasilnya satu berkas `laporan-untuk-claude.txt` di artifact `AEP_report_batch-<B>_run-<N>` (7 hari). Aturan ada di `config/` dan `app/lint.xml`.
 
 </details>
 

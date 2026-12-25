@@ -1,4 +1,4 @@
-name: Build AudioEnhancerPro Release APK
+name: AEP Build & Release
 
 # Batch 199: static analysis + tes unit PINDAH ke `android-artifact.yml` (laporan ringkas untuk Claude).
 # Workflow ini = build + Release + artifact APK saja. Detail: komentar di step "Publish build summary".
@@ -520,7 +520,7 @@ jobs:
 
       # Batch 199 — analisis statis (detekt + detektDebug + lintDebug), tes unit, dan peringatan kompilator Kotlin
       # DIPINDAH keluar dari workflow ini ke `.github/workflows/android-artifact.yml` (adaptasi template user):
-      # hasilnya kini 1 berkas `laporan-untuk-claude.txt` (artifact `AEP_laporan-untuk-claude_run<N>`), bukan
+      # hasilnya kini 1 berkas `laporan-untuk-claude.txt` (artifact `AEP_report_batch-<B>_run-<N>`), bukan
       # artifact zip `<Repo>_static_analysis_v*` + `STATIC_ANALYSIS_MARKER.txt` (Batch 142/162/164) lagi. Workflow ini
       # sekarang HANYA: build debug (cek kompilasi) -> build + publish Release signed -> artifact APK -> ringkasan run.
       # Step ringkasan (adaptasi `build_yml.txt` template user, Batch 276 SONIX): 100% aditif, `continue-on-error`,
@@ -564,7 +564,7 @@ jobs:
             else
               echo "| **Release** | ⚠️ APK tidak sampai dibuat — cek log step build di atas |"
             fi
-            echo "| **Laporan Claude** | workflow \"Android CI Artifact for Claude\" (paralel, artifact \`laporan-untuk-claude\`) |"
+            echo "| **Laporan Claude** | workflow \"AEP Report\" (paralel, artifact \`AEP_report_batch-<B>_run-<N>\`) |"
             echo ""
             echo "</details>"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -276,7 +276,7 @@ if [ "$PASSED" -eq "${#RESULTS[@]}" ]; then ICON="✅"; OPEN=""; else ICON="⚠�
   echo "<details$OPEN><summary>Rincian per alat</summary>"
   echo ""
   printf -- '- %s\n' "${RESULTS[@]}"
-  echo "- Artifact: \`AEP_laporan-untuk-claude_run${RUN_NUMBER}\`"
+  echo "- Artifact: \`AEP_report_batch-${BATCH_PS:-na}_run-${RUN_NUMBER}\`"
   echo ""
   echo "</details>"
 } >> "$GITHUB_STEP_SUMMARY"

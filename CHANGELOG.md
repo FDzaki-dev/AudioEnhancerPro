@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 453: pembaruan dipasang tanpa dialog konfirmasi
+
+- Android 12+: pembaruan dipasang tanpa dialog, tanpa Shizuku.
+- Pemberitahuan singkat muncul sebelum pemasangan.
+- Nama workflow CI dan artifact laporan diringkas.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 452: polling status berhenti saat app di latar belakang
 
 - Badge status, tombol daya, dan tampilan Timer Tidur kini hanya memperbarui diri tiap detik selagi layar terlihat.

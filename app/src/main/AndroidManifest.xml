@@ -32,6 +32,7 @@
          hasil unduhan via intent instalasi (FileProvider di bawah). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- Batch 250: izinkan Boomly melihat/membuka aplikasi Shizuku (Android 11+ menyembunyikan paket lain tanpa <queries>).
          Dipakai tombol di kartu Reverb: "Buka Shizuku" bila terpasang, selain itu membuka halaman unduhnya. -->
@@ -102,6 +103,10 @@
         <receiver
             android:name=".WatchdogAlarmReceiver"
             android:enabled="true"
+            android:exported="false" />
+
+        <receiver
+            android:name=".UpdateInstallReceiver"
             android:exported="false" />
 
         <receiver

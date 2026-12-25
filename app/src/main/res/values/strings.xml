@@ -241,9 +241,6 @@
     <string name="update_installing_button">Memasang update…</string>
     <string name="update_installing_label">Memasang update… Boomly akan dimulai ulang sendiri setelah selesai.</string>
     <string name="update_install_button">Pasang Sekarang</string>
-    <string name="update_install_held_message">Shizuku belum siap: %1$s. Aktifkan Shizuku lalu kembali ke Boomly; pemasangan lanjut otomatis dari paket yang sudah diunduh. Ketuk Pasang sekali lagi untuk memakai installer sistem.</string>
-    <string name="update_install_reason_fallback">Shizuku tidak dipakai: %1$s. Memakai installer sistem.</string>
-    <string name="update_install_reason_failed">Pasang lewat Shizuku gagal: %1$s</string>
     <string name="update_download_failed_message">Gagal memproses update, coba lagi nanti</string>
 
     <!-- Settings (fitur baru, Batch 73 — entry point cek-update manual, diminta user -->
@@ -402,7 +399,8 @@
     <string name="perm_record_title">Rekam audio (spektrum)</string>
     <string name="perm_record_body">Hanya untuk visualisasi spektrum. Boomly tidak merekam atau menyimpan suara.</string>
     <string name="perm_install_title">Pasang aplikasi dari Boomly</string>
-    <string name="perm_install_body">Dipakai untuk memasang pembaruan lewat pemasang sistem. Tidak perlu bila memakai pasang diam via Shizuku.</string>
+    <string name="perm_install_body">Dipakai untuk memasang pembaruan Boomly, tanpa dialog konfirmasi di Android 12+.</string>
+    <string name="update_installing_snackbar">Pembaruan akan segera dipasang. Boomly akan dimulai ulang.</string>
     <string name="perm_auto_title">Izin normal (diberikan saat pasang)</string>
     <string name="perm_auto_body">Pengaturan audio, getar, layanan latar depan media, mulai otomatis setelah reboot, dan internet untuk cek pembaruan.</string>
     <string name="perm_exact_alarm_note">Alarm presisi tidak dipakai: heartbeat dimatikan permanen demi baterai, pemulihan lewat watchdog 15 menit.</string>

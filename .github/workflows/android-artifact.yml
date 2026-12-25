@@ -1,4 +1,4 @@
-name: Android CI Artifact for Claude
+name: AEP Report
 
 # Batch 199 — adaptasi `android-artifact_yml.txt` (template user, dari proyek SONIX) ke AudioEnhancerPro/Boomly.
 # Menghasilkan SATU berkas teks ringkas `laporan-untuk-claude.txt` sebagai artifact resmi GitHub
@@ -38,7 +38,7 @@ name: Android CI Artifact for Claude
 # (static, typed, arch, spotbugs, test; `fail-fast: false`) = 5 runner paralel; waktu dinding ~ bagian TERLAMBAT (bukan jumlah kelimanya).
 # Tiap bagian mengunggah artifact antara `lf-part-<part>` (retensi 1 hari: log + berkas exit + laporan mentah), lalu job `report`
 # (fan-in) mengunduhnya (`merge-multiple`), merakit `laporan-untuk-claude.txt` dgn logika/format PERSIS sama (`build-report.sh`, dipindah
-# verbatim), mengunggah artifact resmi `AEP_laporan-untuk-claude_run<N>`, lalu MENGHAPUS bagian lewat API DELETE. Harga paralelisme: tiap
+# verbatim), mengunggah artifact resmi `AEP_report_batch-<B>_run-<N>`, lalu MENGHAPUS bagian lewat API DELETE. Harga paralelisme: tiap
 # runner mengompilasi Kotlin sendiri (kompilasi dulu dipakai bersama) — itu juga membuat peringatan kompilator terbaca di tiap log.
 # Cache Gradle: restore tiap run, simpan HANYA saat miss (per bagian, kunci bulanan). Bagian hilang/gagal = `NOT VERIFIED` (n/a), bukan "bersih".
 # Semua tetap NON-BLOCKING; nama artifact laporan, format laporan, dan penanda proyek TIDAK berubah.
@@ -214,13 +214,20 @@ jobs:
         run: bash .github/scripts/build-report.sh
 
       # Artifact resmi GitHub (berkas tunggal .txt; mudah diunduh di HP lalu diunggah ke Claude).
+      - name: Nomor batch untuk nama artifact
+        id: batch
+        if: always()
+        run: |
+          B="$(grep -o -m1 'Batch terakhir\*\*: [0-9]*' PROJECT_STATE.md | grep -o '[0-9]*$')"
+          echo "n=${B:-na}" >> "$GITHUB_OUTPUT"
+
       - name: Upload Report for Claude
         if: always()
         uses: actions/upload-artifact@v7
         with:
           # Batch 222 (aturan PROJECT_STATE baris 1): nama artifact pakai SINGKATAN project `AEP` (= AudioEnhancerPro), bukan nama repo
           # penuh, supaya UI GitHub tidak memotong nama dan menutupi info setelahnya (jenis berkas + nomor run).
-          name: AEP_laporan-untuk-claude_run${{ github.run_number }}
+          name: AEP_report_batch-${{ steps.batch.outputs.n }}_run-${{ github.run_number }}
           path: laporan-untuk-claude.txt
           retention-days: 7
           if-no-files-found: warn

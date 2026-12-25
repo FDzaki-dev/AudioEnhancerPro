@@ -1254,6 +1254,10 @@ fun BoosterScreen(
         }
     }
 
+    LaunchedEffect(updateInstalling) {
+        if (updateInstalling) showSnackbar(context.getString(R.string.update_installing_snackbar))
+    }
+
     // Batch 97: request eksplisit user — revert TOTAL layout utama dari horizontal (tab+
     // HorizontalPager, Batch 94-96) balik ke vertikal (1 scroll gabungan, struktur pra-
     // Batch 94) SEBAGAI DEFAULT. Mode horizontal TIDAK dihapus — isinya (TabRow+

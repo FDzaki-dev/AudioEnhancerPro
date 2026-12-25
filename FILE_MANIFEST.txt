@@ -46,6 +46,7 @@ app/src/main/java/com/audioenhancer/booster/ShizukuInstaller.kt
 app/src/main/java/com/audioenhancer/booster/ShortcutHelper.kt
 app/src/main/java/com/audioenhancer/booster/SkeuomorphicComponents.kt
 app/src/main/java/com/audioenhancer/booster/Theme.kt
+app/src/main/java/com/audioenhancer/booster/UpdateInstaller.kt
 app/src/main/java/com/audioenhancer/booster/UpdateManager.kt
 app/src/main/java/com/audioenhancer/booster/WatchdogAlarmReceiver.kt
 app/src/main/res/drawable/ic_launcher_background.xml

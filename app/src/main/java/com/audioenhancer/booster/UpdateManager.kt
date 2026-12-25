@@ -1,11 +1,9 @@
 package com.audioenhancer.booster
 
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
-import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -235,7 +233,7 @@ object UpdateManager {
 
     /** Unduh APK Release via chunk streaming Okio ke `context.cacheDir/updates/` —
      *  folder ini yang diekspos FileProvider (`res/xml/file_paths.xml`, `cache-path
-     *  name="updates"`) buat intent instalasi di `installApk()`. Isi folder lama
+     *  name="updates"`) buat intent instalasi di pemasang. Isi folder lama
      *  dibersihkan dulu tiap unduhan baru, supaya APK basi tidak numpuk di cache.
      *  BEDA dari `checkForUpdate()`: exception di sini SENGAJA dilempar ulang (bukan
      *  ditelan), dipicu eksplisit oleh tap user, jadi kegagalannya wajib kelihatan
@@ -313,23 +311,6 @@ object UpdateManager {
             Log.w("UpdateDownload", "memeriksa unduhan lama gagal", e)
             null
         }
-    }
-
-    /** Trigger instalasi via intent sistem standar (`ACTION_VIEW` + MIME APK).
-     *  SENGAJA TIDAK cek/minta permission `REQUEST_INSTALL_PACKAGES` manual di sini
-     *  — kalau belum diizinkan, PackageInstaller sistem sendiri yang menampilkan
-     *  layar "Izinkan dari sumber ini" + tombol ke Settings, cek ulang manual di app
-     *  cuma duplikasi UX yang sistem sudah handle. Context yang dipakai pemanggil
-     *  (`getApplication()` dari ViewModel) BUKAN Activity Context, jadi WAJIB
-     *  `FLAG_ACTIVITY_NEW_TASK`. */
-    fun installApk(context: Context, apkFile: File) {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apkFile)
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        context.startActivity(intent)
     }
 
     /** Batch 299: penanda panah di string `settings_update_found` (ID+EN). Glyph panah Unicode TIDAK dipakai
