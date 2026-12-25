@@ -15,7 +15,7 @@ if [ -z "$RAW" ]; then
   exit 0
 fi
 {
-  echo "### ⏱️ Lini masa (detik; 3 langkah terlama per job, langkah dilewati tak dihitung)"
+  echo "<details><summary>⏱️ <b>Lini masa</b> · detik, 3 langkah terlama per job</summary>"
   echo ""
   echo "| Job | Total | Terlama |"
   echo "|---|---:|---|"
@@ -36,4 +36,6 @@ fi
       printf "| **Jumlah semua job** | **%d** | |\n", tot
     }'
 } | head -c "$MAX_BYTES" >> "$OUT"
+# Penutup lipatan ditulis di luar batas byte supaya tag tak pernah terpotong.
+printf '\n\n</details>\n' >> "$OUT"
 exit 0

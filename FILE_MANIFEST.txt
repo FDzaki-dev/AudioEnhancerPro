@@ -28,6 +28,7 @@ app/src/main/java/com/audioenhancer/booster/DynamicsProfiles.kt
 app/src/main/java/com/audioenhancer/booster/EngineProbe.kt
 app/src/main/java/com/audioenhancer/booster/EqCurveEditor.kt
 app/src/main/java/com/audioenhancer/booster/FirstDrawGate.kt
+app/src/main/java/com/audioenhancer/booster/GemInlay.kt
 app/src/main/java/com/audioenhancer/booster/IdleBypassPolicy.kt
 app/src/main/java/com/audioenhancer/booster/MainActivity.kt
 app/src/main/java/com/audioenhancer/booster/OemAutostartHelper.kt

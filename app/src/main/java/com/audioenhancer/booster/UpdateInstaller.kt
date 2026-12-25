@@ -80,7 +80,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> Unit
             PackageInstaller.STATUS_PENDING_USER_ACTION -> confirm(context, intent)
             else -> {
-                Log.w("UpdateInstall", "gagal: status=$status ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+                Log.w("UpdateInstall", "gagal: status=$status ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()}")
                 UpdateInstaller.reportFailure()
             }
         }

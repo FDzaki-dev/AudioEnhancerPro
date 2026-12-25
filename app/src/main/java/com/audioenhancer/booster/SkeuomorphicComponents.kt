@@ -1614,9 +1614,10 @@ internal fun SkeuButton(
         Button(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
         return
     }
+    val gemColor = MaterialTheme.colorScheme.primary
     DepthKeyBox(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.gemInlay(gemColor, diameter = 7.dp, seat = GemSeat.START, inset = 9.dp, alpha = if (enabled) 1f else 0.4f),
         enabled = enabled,
         selected = null,
         role = Role.Button,
@@ -1656,9 +1657,10 @@ internal fun SkeuOutlinedButton(
         )
         return
     }
+    val gemColor = MaterialTheme.colorScheme.primary
     DepthKeyBox(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.gemInlay(gemColor, diameter = 7.dp, seat = GemSeat.START, inset = 9.dp, alpha = if (enabled) 1f else 0.4f),
         enabled = enabled,
         selected = null,
         role = Role.Button,
@@ -2721,6 +2723,10 @@ internal fun SkeuPowerButton(
         if (knobOrnament != null) {
             Box(Modifier.matchParentSize().depthKnobOrbit(knobOrnament))
         }
+        if (depth != null) {
+            val gemColor = MaterialTheme.colorScheme.primary
+            Box(Modifier.matchParentSize().gemInlay(gemColor, diameter = 11.dp, seat = GemSeat.TOP, inset = 9.dp))
+        }
     }
 }
 
@@ -2870,11 +2876,7 @@ private fun SkeuSliderThumb(accentColor: Color, enabled: Boolean) {
                 .depthKnobMotif(depth, shape, compact = true),
             contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .background(accentColor.copy(alpha = ringAlpha), CircleShape)
-            )
+            Box(Modifier.matchParentSize().gemInlay(accentColor, diameter = 10.dp, alpha = ringAlpha))
         }
         return
     }
@@ -3307,6 +3309,7 @@ private fun ReliefSwitch(
                 .size(RELIEF_SWITCH_THUMB)
                 .reliefPush(relief, thumbShape, pressed)
                 .alpha(if (enabled) 1f else 0.5f)
+                .gemInlay(accentColor, diameter = 8.dp)
         )
     }
 }

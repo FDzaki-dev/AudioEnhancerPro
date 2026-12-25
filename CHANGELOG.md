@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 455: aksen permata pada kontrol
+
+- Tombol, tombol daya, slider, dan sakelar mendapat permata berdudukan emas.
+- Ringkasan CI kini lebih rapi dan bisa dilipat.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 454: perbaikan gagal build dan nama log seragam
 
 - Memulihkan fungsi yang terhapus di Batch 453 sehingga build gagal.

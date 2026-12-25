@@ -543,12 +543,18 @@ jobs:
         run: |
           TAG="v${VERSION_NAME}-run${{ github.run_id }}"
           {
-            echo "## 🔊 Boomly — Build ${VERSION_NAME:-N/A}"
+            echo "## 💎 Boomly · Release ${VERSION_NAME:-N/A}"
+            echo ""
+            if [ "$RELEASE_OUTCOME" = "success" ] || [ "$FALLBACK_OUTCOME" = "success" ]; then
+              echo "> 🟩 **Rilis terbit** · commit \`$(git rev-parse --short HEAD)\`"
+            else
+              echo "> 🟥 **Belum ada rilis** · commit \`$(git rev-parse --short HEAD)\`"
+            fi
             echo ""
             REPO_URL="${{ github.server_url }}/${{ github.repository }}"
             echo "[Releases]($REPO_URL/releases) · [Actions]($REPO_URL/actions) · [Changelog]($REPO_URL/blob/main/CHANGELOG.md)"
             echo ""
-            echo "<details><summary>Rincian build</summary>"
+            echo "<details><summary>🛠️ <b>Rincian build</b></summary>"
             echo ""
             echo "| | |"
             echo "|---|---|"

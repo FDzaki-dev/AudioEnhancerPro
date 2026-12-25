@@ -265,19 +265,28 @@ BATCH_PS=$(grep -o -m1 'Batch terakhir\*\*: [0-9]*' PROJECT_STATE.md 2>/dev/null
 } > laporan-untuk-claude.txt
 
 echo "::notice::$ARCH_SUMMARY · $SARIF_SUMMARY · $DET_SUMMARY · $DETT_SUMMARY · $LINT_SUMMARY · $TEST_SUMMARY · $KWARN_SUMMARY"
-# Batch 434: ringkasan ringkas; rincian diciutkan dan hanya terbuka otomatis bila ada yang tidak lulus.
+# Ringkasan premium: kepala + bilah permata, rincian dilipat (terbuka otomatis hanya bila ada yang tidak lulus).
 RESULTS=("$ARCH_SUMMARY" "$SARIF_SUMMARY" "$DET_SUMMARY" "$DETT_SUMMARY" "$LINT_SUMMARY" "$TEST_SUMMARY" "$KWARN_SUMMARY")
-PASSED=0
-for r in "${RESULTS[@]}"; do case "$r" in *"✅"*) PASSED=$((PASSED + 1)) ;; esac; done
-if [ "$PASSED" -eq "${#RESULTS[@]}" ]; then ICON="✅"; OPEN=""; else ICON="⚠️"; OPEN=" open"; fi
+PASSED=0; GEMS=""
+for r in "${RESULTS[@]}"; do case "$r" in *"✅"*) PASSED=$((PASSED + 1)); GEMS="${GEMS}🟩" ;; *) GEMS="${GEMS}🟥" ;; esac; done
+if [ "$PASSED" -eq "${#RESULTS[@]}" ]; then VERDICT="Semua gerbang lulus"; OPEN=""; else VERDICT="Perlu ditindak"; OPEN=" open"; fi
 {
-  echo "### $ICON Analisis: $PASSED/${#RESULTS[@]} lulus"
+  echo "## 💎 Boomly · Quality Report"
   echo ""
-  echo "<details$OPEN><summary>Rincian per alat</summary>"
+  echo "> $GEMS **$PASSED/${#RESULTS[@]}** · $VERDICT · Batch \`${BATCH_PS:-na}\` · Run \`#${RUN_NUMBER}\`"
   echo ""
-  printf -- '- %s\n' "${RESULTS[@]}"
-  echo "- Artifact: \`AEP_report_batch-${BATCH_PS:-na}_run-${RUN_NUMBER}\`"
+  echo "<details$OPEN><summary>🔬 <b>Rincian per alat</b></summary>"
+  echo ""
+  echo "| Alat | Hasil |"
+  echo "|---|---|"
+  for r in "${RESULTS[@]}"; do
+    name="${r%%:*}"; val="${r#*: }"
+    echo "| **${name//|//}** | ${val//|//} |"
+  done
+  echo ""
+  echo "📦 \`AEP_report_batch-${BATCH_PS:-na}_run-${RUN_NUMBER}\`"
   echo ""
   echo "</details>"
+  echo ""
 } >> "$GITHUB_STEP_SUMMARY"
 cat laporan-untuk-claude.txt
