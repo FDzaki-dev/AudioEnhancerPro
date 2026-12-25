@@ -133,6 +133,13 @@ private fun Color.toReliefHsl(): ReliefHsl {
     )
 }
 
+/** Radius minimum (dp) agar sebuah pojok dianggap bulat (bukan sudut). */
+internal const val RELIEF_ROUND_CORNER_DP = 8
+
+/** Batch 460: true bila minimal satu pojok masih terbaca sebagai sudut (radius < [roundFromPx]). Bentuk yang keempat pojoknya bulat tidak
+ *  diberi bingkai bibir saat timbul: bibir persegi yang diklip bentuk bulat terputus di lengkungan dan tampak abnormal. */
+internal fun reliefHasCorner(cornerRadiiPx: FloatArray, roundFromPx: Float): Boolean = cornerRadiiPx.any { it < roundFromPx }
+
 // ---------------------------------------------------------------------------------------------
 // Token universal (spesifikasi bagian 2) + pemetaan 7 tema
 // ---------------------------------------------------------------------------------------------
@@ -454,11 +461,21 @@ private fun renderWellBitmap(wl: ReliefWell, bw: Int, bh: Int): ImageBitmap {
     return bmp
 }
 
-private fun CacheDrawScope.reliefPath(shape: Shape): Path =
-    shape.createOutline(Size(size.width, size.height), layoutDirection, this).toReliefPath()
+private fun CacheDrawScope.reliefOutline(shape: Shape): Outline =
+    shape.createOutline(Size(size.width, size.height), layoutDirection, this)
+
+private fun CacheDrawScope.reliefPath(shape: Shape): Path = reliefOutline(shape).toReliefPath()
+
+/** Persegi dan bentuk bebas (potong/chamfer) selalu bersudut; hanya [Outline.Rounded] yang bisa bebas sudut. */
+private fun CacheDrawScope.reliefFramed(outline: Outline): Boolean {
+    if (outline !is Outline.Rounded) return true
+    val r = outline.roundRect
+    val radii = floatArrayOf(r.topLeftCornerRadius.x, r.topRightCornerRadius.x, r.bottomRightCornerRadius.x, r.bottomLeftCornerRadius.x)
+    return reliefHasCorner(radii, RELIEF_ROUND_CORNER_DP.dp.toPx())
+}
 
 private fun CacheDrawScope.buildSlab(
-    path: Path,
+    outline: Outline,
     fill: Color,
     tlColor: Color,
     brColor: Color,
@@ -466,7 +483,12 @@ private fun CacheDrawScope.buildSlab(
     rim: Color,
     steps: Int
 ): ReliefSlab {
-    val (tlPath, brPath) = reliefBorderPaths(size.width, size.height, 1.5.dp.toPx(), 2.dp.toPx())
+    val path = outline.toReliefPath()
+    val (tlPath, brPath) = if (reliefFramed(outline)) {
+        reliefBorderPaths(size.width, size.height, 1.5.dp.toPx(), 2.dp.toPx())
+    } else {
+        Path() to Path()
+    }
     return ReliefSlab(path, tlPath, brPath, fill, tlColor, brColor, wall, rim, steps, 0.75.dp.toPx())
 }
 
@@ -495,9 +517,9 @@ private fun CacheDrawScope.buildWell(
 internal fun Modifier.reliefRaised(tokens: ReliefTokens, shape: Shape, accent: Boolean = false): Modifier =
     reliefDraw("raised", tokens, shape, accent) {
         val slab = if (accent) {
-            buildSlab(reliefPath(shape), tokens.accent, tokens.accentRim, tokens.accentWall, tokens.accentWall, tokens.slabEdge, RELIEF_ACCENT_SLAB_STEPS)
+            buildSlab(reliefOutline(shape), tokens.accent, tokens.accentRim, tokens.accentWall, tokens.accentWall, tokens.slabEdge, RELIEF_ACCENT_SLAB_STEPS)
         } else {
-            buildSlab(reliefPath(shape), tokens.raisedBg, tokens.bevelLight, tokens.cavityDeep, tokens.extrudeWall, tokens.slabEdge, RELIEF_SLAB_STEPS)
+            buildSlab(reliefOutline(shape), tokens.raisedBg, tokens.bevelLight, tokens.cavityDeep, tokens.extrudeWall, tokens.slabEdge, RELIEF_SLAB_STEPS)
         }
         // Batch 378: dipanggang ke 1 bitmap (+ ruang ekstrusi di kanan-bawah); fallback = gambar path langsung.
         val image = bakeRelief(
@@ -540,11 +562,12 @@ internal fun Modifier.reliefPush(
     held: Boolean = false
 ): Modifier =
     reliefDraw("push", tokens, shape, pressed, accent, held) {
-        val path = reliefPath(shape)
+        val outline = reliefOutline(shape)
+        val path = outline.toReliefPath()
         val rest = if (accent) {
-            buildSlab(path, tokens.accent, tokens.accentRim, tokens.accentWall, tokens.accentWall, tokens.slabEdge, RELIEF_PUSH_STEPS)
+            buildSlab(outline, tokens.accent, tokens.accentRim, tokens.accentWall, tokens.accentWall, tokens.slabEdge, RELIEF_PUSH_STEPS)
         } else {
-            buildSlab(path, tokens.raisedBg, tokens.bevelLight, tokens.cavityDeep, tokens.extrudeWall, tokens.slabEdge, RELIEF_PUSH_STEPS)
+            buildSlab(outline, tokens.raisedBg, tokens.bevelLight, tokens.cavityDeep, tokens.extrudeWall, tokens.slabEdge, RELIEF_PUSH_STEPS)
         }
         val down = if (accent) {
             buildWell(path, tokens.accent, tokens.accentWall, tokens.accentWall, tokens.accentRim, 2.5f, 1.5f, PUSH_INSET_DP)

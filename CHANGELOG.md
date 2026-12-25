@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 460: kartu tanpa sudut tidak lagi berbingkai
+
+- Kartu, ubin, dan tombol timbul yang semua pojoknya bulat kini tanpa garis bingkai di permukaan.
+- Elemen yang masih punya sudut tidak berubah.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 459: perbaikan gagal build
 
 - Memperbaiki galat kompilasi pada penanda thumb tema dari Batch 458.

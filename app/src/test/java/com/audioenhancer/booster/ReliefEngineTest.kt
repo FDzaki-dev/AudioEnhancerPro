@@ -194,4 +194,18 @@ class ReliefEngineTest {
         assertTrue(well.contains("tokens.rimSeparator"))
         assertFalse(well.contains("tokens.slabEdge"))
     }
+
+    // ---- Batch 460: elemen timbul tanpa sudut tidak digambari bingkai ----
+
+    @Test
+    fun `shape without any corner gets no raised frame`() {
+        assertFalse(reliefHasCorner(floatArrayOf(32f, 32f, 32f, 32f), 8f))
+        assertFalse(reliefHasCorner(floatArrayOf(8f, 8f, 8f, 8f), 8f))
+    }
+
+    @Test
+    fun `shape with at least one corner keeps the raised frame`() {
+        assertTrue(reliefHasCorner(floatArrayOf(36f, 36f, 6f, 6f), 8f))
+        assertTrue(reliefHasCorner(floatArrayOf(0f, 0f, 0f, 0f), 8f))
+    }
 }
