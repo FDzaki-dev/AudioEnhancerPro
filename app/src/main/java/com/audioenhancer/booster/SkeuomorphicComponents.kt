@@ -1614,9 +1614,10 @@ internal fun SkeuButton(
         Button(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
         return
     }
+    val gemColor = MaterialTheme.colorScheme.primary
     DepthKeyBox(
         onClick = onClick,
-        modifier = modifier.gemGlint(if (enabled) 1f else 0.4f),
+        modifier = modifier.gemSeams(gemColor, if (enabled) 1f else 0.4f),
         enabled = enabled,
         selected = null,
         role = Role.Button,
@@ -1656,9 +1657,10 @@ internal fun SkeuOutlinedButton(
         )
         return
     }
+    val gemColor = MaterialTheme.colorScheme.primary
     DepthKeyBox(
         onClick = onClick,
-        modifier = modifier.gemGlint(if (enabled) 1f else 0.4f),
+        modifier = modifier.gemSeams(gemColor, if (enabled) 1f else 0.4f),
         enabled = enabled,
         selected = null,
         role = Role.Button,
@@ -2701,7 +2703,7 @@ internal fun SkeuPowerButton(
                             .depthPlateSurface(depth, depth.keyCorner, DepthPartsGrain)
                             // Batch 405: motif ukiran knob per tema, di dalam isi reliefPush (ikut bergeser saat ditekan), di belakang ikon.
                             .depthKnobMotif(depth, shape, compact = false)
-                            .gemCut(gemColor, shape)
+                            .gemCut(gemColor, tableRatio = 0.64f, fill = 0.84f, darkTable = true)
                     }
                 )
                 .then(
@@ -2870,7 +2872,7 @@ private fun SkeuSliderThumb(accentColor: Color, enabled: Boolean) {
                 .depthGrainOn(depth, shape)
                 // Batch 405: motif ringkas di atas lempeng; titik aksen fitur di tengah tetap di paling atas.
                 .depthKnobMotif(depth, shape, compact = true)
-                .gemCut(accentColor, shape, strength = 2.2f * ringAlpha)
+                .gemCut(accentColor, vivid = ringAlpha)
         )
         return
     }
@@ -3303,7 +3305,7 @@ private fun ReliefSwitch(
                 .size(RELIEF_SWITCH_THUMB)
                 .reliefPush(relief, thumbShape, pressed)
                 .alpha(if (enabled) 1f else 0.5f)
-                .gemCut(accentColor, thumbShape, strength = if (checked) 2.4f else 0.8f)
+                .gemCut(accentColor, vivid = if (checked) 1f else 0.35f)
         )
     }
 }

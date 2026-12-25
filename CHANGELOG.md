@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 457: permata kontras dan bersekat
+
+- Knob, slider, dan sakelar kini batu potong terang dengan sekat antar bidang.
+- Tombol mendapat sekat potongan di kedua ujung.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 456: permata dirancang ulang lebih halus
 
 - Knob, slider, dan sakelar kini berpermukaan batu potong samar sewarna tema.
