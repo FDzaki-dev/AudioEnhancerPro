@@ -5,82 +5,68 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
-import kotlin.math.cos
-import kotlin.math.sin
-
-private const val CUT_SIDES = 8
-private val GEM_DORMANT = Color(0xFF7A8499)
 
 /**
- * Batu potong oktagon: delapan bidang mahkota + meja, dipisah sekat terang dan diberi tepi gelap supaya lepas dari latar.
- * Digambar DI BAWAH isi (ikon tetap di atas). [vivid] 0..1 = dari batu redup ke warna penuh; [darkTable] = meja gelap untuk ikon.
- * Statis: Path dan warna dibangun sekali per ukuran.
+ * "Permata" per identitas tema: penanda kecil di pusat thumb yang bahasanya sama dengan motif knob tema (bukan batu seragam).
+ * Statis: Path dibangun sekali per ukuran di cache gambar. `null` = titik bulat.
  */
-internal fun Modifier.gemCut(
-    color: Color,
-    vivid: Float = 1f,
-    tableRatio: Float = 0.5f,
-    fill: Float = 1f,
-    darkTable: Boolean = false
-): Modifier = drawWithCache {
-    val center = Offset(size.width / 2f, size.height / 2f)
-    val radius = size.minDimension / 2f * fill
-    val step = 2f * Math.PI.toFloat() / CUT_SIDES
-    fun vertex(i: Int, r: Float) = Offset(center.x + r * cos((i + 0.5f) * step), center.y + r * sin((i + 0.5f) * step))
-    fun polygon(points: List<Offset>) = Path().apply {
-        moveTo(points[0].x, points[0].y)
-        points.drop(1).forEach { lineTo(it.x, it.y) }
+internal fun Modifier.themeGem(motif: DepthKnobMotif?, color: Color): Modifier = drawWithCache {
+    val c = Offset(size.width / 2f, size.height / 2f)
+    val r = 4.dp.toPx()
+    val line = 1.2.dp.toPx()
+    val glint = lerp(color, Color.White, 0.65f)
+    fun at(x: Float, y: Float) = Offset(c.x + x * r, c.y + y * r)
+    fun shape(vararg p: Offset) = Path().apply {
+        moveTo(p[0].x, p[0].y)
+        for (i in 1 until p.size) lineTo(p[i].x, p[i].y)
         close()
     }
-    val outer = List(CUT_SIDES) { vertex(it, radius) }
-    val inner = List(CUT_SIDES) { vertex(it, radius * tableRatio) }
-    val base = lerp(GEM_DORMANT, color, vivid)
-    val facets = List(CUT_SIDES) { i ->
-        val j = (i + 1) % CUT_SIDES
-        // Cahaya dari kiri-atas.
-        val light = -cos((i + 1) * step - Math.PI.toFloat() / 4f)
-        val tone = if (light >= 0f) lerp(base, Color.White, 0.15f + 0.55f * light) else lerp(base, Color.Black, -0.5f * light)
-        polygon(listOf(outer[i], outer[j], inner[j], inner[i])) to tone
+    val path: Path? = when (motif) {
+        // Batu kunci lengkung.
+        DepthKnobMotif.ARCH -> shape(at(-0.9f, -0.8f), at(0.9f, -0.8f), at(0.5f, 0.9f), at(-0.5f, 0.9f))
+        // Helai daun.
+        DepthKnobMotif.VEIN -> Path().apply {
+            moveTo(at(-0.9f, 0.9f).x, at(-0.9f, 0.9f).y)
+            quadraticTo(at(-0.9f, -0.9f).x, at(-0.9f, -0.9f).y, at(0.9f, -0.9f).x, at(0.9f, -0.9f).y)
+            quadraticTo(at(0.9f, 0.9f).x, at(0.9f, 0.9f).y, at(-0.9f, 0.9f).x, at(-0.9f, 0.9f).y)
+            close()
+        }
+        // Belah ketupat lencana.
+        DepthKnobMotif.PLAQUE -> shape(at(0f, -1.15f), at(0.85f, 0f), at(0f, 1.15f), at(-0.85f, 0f))
+        // Oktagon bezel.
+        DepthKnobMotif.BEZEL -> shape(
+            at(-0.45f, -1f), at(0.45f, -1f), at(1f, -0.45f), at(1f, 0.45f),
+            at(0.45f, 1f), at(-0.45f, 1f), at(-1f, 0.45f), at(-1f, -0.45f)
+        )
+        else -> null
     }
-    val rimPath = polygon(outer)
-    val tablePath = polygon(inner)
-    val table = if (darkTable) lerp(base, Color.Black, 0.72f) else lerp(base, Color.White, 0.28f)
-    val seam = lerp(base, Color.White, 0.75f)
-    val seamStroke = Stroke(width = 0.8.dp.toPx())
-    val rimStroke = Stroke(width = 1.2.dp.toPx())
-    val rim = lerp(base, Color.Black, 0.65f)
-    onDrawWithContent {
-        facets.forEach { (path, tone) -> drawPath(path, tone) }
-        drawPath(tablePath, table)
-        drawPath(tablePath, seam, style = seamStroke)
-        for (i in 0 until CUT_SIDES) drawLine(seam, inner[i], outer[i], strokeWidth = seamStroke.width)
-        drawPath(rimPath, rim, style = rimStroke)
-        drawContent()
-    }
-}
-
-/** Sekat potongan di kedua ujung tombol + kilau bibir atas (bingkai potongan zamrud), di luar area label. */
-internal fun Modifier.gemSeams(color: Color, alpha: Float = 1f): Modifier = drawWithCache {
-    val side = 9.dp.toPx()
-    val top = 7.dp.toPx()
-    val bottom = size.height - 9.dp.toPx()
-    val middle = (top + bottom) / 2f
-    val depth = 7.dp.toPx()
-    val width = 1.2.dp.toPx()
-    val bright = lerp(color, Color.White, 0.65f).copy(alpha = alpha)
-    val shade = lerp(color, Color.White, 0.20f).copy(alpha = alpha)
+    val stroke = Stroke(width = line)
     onDrawWithContent {
         drawContent()
-        if (size.width > 4f * side && bottom > top) {
-            listOf(side to side + depth, size.width - side to size.width - side - depth).forEach { (edge, tip) ->
-                drawLine(bright, Offset(edge, top), Offset(tip, middle), strokeWidth = width)
-                drawLine(shade, Offset(tip, middle), Offset(edge, bottom), strokeWidth = width)
-                drawLine(shade, Offset(tip, middle), Offset(edge, middle), strokeWidth = width)
+        when (motif) {
+            // Tiga alur genggam tutup fader.
+            DepthKnobMotif.GRIP -> for (i in -1..1) {
+                drawLine(if (i == 0) color else glint, at(i * 0.7f, -0.9f), at(i * 0.7f, 0.9f), strokeWidth = line, cap = StrokeCap.Round)
             }
-            drawLine(bright, Offset(side, top), Offset(size.width - side, top), strokeWidth = width, alpha = 0.5f)
+            // Tanda silang bidik HUD.
+            DepthKnobMotif.RETICLE -> {
+                drawLine(color, at(-1.2f, 0f), at(1.2f, 0f), strokeWidth = line)
+                drawLine(color, at(0f, -1.2f), at(0f, 1.2f), strokeWidth = line)
+                drawCircle(glint, radius = r * 0.3f, center = c)
+            }
+            // Planet dengan cincin orbit.
+            DepthKnobMotif.ORBIT -> {
+                drawCircle(color, radius = r * 0.55f, center = c)
+                drawCircle(glint, radius = r * 1.15f, center = c, style = stroke, alpha = 0.6f)
+            }
+            else -> {
+                if (path != null) drawPath(path, color) else drawCircle(color, radius = r, center = c)
+                drawCircle(glint, radius = r * 0.22f, center = at(-0.3f, -0.35f))
+            }
         }
     }
 }

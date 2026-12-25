@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 458: panel lurus dan aksen sesuai tema
+
+- Panel, kartu, dan ubin tidak lagi tampak bergeser ke samping.
+- Permata seragam diganti penanda kecil sesuai karakter tiap tema.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 457: permata kontras dan bersekat
 
 - Knob, slider, dan sakelar kini batu potong terang dengan sekat antar bidang.

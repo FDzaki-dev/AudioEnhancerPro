@@ -290,7 +290,7 @@ private fun DrawScope.drawSlab(s: ReliefSlab) {
     // Urutan CSS box-shadow: yang TERAKHIR paling belakang. Garis kunci (langkah terjauh) digambar dulu, lalu dinding ke arah permukaan.
     for (i in s.steps downTo 1) {
         val c = if (i == s.steps) s.rim else s.wall
-        translate(i * s.stepPx, i * s.stepPx) { drawPath(s.path, c) }
+        translate(0f, i * s.stepPx) { drawPath(s.path, c) }
     }
     drawPath(s.path, s.fill)
     clipPath(s.path) {
@@ -411,7 +411,7 @@ private fun renderSlabBitmap(s: ReliefSlab, bw: Int, bh: Int): ImageBitmap {
     for (i in s.steps downTo 1) {
         paint.color = if (i == s.steps) s.rim else s.wall
         canvas.save()
-        canvas.translate(i * s.stepPx, i * s.stepPx)
+        canvas.translate(0f, i * s.stepPx)
         canvas.drawPath(s.path, paint)
         canvas.restore()
     }
@@ -467,7 +467,7 @@ private fun CacheDrawScope.buildSlab(
     steps: Int
 ): ReliefSlab {
     val (tlPath, brPath) = reliefBorderPaths(size.width, size.height, 1.5.dp.toPx(), 2.dp.toPx())
-    return ReliefSlab(path, tlPath, brPath, fill, tlColor, brColor, wall, rim, steps, 1.dp.toPx())
+    return ReliefSlab(path, tlPath, brPath, fill, tlColor, brColor, wall, rim, steps, 0.75.dp.toPx())
 }
 
 private fun CacheDrawScope.buildWell(
@@ -573,7 +573,7 @@ internal fun Modifier.reliefPush(
                     ) { bw, bh -> renderWellBitmap(down, bw, bh) }
                 }
                 val downImage = downHolder[0]
-                translate(shift, shift) {
+                translate(0f, shift) {
                     if (downImage != null) drawImage(downImage) else drawWell(down)
                     this@onDrawWithContent.drawContent()
                 }

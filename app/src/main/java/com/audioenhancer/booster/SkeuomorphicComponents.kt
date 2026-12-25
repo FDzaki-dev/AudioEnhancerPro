@@ -983,10 +983,10 @@ internal fun hudBracketInset(radiusPx: Float, d: Float): Float =
  *  (snackbar, baris pendek) = null, sama dgn ornamen orbit. */
 private fun buildHudOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float, radiusTl: Float, radiusBr: Float): HudOrnament? {
     if (w < 150f * d || h < 64f * d) return null
-    val inset = 10f * d
     val edgeTl = hudBracketInset(radiusTl, d)
     val edgeBr = hudBracketInset(radiusBr, d)
     val arm = 10f * d
+    val inset = edgeTl
     val strip = Brush.horizontalGradient(
         colors = listOf(
             spec.ring.copy(alpha = spec.ringAlpha),
@@ -1004,9 +1004,9 @@ private fun buildHudOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float, 
         lineTo(w - edgeBr, h - edgeBr)
         lineTo(w - edgeBr - arm, h - edgeBr)
     }
-    val cx = w - 16f * d
-    val cy = 16f * d
     val half = 3.5f * d
+    val cx = w - edgeTl - half
+    val cy = edgeTl + half
     val cross = Path().apply {
         moveTo(cx - half, cy)
         lineTo(cx + half, cy)
@@ -1614,10 +1614,9 @@ internal fun SkeuButton(
         Button(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
         return
     }
-    val gemColor = MaterialTheme.colorScheme.primary
     DepthKeyBox(
         onClick = onClick,
-        modifier = modifier.gemSeams(gemColor, if (enabled) 1f else 0.4f),
+        modifier = modifier,
         enabled = enabled,
         selected = null,
         role = Role.Button,
@@ -1657,10 +1656,9 @@ internal fun SkeuOutlinedButton(
         )
         return
     }
-    val gemColor = MaterialTheme.colorScheme.primary
     DepthKeyBox(
         onClick = onClick,
-        modifier = modifier.gemSeams(gemColor, if (enabled) 1f else 0.4f),
+        modifier = modifier,
         enabled = enabled,
         selected = null,
         role = Role.Button,
@@ -2671,7 +2669,6 @@ internal fun SkeuPowerButton(
         // bayangan bawaan yang sama, jadi bentuk bayangan IDENTIK. Bedanya `elevation` (State animasi) kini dibaca di fase GAMBAR,
         // bukan komposisi: menekan tombol tak lagi merekomposisi subtree tombol (dan menyusun ulang layer bayangannya) tiap frame animasi.
         val powerShadowShape: Shape = shape
-        val gemColor = MaterialTheme.colorScheme.primary
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -2703,7 +2700,6 @@ internal fun SkeuPowerButton(
                             .depthPlateSurface(depth, depth.keyCorner, DepthPartsGrain)
                             // Batch 405: motif ukiran knob per tema, di dalam isi reliefPush (ikut bergeser saat ditekan), di belakang ikon.
                             .depthKnobMotif(depth, shape, compact = false)
-                            .gemCut(gemColor, tableRatio = 0.64f, fill = 0.84f, darkTable = true)
                     }
                 )
                 .then(
@@ -2871,9 +2867,11 @@ private fun SkeuSliderThumb(accentColor: Color, enabled: Boolean) {
                 .reliefRaised(LocalReliefTokens.current, shape)
                 .depthGrainOn(depth, shape)
                 // Batch 405: motif ringkas di atas lempeng; titik aksen fitur di tengah tetap di paling atas.
-                .depthKnobMotif(depth, shape, compact = true)
-                .gemCut(accentColor, vivid = ringAlpha)
-        )
+                .depthKnobMotif(depth, shape, compact = true),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(Modifier.matchParentSize().themeGem(depth.knobDecor?.motif, accentColor.copy(alpha = ringAlpha)))
+        }
         return
     }
     val dialBrush = Brush.radialGradient(
@@ -3305,7 +3303,7 @@ private fun ReliefSwitch(
                 .size(RELIEF_SWITCH_THUMB)
                 .reliefPush(relief, thumbShape, pressed)
                 .alpha(if (enabled) 1f else 0.5f)
-                .gemCut(accentColor, vivid = if (checked) 1f else 0.35f)
+                .themeGem(tokens.depth?.knobDecor?.motif, if (checked) lerp(accentColor, Color.White, 0.25f) else accentColor.copy(alpha = 0.55f))
         )
     }
 }
