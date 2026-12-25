@@ -140,7 +140,7 @@ class ArchitectureTest {
         // Batch 395 (Relief Fase 6b c): `ReliefEngine.kt` = UI murni (hanya Compose, tanpa service/worker/updater); kelas file `ReliefEngineKt`
         // plus kelas tingkat-atas berkas itu (tangga, token, blok gambar, lempeng/sumur, kunci + penyimpan bitmap).
         const val RELIEF = "ReliefEngine|ReliefLadder|ReliefSteps|ReliefHsl|ReliefTokens|" +
-            "ReliefDrawBlock|ReliefSlab|ReliefWell|ReliefBitmapKey|ReliefBitmapStore"
+            "ReliefDrawBlock|ReliefSlab|ReliefWell|ReliefBand|ReliefBitmapKey|ReliefBitmapStore"
 
         fun names(vararg simple: String): String = PREFIX + "(" + simple.joinToString("|") + ")" + TAIL
 

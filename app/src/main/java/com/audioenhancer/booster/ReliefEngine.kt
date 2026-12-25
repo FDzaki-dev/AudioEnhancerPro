@@ -20,64 +20,54 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 
-// Batch 366 (Fase 1 dari 5): MODULAR 3D RELIEF ENGINE (spesifikasi user `Modular_3D_Relief_Engine_Spec.txt`,
+// Batch 366 (Fase 1 dari 5): MODULAR 3D RELIEF ENGINE (spesifikasi user lama (`docs/archive/`),
 // edisi dark-mode anti-kamuflase) menggantikan mesin kedalaman bersama lama (`DepthStyle` di Theme.kt +
 // `depth*` di SkeuomorphicComponents.kt). Fase 1 = MESIN BARU SAJA, berdiri sendiri di berkas ini, belum
 // dipasang ke komponen mana pun (mesin lama tetap jalan sampai fase 5 -> nol regresi). Fase berikut: lihat
 // `PROJECT_STATE.md` bagian "Mesin relief".
 //
-// Prinsip spesifikasi yang dijaga di sini:
-//  1) Tangga luminansi 3 tingkat (cekung 4-6 %, kanvas 9-12 %, timbul 14-18 % lightness), selisih >= 4 %.
-//  2) Pencahayaan pahat 45 derajat dari kiri-atas, TANPA blur (ekstrusi = salinan bentuk bergeser 1 dp, padat).
-//  3) Garis kunci tepi 1-1,5 dp pada ujung ekstrusi (timbul) dan bibir kanan-bawah (cekung).
+// Batch 461: diadaptasi ke `Core_3D_Relief_Engine_Pure.md` (menggantikan spesifikasi lama). Prinsip:
+//  1) Fisika sumbu Z saja; warna datang dari token pemanggil, bentuk diwarisi dari pemanggil.
+//  2) Kontrak luminansi 8 token terhadap kanvas (timbul, cekung, rim terang/gelap, 3 dinding ekstrusi).
+//  3) Cahaya tegak lurus dari atas (X = 0), tanpa blur: ekstrusi = salinan bentuk turun (0, i) dp, ujung bawah dikunci rim terang.
 // Tanpa `BlurMaskFilter`/`RenderEffect`/`Modifier.blur`/bayangan Gaussian (aturan GPU budget proyek; dijaga ReliefEngineTest).
 
 // ---------------------------------------------------------------------------------------------
 // Matematika murni (tanpa Compose; diuji di ReliefEngineTest)
 // ---------------------------------------------------------------------------------------------
 
-/** Target lightness HSL (0..1) tiap anak tangga. */
+/** Selisih lightness HSL (0..1) tiap token terhadap kanvas (rim/permukaan) atau terhadap permukaan timbul (ekstrusi). */
 internal object ReliefLadder {
-    /** Selisih minimum antar-anak tangga (spesifikasi bagian 5). */
-    const val MIN_STEP = 0.04f
-    const val STEP = 0.05f
     const val CANVAS_MIN = 0.09f
     const val CANVAS_MAX = 0.12f
     const val CANVAS_DEFAULT = 0.105f
-    const val RECESSED_MIN = 0.04f
-    const val RECESSED_MAX = 0.06f
-    const val RAISED_MIN = 0.14f
-    const val RAISED_MAX = 0.18f
-    const val CAVITY_DEEP = 0.025f
-    const val EXTRUDE_WALL = 0.035f
-    const val RIM_SEPARATOR = 0.20f
-
-    /** Batch 396 (video HP 19 Des 2026): garis terluar ekstrusi dulu = [RIM_SEPARATOR] (20 %) -> terbaca sebagai garis terang TERPISAH 4 dp dari
-     *  permukaan (tampak seperti border bergeser). Kini kanvas + 3 %: tetap pembatas tipis, tak lagi menyaingi permukaan (14-18 %). */
-    const val SLAB_EDGE_ABOVE_CANVAS = 0.03f
-    const val BEVEL_LIGHT = 0.28f
+    const val ELEVATED_ABOVE_CANVAS = 0.07f
+    const val RECESSED_BELOW_CANVAS = 0.06f
+    const val RIM_LIGHT_ABOVE_CANVAS = 0.20f
+    const val RIM_DARK_BELOW_CANVAS = 0.10f
+    const val EXTRUDE_1_BELOW_ELEVATED = 0.02f
+    const val EXTRUDE_2_BELOW_ELEVATED = 0.05f
+    const val EXTRUDE_3_BELOW_ELEVATED = 0.08f
 }
 
 internal class ReliefSteps(val recessed: Float, val canvas: Float, val raised: Float)
 
-/** Tangga 3 tingkat dari lightness kanvas: kanvas dijepit 9-12 %, cekung = kanvas - 5 % (4-6 %), timbul = kanvas + 5 % (14-18 %).
- *  Selisih cekung->kanvas dan kanvas->timbul selalu >= [ReliefLadder.MIN_STEP]. */
+/** Tangga 3 tingkat dari lightness kanvas (dijepit 9-12 %). */
 internal fun reliefSteps(canvasLightness: Float): ReliefSteps {
     val canvas = canvasLightness.coerceIn(ReliefLadder.CANVAS_MIN, ReliefLadder.CANVAS_MAX)
-    val recessed = (canvas - ReliefLadder.STEP).coerceIn(ReliefLadder.RECESSED_MIN, ReliefLadder.RECESSED_MAX)
-    val raised = (canvas + ReliefLadder.STEP).coerceIn(ReliefLadder.RAISED_MIN, ReliefLadder.RAISED_MAX)
-    return ReliefSteps(recessed, canvas, raised)
+    return ReliefSteps(canvas - ReliefLadder.RECESSED_BELOW_CANVAS, canvas, canvas + ReliefLadder.ELEVATED_ABOVE_CANVAS)
 }
 
 internal class ReliefHsl(val hue: Float, val saturation: Float, val lightness: Float)
@@ -144,39 +134,25 @@ internal fun reliefHasCorner(cornerRadiiPx: FloatArray, roundFromPx: Float): Boo
 // Token universal (spesifikasi bagian 2) + pemetaan 7 tema
 // ---------------------------------------------------------------------------------------------
 
-/** Token kedalaman agnostik-tema. Nama = variabel CSS spesifikasi: `--z-cavity-deep`, `--z-recessed-bg`, `--z-canvas-bg`,
- *  `--z-raised-bg`, `--z-bevel-light`, `--z-rim-separator`, `--z-extrude-wall`, `--theme-accent`, `--theme-accent-wall`,
- *  `--theme-accent-rim`. Tema cukup mengganti hue/saturasi dasar + warna aksen; rumus kedalaman ikut menyesuaikan. */
+/** Token kedalaman agnostik-tema. Padanan variabel spesifikasi: `--z-surface-recessed`, `--z-canvas-bg`, `--z-surface-elevated`,
+ *  `--z-rim-light`, `--z-rim-dark`, `--z-extrude-1..3`; aksen = warna pemanggil untuk elemen aksen. */
 @Immutable
 internal data class ReliefTokens(
-    val cavityDeep: Color,
     val recessedBg: Color,
     val canvasBg: Color,
     val raisedBg: Color,
-    val bevelLight: Color,
-    val rimSeparator: Color,
-    val extrudeWall: Color,
+    val rimLight: Color,
+    val rimDark: Color,
+    val extrude1: Color,
+    val extrude2: Color,
+    val extrude3: Color,
     val accent: Color,
     val accentWall: Color,
-    val accentRim: Color,
-    /** Batch 396: garis terluar ekstrusi lempeng (langkah terjauh); bibir sumur dan `ReliefGroove` tetap memakai [rimSeparator]. */
-    val slabEdge: Color = rimSeparator
+    val accentRim: Color
 )
 
-/** Nilai bawaan netral gelap persis spesifikasi bagian 2 (dipakai bila tema belum menyuntikkan token). */
-internal val ReliefNeutralDark = ReliefTokens(
-    cavityDeep = Color(0xFF050608),
-    recessedBg = Color(0xFF0C0E12),
-    canvasBg = Color(0xFF14171F),
-    raisedBg = Color(0xFF1D222D),
-    bevelLight = Color(0xFF3C4454),
-    rimSeparator = Color(0xFF2C3340),
-    extrudeWall = Color(0xFF080A0E),
-    accent = Color(0xFF3B82F6),
-    accentWall = Color(0xFF1D4ED8),
-    accentRim = Color(0xFF93C5FD),
-    slabEdge = Color(0xFF1B2029)
-)
+/** Bawaan netral gelap (dipakai bila tema belum menyuntikkan token). */
+internal val ReliefNeutralDark = buildReliefTokens(223f, 0.20f, Color(0xFF3B82F6))
 
 /** Bangun token dari hue/saturasi dasar tema + warna aksen. Saturasi dasar dijepit 6-40 % supaya tangga gelap tidak norak. */
 internal fun buildReliefTokens(
@@ -189,17 +165,17 @@ internal fun buildReliefTokens(
     val steps = reliefSteps(canvasLightness)
     val a = accent.toReliefHsl()
     return ReliefTokens(
-        cavityDeep = reliefHsl(baseHue, s, ReliefLadder.CAVITY_DEEP),
         recessedBg = reliefHsl(baseHue, s, steps.recessed),
         canvasBg = reliefHsl(baseHue, s, steps.canvas),
         raisedBg = reliefHsl(baseHue, s, steps.raised),
-        bevelLight = reliefHsl(baseHue, s, ReliefLadder.BEVEL_LIGHT),
-        rimSeparator = reliefHsl(baseHue, s, ReliefLadder.RIM_SEPARATOR),
-        extrudeWall = reliefHsl(baseHue, s, ReliefLadder.EXTRUDE_WALL),
+        rimLight = reliefHsl(baseHue, s, steps.canvas + ReliefLadder.RIM_LIGHT_ABOVE_CANVAS),
+        rimDark = reliefHsl(baseHue, s, steps.canvas - ReliefLadder.RIM_DARK_BELOW_CANVAS),
+        extrude1 = reliefHsl(baseHue, s, steps.raised - ReliefLadder.EXTRUDE_1_BELOW_ELEVATED),
+        extrude2 = reliefHsl(baseHue, s, steps.raised - ReliefLadder.EXTRUDE_2_BELOW_ELEVATED),
+        extrude3 = reliefHsl(baseHue, s, steps.raised - ReliefLadder.EXTRUDE_3_BELOW_ELEVATED),
         accent = accent,
         accentWall = reliefHsl(a.hue, a.saturation, (a.lightness * 0.55f).coerceIn(0.08f, 0.40f)),
-        accentRim = reliefHsl(a.hue, a.saturation * 0.85f, (a.lightness + 0.25f).coerceIn(0.70f, 0.88f)),
-        slabEdge = reliefHsl(baseHue, s, steps.canvas + ReliefLadder.SLAB_EDGE_ABOVE_CANVAS)
+        accentRim = reliefHsl(a.hue, a.saturation * 0.85f, (a.lightness + 0.25f).coerceIn(0.70f, 0.88f))
     )
 }
 
@@ -231,14 +207,20 @@ internal fun rememberReliefTokens(style: AppThemeStyle, auroraPhase: Int = 0): R
 // Primitif gambar (spesifikasi bagian 3-4). Semua padat, 0 blur; bentuk bebas (spesifikasi sengaja tanpa radius).
 // ---------------------------------------------------------------------------------------------
 
-/** Anak tangga ekstrusi: tiap langkah = 1 dp (spesifikasi `1px 1px 0` ... `5px 5px 0`). */
-internal const val RELIEF_SLAB_STEPS = 5
-internal const val RELIEF_ACCENT_SLAB_STEPS = 4
-internal const val RELIEF_PUSH_STEPS = 3
+/** Dinding ekstrusi dari yang paling dekat permukaan ke yang terjauh (urutan `box-shadow` spesifikasi); tiap lapis = (1, 1) dp. */
+internal fun reliefRaisedLayers(t: ReliefTokens): List<Color> = listOf(t.extrude1, t.extrude2, t.extrude3, t.extrude3, t.rimLight)
 
-private const val PUSH_SHIFT_DP = 3
+internal fun reliefTactileLayers(t: ReliefTokens): List<Color> = listOf(t.extrude1, t.extrude2, t.rimLight)
+
+/** Aksen: dinding sewarna aksen, ujung tetap dikunci rim terang. */
+internal fun reliefAccentLayers(t: ReliefTokens, depth: Int): List<Color> = List(depth - 1) { t.accentWall } + t.rimLight
+
+private const val ACCENT_RAISED_DEPTH = 4
+private const val ACCENT_TACTILE_DEPTH = 3
+private const val EDGE_DP = 1
+private const val PUSH_SHIFT_DP = 2
 private const val PUSH_INSET_DP = 3
-private const val WELL_INSET_DP = 5
+private const val WELL_INSET_DP = 3
 
 /** `drawWithCache` dgn lambda STABIL (kesamaan = kesamaan kunci) — pola `DepthDrawBlock` B190: rantai modifier yang diulang saat
  *  rekomposisi dgn kunci sama TIDAK meng-invalidate cache gambar. Kunci PERTAMA = [tag] unik per jenis modifier. */
@@ -265,80 +247,54 @@ private fun Outline.toReliefPath(): Path {
     }
 }
 
-/** Dua poligon bibir: first = atas+kiri (miter diagonal di pojok kanan-atas & kiri-bawah seperti border CSS), second = kanan+bawah.
- *  Digambar di dalam `clipPath(bentuk)` sehingga pojok membulat/potong mengikuti bentuk. */
-private fun reliefBorderPaths(w: Float, h: Float, tl: Float, br: Float): Pair<Path, Path> {
-    val topLeft = Path().apply {
-        moveTo(0f, 0f); lineTo(w, 0f); lineTo(w - br, tl); lineTo(tl, tl); close()
-        moveTo(0f, 0f); lineTo(tl, tl); lineTo(tl, h - br); lineTo(0f, h); close()
-    }
-    val bottomRight = Path().apply {
-        moveTo(w, 0f); lineTo(w, h); lineTo(w - br, h - br); lineTo(w - br, tl); close()
-        moveTo(0f, h); lineTo(tl, h - br); lineTo(w - br, h - br); lineTo(w, h); close()
-    }
-    return topLeft to bottomRight
-}
-
-/** Lempeng timbul siap gambar: ekstrusi padat + permukaan + bibir. */
+/** Lempeng timbul siap gambar: ekstrusi padat + permukaan + rim kontur ([border] null = tanpa bingkai). */
 private class ReliefSlab(
     val path: Path,
-    val tlPath: Path,
-    val brPath: Path,
     val fill: Color,
-    val tlColor: Color,
-    val brColor: Color,
-    val wall: Color,
-    val rim: Color,
-    val steps: Int,
-    val stepPx: Float
-)
-
-private fun DrawScope.drawSlab(s: ReliefSlab) {
-    // Urutan CSS box-shadow: yang TERAKHIR paling belakang. Garis kunci (langkah terjauh) digambar dulu, lalu dinding ke arah permukaan.
-    for (i in s.steps downTo 1) {
-        val c = if (i == s.steps) s.rim else s.wall
-        translate(0f, i * s.stepPx) { drawPath(s.path, c) }
-    }
-    drawPath(s.path, s.fill)
-    clipPath(s.path) {
-        drawPath(s.tlPath, s.tlColor)
-        drawPath(s.brPath, s.brColor)
-    }
+    val border: Color?,
+    val layers: List<Color>,
+    val stepPx: Float,
+    val edgePx: Float
+) {
+    val extentPx: Float get() = layers.size * stepPx
 }
 
-/** Sumur cekung siap gambar: lantai + bibir + bayangan dalam padat (offset kiri-atas, `inset N N 0`). */
+/** Rim dalam selebar [edgePx] yang mengikuti kontur apa pun: goresan 2x lebar, separuh luarnya terpotong klip. */
+private fun DrawScope.drawRim(path: Path, color: Color, edgePx: Float) {
+    clipPath(path) { drawPath(path, color, style = Stroke(width = edgePx * 2f)) }
+}
+
+private fun DrawScope.drawSlab(s: ReliefSlab) {
+    // Urutan CSS box-shadow: lapis TERJAUH digambar dulu.
+    for (i in s.layers.size downTo 1) {
+        translate(0f, i * s.stepPx) { drawPath(s.path, s.layers[i - 1]) }
+    }
+    drawPath(s.path, s.fill)
+    val border = s.border
+    if (border != null) drawRim(s.path, border, s.edgePx)
+}
+
+/** Bayangan dalam padat: pita = bentuk dikurangi bentuk yang digeser vertikal [shiftPx]; positif = pita atas, negatif = pita bawah. */
+private class ReliefBand(val path: Path, val color: Color)
+
+private fun reliefBand(shape: Path, shiftPx: Float, color: Color): ReliefBand {
+    val moved = Path().apply { addPath(shape, Offset(0f, shiftPx)) }
+    return ReliefBand(Path().apply { op(shape, moved, PathOperation.Difference) }, color)
+}
+
+/** Sumur cekung siap gambar: lantai + pita bayangan dalam (urut bawah ke atas) + rim kontur. */
 private class ReliefWell(
     val path: Path,
-    val tlPath: Path,
-    val brPath: Path,
     val floor: Color,
-    val shade: Color,
-    val tlColor: Color,
-    val brColor: Color,
-    val left: Float,
-    val top: Float,
-    val scaleX: Float,
-    val scaleY: Float,
-    val insetPx: Float
+    val bands: List<ReliefBand>,
+    val border: Color,
+    val edgePx: Float
 )
 
 private fun DrawScope.drawWell(wl: ReliefWell) {
     drawPath(wl.path, wl.floor)
-    clipPath(wl.path) {
-        drawPath(wl.tlPath, wl.tlColor)
-        drawPath(wl.brPath, wl.brColor)
-    }
-    // Bayangan dalam = padding-box (bentuk diskalakan masuk selebar bibir), diisi warna bayangan lalu ditimpa lantai yang digeser
-    // (insetPx, insetPx): sisa pita di sisi atas-kiri = bayangan 0 blur seperti CSS.
-    withTransform({
-        translate(wl.left, wl.top)
-        scale(wl.scaleX, wl.scaleY, Offset.Zero)
-    }) {
-        clipPath(wl.path) {
-            drawPath(wl.path, wl.shade)
-            translate(wl.insetPx / wl.scaleX, wl.insetPx / wl.scaleY) { drawPath(wl.path, wl.floor) }
-        }
-    }
+    for (band in wl.bands) drawPath(band.path, band.color)
+    drawRim(wl.path, wl.border, wl.edgePx)
 }
 
 /** Batch 378 (keluhan user: app lag parah saat bernavigasi; log 19 Des 2026 = GPU-bound: gpu p50 43,4 ms, gambar UI thread 0,4 ms): tiap elemen
@@ -410,54 +366,10 @@ private fun bakeRelief(
     return ReliefBitmapStore.get(ReliefBitmapKey(kind, bw, bh, density, layoutDirection, shape, tokens, accent, variant)) { render(bw, bh) }
 }
 
-/** Setara [drawSlab] (urutan operasi identik) ke bitmap: ekstrusi, permukaan, bibir terklip bentuk. */
-private fun renderSlabBitmap(s: ReliefSlab, bw: Int, bh: Int): ImageBitmap {
+/** Panggang blok gambar yang SAMA dengan jalur langsung ke bitmap. */
+private fun CacheDrawScope.renderReliefBitmap(bw: Int, bh: Int, ops: DrawScope.() -> Unit): ImageBitmap {
     val bmp = ImageBitmap(bw, bh, ImageBitmapConfig.Argb8888)
-    val canvas = GfxCanvas(bmp)
-    val paint = Paint().apply { isAntiAlias = true }
-    for (i in s.steps downTo 1) {
-        paint.color = if (i == s.steps) s.rim else s.wall
-        canvas.save()
-        canvas.translate(0f, i * s.stepPx)
-        canvas.drawPath(s.path, paint)
-        canvas.restore()
-    }
-    paint.color = s.fill
-    canvas.drawPath(s.path, paint)
-    canvas.save()
-    canvas.clipPath(s.path)
-    paint.color = s.tlColor
-    canvas.drawPath(s.tlPath, paint)
-    paint.color = s.brColor
-    canvas.drawPath(s.brPath, paint)
-    canvas.restore()
-    return bmp
-}
-
-/** Setara [drawWell] (urutan operasi identik) ke bitmap: lantai, bibir terklip bentuk, bayangan dalam padat. */
-private fun renderWellBitmap(wl: ReliefWell, bw: Int, bh: Int): ImageBitmap {
-    val bmp = ImageBitmap(bw, bh, ImageBitmapConfig.Argb8888)
-    val canvas = GfxCanvas(bmp)
-    val paint = Paint().apply { isAntiAlias = true }
-    paint.color = wl.floor
-    canvas.drawPath(wl.path, paint)
-    canvas.save()
-    canvas.clipPath(wl.path)
-    paint.color = wl.tlColor
-    canvas.drawPath(wl.tlPath, paint)
-    paint.color = wl.brColor
-    canvas.drawPath(wl.brPath, paint)
-    canvas.restore()
-    canvas.save()
-    canvas.translate(wl.left, wl.top)
-    canvas.scale(wl.scaleX, wl.scaleY)
-    canvas.clipPath(wl.path)
-    paint.color = wl.shade
-    canvas.drawPath(wl.path, paint)
-    canvas.translate(wl.insetPx / wl.scaleX, wl.insetPx / wl.scaleY)
-    paint.color = wl.floor
-    canvas.drawPath(wl.path, paint)
-    canvas.restore()
+    CanvasDrawScope().draw(this, layoutDirection, GfxCanvas(bmp), Size(bw.toFloat(), bh.toFloat()), ops)
     return bmp
 }
 
@@ -477,60 +389,50 @@ private fun CacheDrawScope.reliefFramed(outline: Outline): Boolean {
 private fun CacheDrawScope.buildSlab(
     outline: Outline,
     fill: Color,
-    tlColor: Color,
-    brColor: Color,
-    wall: Color,
-    rim: Color,
-    steps: Int
-): ReliefSlab {
-    val path = outline.toReliefPath()
-    val (tlPath, brPath) = if (reliefFramed(outline)) {
-        reliefBorderPaths(size.width, size.height, 1.5.dp.toPx(), 2.dp.toPx())
-    } else {
-        Path() to Path()
-    }
-    return ReliefSlab(path, tlPath, brPath, fill, tlColor, brColor, wall, rim, steps, 0.75.dp.toPx())
-}
+    border: Color,
+    layers: List<Color>
+): ReliefSlab = ReliefSlab(
+    outline.toReliefPath(), fill, border.takeIf { reliefFramed(outline) }, layers, 1.dp.toPx(), EDGE_DP.dp.toPx()
+)
 
+/** [deepColor] non-null = lapis bayangan kedua 1 dp lebih dalam dari [insetDp] (`.z-recessed`); null = keadaan tekan (`.z-tactile:active`).
+ *  Geseran ditambah [EDGE_DP] karena rim menutup 1 dp terluar, seperti `inset box-shadow` CSS yang mulai di dalam border. */
 private fun CacheDrawScope.buildWell(
     path: Path,
     floor: Color,
     shade: Color,
-    tlColor: Color,
-    brColor: Color,
-    tlDp: Float,
-    brDp: Float,
+    deepColor: Color?,
+    border: Color,
     insetDp: Int
 ): ReliefWell {
-    val tl = tlDp.dp.toPx()
-    val br = brDp.dp.toPx()
-    val w = size.width
-    val h = size.height
-    val (tlPath, brPath) = reliefBorderPaths(w, h, tl, br)
-    val sx = if (w > 0f) ((w - tl - br) / w).coerceAtLeast(0.01f) else 1f
-    val sy = if (h > 0f) ((h - tl - br) / h).coerceAtLeast(0.01f) else 1f
-    return ReliefWell(path, tlPath, brPath, floor, shade, tlColor, brColor, tl, tl, sx, sy, insetDp.dp.toPx())
+    val edge = EDGE_DP.dp.toPx()
+    val bands = buildList {
+        add(reliefBand(path, -(edge * 2f), border))
+        if (deepColor != null) add(reliefBand(path, (insetDp + 1).dp.toPx() + edge, deepColor))
+        add(reliefBand(path, insetDp.dp.toPx() + edge, shade))
+    }
+    return ReliefWell(path, floor, bands, border, edge)
 }
 
-/** (1) ELEVATED SLAB (+Z) dan (2) ACCENT SLAB: permukaan timbul + bibir kiri-atas terang + ekstrusi padat 5 lapis (aksen: 4 lapis).
- *  Ekstrusi menggambar 4-5 dp DI LUAR batas kanan-bawah elemen — pemanggil menyediakan ruang (padding) dan tidak memotongnya (`clip`). */
+/** (1) ELEVATED SLAB (+Z) dan (2) ACCENT SLAB: permukaan timbul + rim kontur + ekstrusi padat vertikal 5 lapis (aksen: 4 lapis).
+ *  Ekstrusi menggambar 4-5 dp DI LUAR batas bawah elemen — pemanggil menyediakan ruang (padding) dan tidak memotongnya (`clip`). */
 internal fun Modifier.reliefRaised(tokens: ReliefTokens, shape: Shape, accent: Boolean = false): Modifier =
     reliefDraw("raised", tokens, shape, accent) {
         val slab = if (accent) {
-            buildSlab(reliefOutline(shape), tokens.accent, tokens.accentRim, tokens.accentWall, tokens.accentWall, tokens.slabEdge, RELIEF_ACCENT_SLAB_STEPS)
+            buildSlab(reliefOutline(shape), tokens.accent, tokens.accentRim, reliefAccentLayers(tokens, ACCENT_RAISED_DEPTH))
         } else {
-            buildSlab(reliefOutline(shape), tokens.raisedBg, tokens.bevelLight, tokens.cavityDeep, tokens.extrudeWall, tokens.slabEdge, RELIEF_SLAB_STEPS)
+            buildSlab(reliefOutline(shape), tokens.raisedBg, tokens.rimLight, reliefRaisedLayers(tokens))
         }
-        // Batch 378: dipanggang ke 1 bitmap (+ ruang ekstrusi di kanan-bawah); fallback = gambar path langsung.
+        // Batch 378: dipanggang ke 1 bitmap (+ ruang ekstrusi di bawah); fallback = gambar path langsung.
         val image = bakeRelief(
             RELIEF_KIND_SLAB, shape, tokens, accent, 0, density, layoutDirection,
-            size.width + slab.steps * slab.stepPx + 1f, size.height + slab.steps * slab.stepPx + 1f
-        ) { bw, bh -> renderSlabBitmap(slab, bw, bh) }
+            size.width + 1f, size.height + slab.extentPx + 1f
+        ) { bw, bh -> renderReliefBitmap(bw, bh) { drawSlab(slab) } }
         if (image != null) onDrawBehind { drawImage(image) } else onDrawBehind { drawSlab(slab) }
     }
 
 /** (3) RECESSED WELL (-Z) dan (4) ACCENT WELL: lantai cekung + bibir kiri-atas gelap + bibir kanan-bawah terang + bayangan dalam padat
- *  ([insetDp], bawaan 5 dp; Batch 373: trek slider dan lintasan switch yang tipis memakai 2-3 dp supaya sumurnya tidak tertelan bayangan dalam). */
+ *  ([insetDp], bawaan 3 dp; Batch 373: trek slider dan lintasan switch yang tipis memakai 2-3 dp supaya sumurnya tidak tertelan bayangan dalam). */
 internal fun Modifier.reliefRecessed(
     tokens: ReliefTokens,
     shape: Shape,
@@ -539,19 +441,19 @@ internal fun Modifier.reliefRecessed(
 ): Modifier =
     reliefDraw("recessed", tokens, shape, accent, insetDp) {
         val well = if (accent) {
-            buildWell(reliefPath(shape), tokens.accent, tokens.accentWall, tokens.accentWall, tokens.accentRim, 2.5f, 1.5f, insetDp)
+            buildWell(reliefPath(shape), tokens.accent, tokens.accentWall, tokens.accentWall, tokens.accentRim, insetDp)
         } else {
-            buildWell(reliefPath(shape), tokens.recessedBg, tokens.cavityDeep, tokens.cavityDeep, tokens.rimSeparator, 2f, 1.5f, insetDp)
+            buildWell(reliefPath(shape), tokens.recessedBg, tokens.rimDark, tokens.extrude3, tokens.rimLight, insetDp)
         }
         // Batch 378: dipanggang ke 1 bitmap seukuran elemen; fallback = gambar path langsung.
         val image = bakeRelief(
             RELIEF_KIND_WELL, shape, tokens, accent, insetDp, density, layoutDirection, size.width, size.height
-        ) { bw, bh -> renderWellBitmap(well, bw, bh) }
+        ) { bw, bh -> renderReliefBitmap(bw, bh) { drawWell(well) } }
         if (image != null) onDrawBehind { drawImage(image) } else onDrawBehind { drawWell(well) }
     }
 
-/** (5) TACTILE PUSH ELEMENT (+Z <-> -Z): diam = timbul dgn ekstrusi 3 dp; ditekan = bergeser (3,3) dp lalu cekung dgn bayangan dalam 3 dp
- *  (isi konten ikut bergeser, seperti `transform: translate(3px, 3px)` spesifikasi). [pressed] dibaca di fase GAMBAR (bukan komposisi),
+/** (5) TACTILE PUSH ELEMENT (+Z <-> -Z): diam = timbul dgn ekstrusi 3 dp; ditekan = turun 2 dp lalu cekung dgn bayangan dalam 3 dp
+ *  (isi konten ikut bergeser, seperti `transform: translateY(2px)` spesifikasi). [pressed] dibaca di fase GAMBAR (bukan komposisi),
  *  jadi menekan hanya meng-invalidate gambar. Tanpa ripple: umpan balik = bentuk cekung itu sendiri.
  *  Batch 370 (Fase 3): [accent] = isian aksen (tombol utama, pil terpilih); [held] = selalu dalam keadaan tertekan (pil/ubin terpilih). */
 internal fun Modifier.reliefPush(
@@ -565,14 +467,14 @@ internal fun Modifier.reliefPush(
         val outline = reliefOutline(shape)
         val path = outline.toReliefPath()
         val rest = if (accent) {
-            buildSlab(outline, tokens.accent, tokens.accentRim, tokens.accentWall, tokens.accentWall, tokens.slabEdge, RELIEF_PUSH_STEPS)
+            buildSlab(outline, tokens.accent, tokens.accentRim, reliefAccentLayers(tokens, ACCENT_TACTILE_DEPTH))
         } else {
-            buildSlab(outline, tokens.raisedBg, tokens.bevelLight, tokens.cavityDeep, tokens.extrudeWall, tokens.slabEdge, RELIEF_PUSH_STEPS)
+            buildSlab(outline, tokens.raisedBg, tokens.rimLight, reliefTactileLayers(tokens))
         }
         val down = if (accent) {
-            buildWell(path, tokens.accent, tokens.accentWall, tokens.accentWall, tokens.accentRim, 2.5f, 1.5f, PUSH_INSET_DP)
+            buildWell(path, tokens.accent, tokens.accentWall, null, tokens.accentRim, PUSH_INSET_DP)
         } else {
-            buildWell(path, tokens.recessedBg, tokens.cavityDeep, tokens.cavityDeep, tokens.rimSeparator, 2f, 1.5f, PUSH_INSET_DP)
+            buildWell(path, tokens.recessedBg, tokens.rimDark, null, tokens.rimLight, PUSH_INSET_DP)
         }
         val shift = PUSH_SHIFT_DP.dp.toPx()
         // Batch 378: keadaan diam dipanggang di blok cache; keadaan DITEKAN dipanggang malas saat pertama kali dipakai (hemat render di tab
@@ -583,17 +485,18 @@ internal fun Modifier.reliefPush(
         val direction: Any = layoutDirection
         val restImage = bakeRelief(
             RELIEF_KIND_PUSH_REST, shape, tokens, accent, 0, densityPx, direction,
-            widthPx + rest.steps * rest.stepPx + 1f, heightPx + rest.steps * rest.stepPx + 1f
-        ) { bw, bh -> renderSlabBitmap(rest, bw, bh) }
+            widthPx + 1f, heightPx + rest.extentPx + 1f
+        ) { bw, bh -> renderReliefBitmap(bw, bh) { drawSlab(rest) } }
         val downHolder = arrayOfNulls<ImageBitmap>(1)
         val downTried = BooleanArray(1)
+        val cacheScope = this
         onDrawWithContent {
             if (held || pressed.value) {
                 if (!downTried[0]) {
                     downTried[0] = true
                     downHolder[0] = bakeRelief(
                         RELIEF_KIND_PUSH_DOWN, shape, tokens, accent, PUSH_INSET_DP, densityPx, direction, widthPx, heightPx
-                    ) { bw, bh -> renderWellBitmap(down, bw, bh) }
+                    ) { bw, bh -> cacheScope.renderReliefBitmap(bw, bh) { drawWell(down) } }
                 }
                 val downImage = downHolder[0]
                 translate(0f, shift) {
@@ -615,8 +518,8 @@ internal fun ReliefGroove(tokens: ReliefTokens, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .height(3.dp)
             .drawBehind {
-                drawRect(tokens.cavityDeep, topLeft = Offset.Zero, size = Size(size.width, 2.dp.toPx()))
-                drawRect(tokens.rimSeparator, topLeft = Offset(0f, 2.dp.toPx()), size = Size(size.width, 1.dp.toPx()))
+                drawRect(tokens.rimDark, topLeft = Offset.Zero, size = Size(size.width, 2.dp.toPx()))
+                drawRect(tokens.rimLight, topLeft = Offset(0f, 2.dp.toPx()), size = Size(size.width, 1.dp.toPx()))
             }
     )
 }

@@ -1,5 +1,18 @@
 # Changelog
 
+## Batch 462: kedalaman 3D kembali lurus ke bawah
+
+- Dinding kartu dan tombol timbul kini tegak ke bawah, tidak lagi miring ke samping.
+- Bayangan cekung hanya dari sisi atas, dan tombol yang ditekan turun lurus.
+- NOT VERIFIED (CI/HP).
+
+## Batch 461: tampilan 3D mengikuti spesifikasi relief baru
+
+- Kartu dan tombol timbul kini berdinding miring ke kanan-bawah dengan garis ujung terang.
+- Bagian cekung mendapat garis tepi yang mengikuti bentuknya, dan tombol turun lebih pendek saat ditekan.
+- Kartu yang semua pojoknya bulat tetap tanpa bingkai di permukaan.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 460: kartu tanpa sudut tidak lagi berbingkai
 
 - Kartu, ubin, dan tombol timbul yang semua pojoknya bulat kini tanpa garis bingkai di permukaan.

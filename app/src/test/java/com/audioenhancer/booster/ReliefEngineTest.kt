@@ -14,32 +14,36 @@ class ReliefEngineTest {
         checkNotNull(listOf(rel, "app/$rel").map { File(it) }.firstOrNull { it.isFile }?.readText()) { "ReliefEngine.kt tidak ditemukan" }
     }
 
-    private fun lightnessOf(hex: Int): Float {
-        val hsl = reliefRgbToHsl(((hex shr 16) and 0xFF) / 255f, ((hex shr 8) and 0xFF) / 255f, (hex and 0xFF) / 255f)
-        return hsl.lightness
-    }
-
     @Test
-    fun `tangga tiga tingkat selalu selisih minimal 4 persen dan berada di rentang spesifikasi`() {
+    fun `tangga tiga tingkat mengikuti kontrak luminansi spesifikasi`() {
         var l = 0f
         while (l <= 1f) {
             val s = reliefSteps(l)
-            assertTrue("kanvas-cekung @$l", s.canvas - s.recessed >= ReliefLadder.MIN_STEP - 1e-4f)
-            assertTrue("timbul-kanvas @$l", s.raised - s.canvas >= ReliefLadder.MIN_STEP - 1e-4f)
-            assertTrue(s.recessed in 0.04f..0.06f)
-            assertTrue(s.canvas in 0.09f..0.12f)
-            assertTrue(s.raised in 0.14f..0.18f)
+            assertTrue("timbul +6..10 @$l", s.raised - s.canvas in 0.06f..0.10f)
+            assertTrue("cekung -6..10 @$l", s.canvas - s.recessed in 0.0599f..0.10f)
             l += 0.005f
         }
     }
 
     @Test
-    fun `nilai bawaan netral spesifikasi memenuhi aturan selisih 4 persen`() {
-        val recessed = lightnessOf(0x0C0E12)
-        val canvas = lightnessOf(0x14171F)
-        val raised = lightnessOf(0x1D222D)
-        assertTrue(canvas - recessed >= ReliefLadder.MIN_STEP)
-        assertTrue(raised - canvas >= ReliefLadder.MIN_STEP)
+    fun `token semua tema memenuhi kontrak rim dan dinding ekstrusi`() {
+        for (t in AppThemeStyle.values().map { reliefTokensFor(it) } + ReliefNeutralDark) {
+            val canvas = lightnessOf(t.canvasBg)
+            val raised = lightnessOf(t.raisedBg)
+            assertTrue(lightnessOf(t.rimLight) - canvas in 0.15f..0.25f)
+            assertTrue(canvas - lightnessOf(t.rimDark) in 0.09f..0.15f)
+            assertTrue(raised > lightnessOf(t.extrude1))
+            assertTrue(lightnessOf(t.extrude1) > lightnessOf(t.extrude2))
+            assertTrue(lightnessOf(t.extrude2) > lightnessOf(t.extrude3))
+        }
+    }
+
+    @Test
+    fun `lapisan ekstrusi berurutan dan ujungnya dikunci rim terang`() {
+        val t = ReliefNeutralDark
+        assertEquals(listOf(t.extrude1, t.extrude2, t.extrude3, t.extrude3, t.rimLight), reliefRaisedLayers(t))
+        assertEquals(listOf(t.extrude1, t.extrude2, t.rimLight), reliefTactileLayers(t))
+        assertEquals(listOf(t.accentWall, t.accentWall, t.rimLight), reliefAccentLayers(t, 3))
     }
 
     @Test
@@ -170,29 +174,13 @@ class ReliefEngineTest {
         assertTrue(main.contains("val flatCachedBackdrop = !cachedBackdrop && !auroraBackdrop"))
     }
 
-    // ---- Batch 396: garis terluar ekstrusi tak lagi tampak sebagai border terpisah yang bergeser ----
-
     private fun lightnessOf(c: androidx.compose.ui.graphics.Color): Float = reliefRgbToHsl(c.red, c.green, c.blue).lightness
 
     @Test
-    fun `garis terluar ekstrusi redup di semua tema antara kanvas dan permukaan`() {
-        for (style in AppThemeStyle.values()) {
-            val t = reliefTokensFor(style)
-            val edge = lightnessOf(t.slabEdge)
-            assertTrue("$style: tepi > kanvas", edge > lightnessOf(t.canvasBg) + 0.015f)
-            assertTrue("$style: tepi < permukaan timbul", edge < lightnessOf(t.raisedBg))
-            assertTrue("$style: tepi > dinding", edge > lightnessOf(t.extrudeWall) + 0.05f)
-            assertTrue("$style: tepi jauh lebih redup dari separator 20 %", edge < lightnessOf(t.rimSeparator) - 0.03f)
-        }
-        assertTrue(lightnessOf(ReliefNeutralDark.slabEdge) < lightnessOf(ReliefNeutralDark.rimSeparator))
-    }
-
-    @Test
-    fun `hanya empat pembangun lempeng yang memakai tepi ekstrusi dan sumur tetap memakai separator`() {
-        assertEquals(4, Regex("tokens\\.slabEdge").findAll(source).count())
-        val well = source.substring(source.indexOf("internal fun Modifier.reliefRecessed("), source.indexOf("internal fun Modifier.reliefPush("))
-        assertTrue(well.contains("tokens.rimSeparator"))
-        assertFalse(well.contains("tokens.slabEdge"))
+    fun `ekstrusi bayangan dalam dan tekan hanya bergeser vertikal`() {
+        assertTrue(source.contains("translate(0f, i * s.stepPx)"))
+        assertTrue(source.contains("addPath(shape, Offset(0f, shiftPx))"))
+        assertTrue(source.contains("translate(0f, shift)"))
     }
 
     // ---- Batch 460: elemen timbul tanpa sudut tidak digambari bingkai ----
