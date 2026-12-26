@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 471: kartu, sakelar, dan bilah tab dirapikan
+
+- Deskripsi pada ubin sakelar kini selebar kartu, jadi jauh lebih pendek.
+- Garis ganda di bawah kartu hilang; kartu lebih melengkung dengan bayangan lembut.
+- Tombol geser sakelar kini bulat, lebih besar, dan terbaca saat mati.
+- Tab terpilih tidak lagi tampak seperti lubang hitam.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 470: kartu lebih timbul, teks lebih terbaca
 
 - Kartu kini melengkung dengan kilau tepi atas-bawah dan dinding yang menggelap.

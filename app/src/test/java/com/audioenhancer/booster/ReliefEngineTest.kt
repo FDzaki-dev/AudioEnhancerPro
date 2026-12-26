@@ -39,10 +39,10 @@ class ReliefEngineTest {
     }
 
     @Test
-    fun `lapisan ekstrusi berurutan dan ujungnya dikunci rim terang`() {
+    fun `lapisan ekstrusi berurutan dan makin gelap ke dasar`() {
         val t = ReliefNeutralDark
         assertEquals(5, reliefRaisedLayers(t).size)
-        val walls = reliefRaisedLayers(t).dropLast(1).map { lightnessOf(it) }
+        val walls = reliefRaisedLayers(t).map { lightnessOf(it) }
         assertTrue(walls == walls.sortedDescending() && walls[0] < lightnessOf(t.raisedBg))
         val face = reliefCardStops(t).map { lightnessOf(it.second) }
         assertTrue(face == face.sortedDescending())
@@ -210,13 +210,13 @@ class ReliefEngineTest {
     }
 
     @Test
-    fun `sudut thumb sakelar berikut ekstrusinya tetap di dalam lintasan kapsul`() {
-        val radius = 26f / 2f
-        val left = RELIEF_SWITCH_PAD.value
-        val bottom = (26f + RELIEF_SWITCH_THUMB.value) / 2f + reliefTactileLayers(ReliefNeutralDark).size
-        val dx = radius - left
-        val dy = bottom - radius
-        assertTrue(dx * dx + dy * dy <= radius * radius)
+    fun `thumb bulat sakelar berikut ekstrusinya tetap di dalam lintasan kapsul`() {
+        val trackRadius = 26f / 2f
+        val thumbRadius = RELIEF_SWITCH_THUMB.value / 2f
+        val dx = trackRadius - (RELIEF_SWITCH_PAD.value + thumbRadius)
+        val dy = reliefTactileLayers(ReliefNeutralDark).size.toFloat()
+        assertTrue(kotlin.math.sqrt(dx * dx + dy * dy) + thumbRadius <= trackRadius)
+        assertEquals(46f, RELIEF_SWITCH_PAD.value * 2f + RELIEF_SWITCH_THUMB.value + 20f, 0f)
     }
 
     // ---- Batch 460: elemen timbul tanpa sudut tidak digambari bingkai ----

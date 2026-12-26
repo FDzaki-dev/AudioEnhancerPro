@@ -211,17 +211,20 @@ internal fun rememberReliefTokens(style: AppThemeStyle, auroraPhase: Int = 0): R
 
 /** Dinding ekstrusi dari yang paling dekat permukaan ke yang terjauh (urutan `box-shadow` spesifikasi); tiap lapis = (1, 1) dp. */
 internal fun reliefRaisedLayers(t: ReliefTokens): List<Color> =
-    List(CARD_WALL_DP) { lerp(t.raisedBg, Color.Black, 0.24f + 0.30f * it / (CARD_WALL_DP - 1)) } + lerp(t.extrude3, t.rimLight, 0.5f)
+    List(CARD_WALL_DP + 1) { lerp(t.raisedBg, Color.Black, 0.24f + 0.36f * it / CARD_WALL_DP) }
 
 /** Muka kartu cembung landai (Batch 470): bahu atas sedikit terang, kaki sedikit gelap. */
 internal fun reliefCardStops(t: ReliefTokens): List<Pair<Float, Color>> = listOf(
-    0f to lerp(t.raisedBg, Color.White, 0.10f),
-    0.18f to lerp(t.raisedBg, Color.White, 0.03f),
+    0f to lerp(t.raisedBg, Color.White, 0.16f),
+    0.18f to lerp(t.raisedBg, Color.White, 0.05f),
     0.60f to t.raisedBg,
-    1f to lerp(t.raisedBg, Color.Black, 0.14f)
+    1f to lerp(t.raisedBg, Color.Black, 0.20f)
 )
 
 private const val CARD_WALL_DP = 4
+
+/** Batch 471: bayangan kontak kartu (geser dp ke alpha hitam), terjauh dulu. */
+private val CARD_CONTACT_STEPS = listOf(8f to 0.14f, 6.5f to 0.24f)
 
 internal fun reliefTactileLayers(t: ReliefTokens): List<Color> = listOf(t.extrude1, t.extrude2, t.rimLight)
 
@@ -243,7 +246,7 @@ internal fun reliefWallColors(t: ReliefTokens): List<Color> =
 
 /** Rongga cekung: gelap di bawah bibir atas, memantul terang ke dasar. */
 internal fun reliefConcaveStops(t: ReliefTokens): List<Pair<Float, Color>> = listOf(
-    0f to t.rimDark,
+    0f to lerp(t.recessedBg, t.rimDark, 0.55f),
     0.45f to t.recessedBg,
     1f to lerp(t.recessedBg, t.raisedBg, 0.60f)
 )
@@ -255,7 +258,7 @@ private const val CAVITY_LIP_DP = 1
 private val CONTACT_STEPS = listOf(13f to 0.07f, 12f to 0.10f, 11f to 0.14f, 10f to 0.20f, 9f to 0.28f, 8f to 0.36f)
 
 /** Bayangan dalam bertangga rongga (geser dp ke alpha hitam), lebar dan samar dulu. */
-private val CAVITY_STEPS = listOf(10f to 0.12f, 8f to 0.18f, 6f to 0.28f, 4.5f to 0.38f, 3f to 0.50f, 1.8f to 0.65f)
+private val CAVITY_STEPS = listOf(10f to 0.06f, 8f to 0.09f, 6f to 0.13f, 4.5f to 0.19f, 3f to 0.27f, 1.8f to 0.38f)
 
 private const val ACCENT_RAISED_DEPTH = 4
 private const val ACCENT_TACTILE_DEPTH = 3
@@ -298,9 +301,10 @@ private class ReliefSlab(
     val stepPx: Float,
     val edgePx: Float,
     val face: Brush? = null,
-    val lights: List<ReliefBand> = emptyList()
+    val lights: List<ReliefBand> = emptyList(),
+    val contact: List<Pair<Float, Color>> = emptyList()
 ) {
-    val extentPx: Float get() = layers.size * stepPx
+    val extentPx: Float get() = maxOf(layers.size * stepPx, contact.maxOfOrNull { it.first } ?: 0f)
 }
 
 /** Rim dalam selebar [edgePx] yang mengikuti kontur apa pun: goresan 2x lebar, separuh luarnya terpotong klip. */
@@ -309,6 +313,7 @@ private fun DrawScope.drawRim(path: Path, color: Color, edgePx: Float) {
 }
 
 private fun DrawScope.drawSlab(s: ReliefSlab) {
+    for ((dy, color) in s.contact) translate(0f, dy) { drawPath(s.path, color) }
     // Urutan CSS box-shadow: lapis TERJAUH digambar dulu.
     for (i in s.layers.size downTo 1) {
         translate(0f, i * s.stepPx) { drawPath(s.path, s.layers[i - 1]) }
@@ -451,8 +456,9 @@ private fun CacheDrawScope.buildCardSlab(path: Path, t: ReliefTokens): ReliefSla
         face = verticalStops(reliefCardStops(t), size.height),
         lights = listOf(
             reliefBand(path, rim, lerp(t.rimLight, Color.White, 0.35f).copy(alpha = 0.75f)),
-            reliefBand(path, -rim, t.rimLight.copy(alpha = 0.60f))
-        )
+            reliefBand(path, -rim, t.rimLight.copy(alpha = 0.35f))
+        ),
+        contact = CARD_CONTACT_STEPS.map { (depthDp, alpha) -> depthDp.dp.toPx() to Color.Black.copy(alpha = alpha) }
     )
 }
 
@@ -538,7 +544,7 @@ internal fun Modifier.reliefConcave(tokens: ReliefTokens, shape: Shape): Modifie
         val floor = verticalStops(reliefConcaveStops(tokens), size.height)
         // Batch 468: hanya SATU bibir bawah ([lowerLip]); pita terang kedua di dalam rongga membuat garis ganda di HP.
         val bands = CAVITY_STEPS.map { (depthDp, alpha) -> reliefBand(path, depthDp.dp.toPx(), Color.Black.copy(alpha = alpha)) }
-        val sides = sideShade(0.35f, 0.14f, size.width)
+        val sides = sideShade(0.22f, 0.09f, size.width)
         val lip = CAVITY_LIP_DP.dp.toPx()
         val upperLip = Color.Black.copy(alpha = 0.55f)
         val lowerLip = lerp(tokens.raisedBg, Color.White, 0.22f).copy(alpha = 0.90f)

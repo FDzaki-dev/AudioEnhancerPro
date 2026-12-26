@@ -2795,29 +2795,38 @@ internal fun KontrolNavTile(
     val hud = LocalSkeuTokens.current.depth?.ornament?.kind == DepthOrnamentKind.HUD
     val badgeShape: Shape = if (hud) BorealHexShape else RoundedCornerShape(if (compact) 12.dp else 16.dp) // Batch 419: `⬡` Modul
     SkeuTile(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(
+        // Batch 471: ubin sakelar -> deskripsi selebar kartu di bawah baris judul (dulu terjepit ikon + sakelar, 5 baris).
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics { if (stateText != null) stateDescription = stateText }
                 .padding(horizontal = tilePadH, vertical = tilePadV),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(rowGap)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Box(
-                modifier = Modifier.size(badgeSize).clip(badgeShape).background(badge),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(rowGap)
             ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(badgeIconSize))
+                Box(
+                    modifier = Modifier.size(badgeSize).clip(badgeShape).background(badge),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(badgeIconSize))
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(title, style = titleStyle, fontWeight = FontWeight.Bold)
+                    if (trailing == null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = LocalSkeuTokens.current.mutedText)
+                }
+                // Batch 400: ubin sakelar (Warna ikut wallpaper) memakai [trailing] = SkeuSwitch; ubin navigasi tetap panah.
+                if (trailing != null) {
+                    trailing()
+                } else {
+                    NavTileChevron(accent = accent, compact = compact)
+                }
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = titleStyle, fontWeight = FontWeight.Bold)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = LocalSkeuTokens.current.mutedText)
-            }
-            // Batch 400: ubin sakelar (Warna ikut wallpaper) memakai [trailing] = SkeuSwitch; ubin navigasi tetap panah.
             if (trailing != null) {
-                trailing()
-            } else {
-                NavTileChevron(accent = accent, compact = compact)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = LocalSkeuTokens.current.mutedText)
             }
         }
     }

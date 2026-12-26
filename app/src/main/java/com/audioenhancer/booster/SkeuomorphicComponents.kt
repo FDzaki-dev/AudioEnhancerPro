@@ -3272,7 +3272,9 @@ private fun ReliefSwitch(
     // Batch 377 (anti-jank): bentuk lintasan = konstanta berkas (bukan objek baru per rekomposisi); `tintAlpha` dibiarkan sebagai State
     // (bukan delegasi) supaya bisa jadi kunci cache gambar di bawah dan tetap dibaca di fase gambar.
     val trackShape = RELIEF_SWITCH_TRACK_SHAPE
-    val thumbShape: Shape = tokens.depth?.knobShape ?: CircleShape
+    // Batch 471: thumb bulat (serasi lintasan kapsul) dan lebih terang daripada lintasan supaya terbaca saat OFF.
+    val thumbShape: Shape = CircleShape
+    val thumbTokens = remember(relief) { relief.copy(raisedBg = lerp(relief.raisedBg, Color.White, 0.30f)) }
     val tintAlpha = animateFloatAsState(if (checked && enabled) 0.55f else 0f, label = "reliefSwitchTint")
     val thumbOffset by animateDpAsState(if (checked) RELIEF_SWITCH_TRAVEL else 0.dp, label = "reliefSwitchThumbOffset")
     Box(
@@ -3310,16 +3312,16 @@ private fun ReliefSwitch(
             modifier = Modifier
                 .offset { IntOffset(thumbOffset.roundToPx(), 0) }
                 .size(RELIEF_SWITCH_THUMB)
-                .reliefPush(relief, thumbShape, pressed)
+                .reliefPush(thumbTokens, thumbShape, pressed)
                 .alpha(if (enabled) 1f else 0.5f)
                 .themeGem(tokens.depth?.knobDecor?.motif, if (checked) lerp(accentColor, Color.White, 0.25f) else accentColor.copy(alpha = 0.55f))
         )
     }
 }
 
-// Batch 469: thumb 14 dp + jarak 5 dp supaya sudut bersiku thumb tema BESERTA ekstrusi 3 dp tetap di dalam lintasan kapsul 46x26 dp.
-internal val RELIEF_SWITCH_THUMB = 14.dp
-internal val RELIEF_SWITCH_PAD = 5.dp
+// Batch 471: thumb bulat 18 dp + jarak 4 dp; lingkaran beserta ekstrusi 3 dp tetap di dalam lintasan kapsul 46x26 dp.
+internal val RELIEF_SWITCH_THUMB = 18.dp
+internal val RELIEF_SWITCH_PAD = 4.dp
 private val RELIEF_SWITCH_TRACK_SHAPE = RoundedCornerShape(50)
-private val RELIEF_SWITCH_TRAVEL = 22.dp
+private val RELIEF_SWITCH_TRAVEL = 20.dp
 private const val RELIEF_SWITCH_INSET_DP = 3
