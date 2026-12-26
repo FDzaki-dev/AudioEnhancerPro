@@ -462,8 +462,8 @@ internal fun Modifier.reliefConvex(tokens: ReliefTokens, shape: Shape): Modifier
         val gloss = verticalStops(
             listOf(
                 0f to Color.White.copy(alpha = 0.09f),
-                0.46f to Color.White.copy(alpha = 0.035f),
-                0.47f to Color.Transparent,
+                0.35f to Color.White.copy(alpha = 0.04f),
+                0.70f to Color.Transparent,
                 1f to Color.Transparent
             ),
             size.height

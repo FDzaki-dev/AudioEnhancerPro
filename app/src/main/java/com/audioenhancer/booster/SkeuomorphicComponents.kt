@@ -2010,7 +2010,7 @@ internal fun SkeuTabBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(3.dp)
+                .padding(5.dp)
                 .selectableGroup()
                 .pointerInput(count) {
                     awaitEachGesture {

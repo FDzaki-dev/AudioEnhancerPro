@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 466: bilah tab dirapikan
+
+- Kilap bilah kini memudar halus tanpa garis belah di tengah.
+- Tab terpilih diberi jarak lebih lega dari tepi bilah.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 465: bilah tab jauh lebih timbul
 
 - Tepi atas bilah berkilau, permukaannya melengkung mengilap, dan dindingnya gelap tebal dengan bayangan di bawah.
