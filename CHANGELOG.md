@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 468: garis ganda pada tab terpilih dihapus
+
+- Tepi bawah tab terpilih kini hanya satu garis.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 467: penyempurnaan bilah tab
 
 - Tab terpilih mendapat bibir atas-bawah, bayangan lebih halus, dan sudut yang serasi dengan bilah.

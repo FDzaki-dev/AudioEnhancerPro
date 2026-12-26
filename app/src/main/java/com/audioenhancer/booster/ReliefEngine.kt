@@ -508,8 +508,8 @@ internal fun Modifier.reliefConcave(tokens: ReliefTokens, shape: Shape): Modifie
     reliefDraw("concave", tokens, shape) {
         val path = reliefPath(shape)
         val floor = verticalStops(reliefConcaveStops(tokens), size.height)
-        val bands = CAVITY_STEPS.map { (depthDp, alpha) -> reliefBand(path, depthDp.dp.toPx(), Color.Black.copy(alpha = alpha)) } +
-            reliefBand(path, -(EDGE_DP.dp.toPx()), lerp(tokens.rimLight, Color.White, 0.10f).copy(alpha = 0.55f))
+        // Batch 468: hanya SATU bibir bawah ([lowerLip]); pita terang kedua di dalam rongga membuat garis ganda di HP.
+        val bands = CAVITY_STEPS.map { (depthDp, alpha) -> reliefBand(path, depthDp.dp.toPx(), Color.Black.copy(alpha = alpha)) }
         val sides = sideShade(0.35f, 0.14f, size.width)
         val lip = CAVITY_LIP_DP.dp.toPx()
         val upperLip = Color.Black.copy(alpha = 0.55f)
