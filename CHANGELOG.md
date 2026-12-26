@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 474: build tema Synthwave Noir diperbaiki
+
+- Kesalahan kompilasi pada latar Synthwave Noir (CI run 505) diperbaiki.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 473: tema baru Synthwave Noir
 
 - Tema ke-9: neon malam kalem magenta-violet, sudut tajam 2 dp, judul berjarak renggang.

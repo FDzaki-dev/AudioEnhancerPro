@@ -1583,15 +1583,18 @@ internal fun SynthwaveBackdropLayer(screenBrush: Brush, modifier: Modifier = Mod
             .background(screenBrush)
             .drawWithCache {
                 val dp = 1.dp.toPx()
-                val horizon = size.height * 0.62f
-                val depthPx = size.height - horizon
-                val center = size.width / 2f
-                val radius = size.width * 0.30f
+                // Batch 474: ditangkap di luar `buildList` (di dalamnya `size` = ukuran daftar).
+                val canvasW = size.width
+                val canvasH = size.height
+                val horizon = canvasH * 0.62f
+                val depthPx = canvasH - horizon
+                val center = canvasW / 2f
+                val radius = canvasW * 0.30f
                 val disc = Path().apply { addOval(Rect(Offset(center, horizon - radius * 0.35f), radius)) }
-                val visible = Path().apply { addRect(Rect(0f, 0f, size.width, horizon)) }
+                val visible = Path().apply { addRect(Rect(0f, 0f, canvasW, horizon)) }
                 for (i in 0 until 5) {
                     val top = horizon - radius * 0.62f + i * radius * 0.13f
-                    val gap = Path().apply { addRect(Rect(0f, top, size.width, top + (2f + i) * dp)) }
+                    val gap = Path().apply { addRect(Rect(0f, top, canvasW, top + (2f + i) * dp)) }
                     visible.op(visible, gap, PathOperation.Difference)
                 }
                 val sun = Path().apply { op(disc, visible, PathOperation.Intersect) }
@@ -1599,10 +1602,10 @@ internal fun SynthwaveBackdropLayer(screenBrush: Brush, modifier: Modifier = Mod
                     for (i in 0..8) {
                         val f = i / 8f
                         val y = horizon + depthPx * f * f
-                        add(Offset(0f, y) to Offset(size.width, y))
+                        add(Offset(0f, y) to Offset(canvasW, y))
                     }
                     for (i in -7..7) {
-                        add(Offset(center + i * size.width * 0.07f, horizon) to Offset(center + i * size.width * 0.28f, size.height))
+                        add(Offset(center + i * canvasW * 0.07f, horizon) to Offset(center + i * canvasW * 0.28f, canvasH))
                     }
                 }
                 val sunColor = SynthAccent.copy(alpha = 0.34f)
