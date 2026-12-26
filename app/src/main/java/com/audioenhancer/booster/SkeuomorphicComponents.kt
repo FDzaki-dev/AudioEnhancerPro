@@ -1151,6 +1151,19 @@ private fun buildKnobMotif(
     )
     out.add(SkeuKnobMotifLayer(knobInsetPath(shape, w, h, edgeInset, direction, den), tint, Stroke(width = (if (compact) 1.2f else 1.5f) * d), brush = edgeBrush))
     when (decor.motif) {
+        // Batch 473: cakram matahari terbelah (separuh atas utuh, separuh bawah tiga pita).
+        DepthKnobMotif.SUNSET -> {
+            val r = s / 2f - (if (compact) 4f else 9f) * d
+            val disc = Path().apply { addOval(Rect(Offset(cx, cy), r)) }
+            val bands = Path().apply {
+                addRect(Rect(cx - r, cy - r, cx + r, cy + r * 0.10f))
+                addRect(Rect(cx - r, cy + r * 0.24f, cx + r, cy + r * 0.44f))
+                addRect(Rect(cx - r, cy + r * 0.60f, cx + r, cy + r * 0.74f))
+                addRect(Rect(cx - r, cy + r * 0.88f, cx + r, cy + r))
+            }
+            val sliced = Path().apply { op(disc, bands, PathOperation.Intersect) }
+            out.add(SkeuKnobMotifLayer(sliced, tint, Fill))
+        }
         DepthKnobMotif.BEAD -> if (compact) {
             val r = s / 2f - 3.5f * d
             groove(dot(cx, cy, r), hair)

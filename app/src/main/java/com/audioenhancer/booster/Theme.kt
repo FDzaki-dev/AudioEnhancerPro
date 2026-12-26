@@ -2,6 +2,11 @@ package com.audioenhancer.booster
 
 import android.os.Build
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.em
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -841,7 +846,7 @@ enum class DepthOrnamentKind { ORBIT, HUD }
  *  BEAD = manik kaca (cincin cekung + kilau sabit), ARCH = lengkung dalam + batu kunci, VEIN = tulang daun, GRIP = alur genggam tutup fader,
  *  BEZEL = bingkai oktagon dalam + 4 paku mata angin, PLAQUE = bingkai lencana + paku + belah ketupat, ORBIT = cincin + satelit (hanya thumb;
  *  tombol daya sudah punya orbit ornamen), RETICLE = siku HUD + tanda silang. Semua digambar sekali di cache gambar: maks 4 panggilan gambar, tanpa animasi. */
-enum class DepthKnobMotif { BEAD, ARCH, VEIN, GRIP, BEZEL, PLAQUE, ORBIT, RETICLE }
+enum class DepthKnobMotif { BEAD, ARCH, VEIN, GRIP, BEZEL, PLAQUE, ORBIT, RETICLE, SUNSET }
 
 /** Batch 405: [tint]/[tint2] = warna aksen motif (kilau, paku, siku) dgn kekuatan [tintAlpha]; garis ukir memakai `rimShade`/`rimLight` profil tema. */
 data class DepthKnobDecor(
@@ -1465,6 +1470,155 @@ internal fun BorealBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier
     )
 }
 
+// Batch 473: tema ke-9 "Synthwave Noir" (spesifikasi `docs/04_Theme_Synthwave_Noir.md`). WAJIB di atas `SynthwaveSkeuTokens` (inisialisasi berurutan).
+val SynthCanvas = Color(0xFF0F1119)
+val SynthRaised = Color(0xFF181C2A)
+val SynthWell = Color(0xFF08090E)
+val SynthRimLight = Color(0xFF353D59)
+val SynthRimDark = Color(0xFF05060A)
+val SynthExtrude1 = Color(0xFF131622)
+val SynthExtrude2 = Color(0xFF0C0E16)
+val SynthExtrude3 = Color(0xFF06070B)
+val SynthAccent = Color(0xFF9E2A6B)
+val SynthAccentHi = Color(0xFFC84B91)
+val SynthAccentLo = Color(0xFF5C143D)
+val SynthText = Color(0xFFD5D9E8)
+val SynthTextMuted = Color(0xFF7E87A6)
+
+val SynthwaveScreenBackgroundBrush: Brush = SolidColor(SynthCanvas)
+private val SynthCardBrush: Brush = SolidColor(SynthRaised)
+private val SynthBorderBrush: Brush = Brush.verticalGradient(listOf(SynthRimLight, SynthExtrude1))
+val SynthwaveCardCorners = DepthCorners(2.dp, 2.dp, 2.dp, 2.dp)
+private val SynthControlShape: Shape = RoundedCornerShape(2.dp)
+val SynthwaveKnobDecor = DepthKnobDecor(DepthKnobMotif.SUNSET, tint = SynthAccentHi, tintAlpha = 0.95f, tint2 = SynthAccent)
+
+val SynthwaveDepth = DepthStyle(
+    lightX = -0.5522f,
+    lightY = -0.8337f,
+    faceTop = SynthRaised,
+    faceBottom = SynthRaised,
+    rimLight = SynthRimLight,
+    rimLightAlpha = 0.90f,
+    rimShade = SynthRimDark,
+    rimShadeAlpha = 0.85f,
+    bevelWidth = 1.dp,
+    castShadow = SynthExtrude3,
+    wellFloor = SynthWell,
+    knobShade = SynthExtrude1,
+    grainAlpha = 0.02f,
+    frameInset = 0.dp,
+    corner = DepthCorner.CHAMFER,
+    keyCorner = 2.dp,
+    panelCorner = 2.dp,
+    backdropGrain = 0f,
+    cardCorners = SynthwaveCardCorners,
+    tintedCardCorners = SynthwaveCardCorners,
+    knobShape = CircleShape,
+    knobDecor = SynthwaveKnobDecor,
+    chipShape = SynthControlShape,
+    trackShape = SynthControlShape
+)
+
+val SynthwaveSkeuTokens = SkeuTokens(
+    mutedText = SynthTextMuted,
+    bevelBrush = SynthCardBrush,
+    bevelBorderBrush = SynthBorderBrush,
+    primaryGlow = SynthAccentHi,
+    baseSurface = SynthCanvas,
+    elevatedSurface = SynthRaised,
+    cardBrush = SynthCardBrush,
+    cardBorderBrush = SynthBorderBrush,
+    cardElevation = 8.dp,
+    sliderKnobHighlight = SynthText,
+    specularBrush = SolidColor(Color.Transparent),
+    cardRadius = 2.dp,
+    iconBoxRadius = 2.dp,
+    shadowLightTint = Color.Transparent,
+    shadowDarkTint = Color.Transparent,
+    cardShape = SynthwaveCardCorners.shape,
+    depth = SynthwaveDepth
+)
+
+/** `primary` = Orchid Rim (terbaca sebagai teks di permukaan gelap); blok magenta = `primaryContainer`. */
+private val SynthwaveDarkColors = darkColorScheme(
+    primary = SynthAccentHi,
+    onPrimary = SynthRimDark,
+    primaryContainer = SynthAccent,
+    onPrimaryContainer = Color.White,
+    secondary = SynthAccentHi,
+    onSecondary = SynthRimDark,
+    secondaryContainer = SynthAccentLo,
+    onSecondaryContainer = SynthText,
+    tertiary = SynthTextMuted,
+    onTertiary = SynthRimDark,
+    background = SynthCanvas,
+    onBackground = SynthText,
+    surface = SynthRaised,
+    onSurface = SynthText,
+    surfaceVariant = SynthRaised,
+    onSurfaceVariant = SynthTextMuted,
+    surfaceTint = SynthAccent,
+    error = Color(0xFFF2708A),
+    onError = SynthRimDark,
+    errorContainer = Color(0xFF4A1426),
+    onErrorContainer = Color(0xFFFFD9E0),
+    outline = SynthRimLight
+)
+
+private val SynthwaveShapes = Shapes(
+    extraSmall = RoundedCornerShape(2.dp),
+    small = RoundedCornerShape(2.dp),
+    medium = RoundedCornerShape(2.dp),
+    large = RoundedCornerShape(2.dp),
+    extraLarge = RoundedCornerShape(2.dp)
+)
+
+/** Latar Synthwave: kisi cakrawala terpahat (garis gelap + bibir terang 1 dp) dan cakram matahari terbelah. Statis, satu layer luring. */
+@Composable
+internal fun SynthwaveBackdropLayer(screenBrush: Brush, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .background(screenBrush)
+            .drawWithCache {
+                val dp = 1.dp.toPx()
+                val horizon = size.height * 0.62f
+                val depthPx = size.height - horizon
+                val center = size.width / 2f
+                val radius = size.width * 0.30f
+                val disc = Path().apply { addOval(Rect(Offset(center, horizon - radius * 0.35f), radius)) }
+                val visible = Path().apply { addRect(Rect(0f, 0f, size.width, horizon)) }
+                for (i in 0 until 5) {
+                    val top = horizon - radius * 0.62f + i * radius * 0.13f
+                    val gap = Path().apply { addRect(Rect(0f, top, size.width, top + (2f + i) * dp)) }
+                    visible.op(visible, gap, PathOperation.Difference)
+                }
+                val sun = Path().apply { op(disc, visible, PathOperation.Intersect) }
+                val lines = buildList {
+                    for (i in 0..8) {
+                        val f = i / 8f
+                        val y = horizon + depthPx * f * f
+                        add(Offset(0f, y) to Offset(size.width, y))
+                    }
+                    for (i in -7..7) {
+                        add(Offset(center + i * size.width * 0.07f, horizon) to Offset(center + i * size.width * 0.28f, size.height))
+                    }
+                }
+                val sunColor = SynthAccent.copy(alpha = 0.34f)
+                val cut = SynthRimDark
+                val lip = SynthRimLight.copy(alpha = 0.55f)
+                onDrawBehind {
+                    drawPath(sun, sunColor)
+                    for ((a, b) in lines) {
+                        drawLine(cut, a, b, strokeWidth = dp)
+                        drawLine(lip, a.copy(y = a.y + dp), b.copy(y = b.y + dp), strokeWidth = dp)
+                    }
+                }
+            }
+    )
+}
+
 /** Token yang beda antar 5 varian desain (Batch 111: +1, sebelumnya 4), dibaca
  *  lewat `LocalSkeuTokens.current` (SkeuomorphicComponents.kt) — 1 kode komponen,
  *  5 varian, TANPA duplikasi. Field baru WAJIB diisi di SEMUA instance di bawah
@@ -1779,7 +1933,7 @@ internal fun borealSkeuTokensFor(phase: Int): SkeuTokens = BorealPhaseTokens[pha
  *  Batch 324: +`SPACE` (varian ke-7, kosmos malam + kartu bersapuan orbit). Batch 347: tampil sebagai "Cosmic Orange" (palet jingga); id `SPACE` dan
  *  kunci tersimpan "space" TIDAK diubah supaya pilihan user lama tetap valid.
  *  Batch 390: +`AURORA_BOREALIS` (varian ke-8, biru-malam + aksen zamrud/sian; kunci tersimpan "aurora_borealis"). */
-enum class AppThemeStyle { AMOLED_GLASS, RADICAL_SKEUO, SKEUOMORPHISM, STUDIO_EQ, SERENE_M3, OLD_MONEY, SPACE, AURORA_BOREALIS, RETRO_HARDWARE }
+enum class AppThemeStyle { AMOLED_GLASS, RADICAL_SKEUO, SKEUOMORPHISM, STUDIO_EQ, SERENE_M3, OLD_MONEY, SPACE, AURORA_BOREALIS, RETRO_HARDWARE, SYNTHWAVE_NOIR }
 
 val LocalAppThemeStyle = compositionLocalOf { AppThemeStyle.AMOLED_GLASS }
 val LocalSkeuTokens = compositionLocalOf { AmoledGlassSkeuTokens }
@@ -2249,6 +2403,15 @@ private val SpaceTypography = Typography(
     labelSmall = TextStyle(fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 1.8.sp)
 )
 
+/** Synthwave Noir: judul renggang (+0,14em; judul kartu 0,06em supaya tak membungkus berlebihan), label data monospace. */
+private val SynthwaveTypography = AppTypography.copy(
+    headlineMedium = AppTypography.headlineMedium.copy(letterSpacing = 0.14.em),
+    headlineSmall = AppTypography.headlineSmall.copy(letterSpacing = 0.14.em),
+    titleMedium = AppTypography.titleMedium.copy(letterSpacing = 0.06.em),
+    labelMedium = AppTypography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+    labelSmall = AppTypography.labelSmall.copy(fontFamily = FontFamily.Monospace)
+)
+
 // iOS-style rounded — radius dinaikkan di semua step (dipakai otomatis oleh
 // komponen Material3 default: AlertDialog, Button, OutlinedButton, TextButton, dst
 // yang belum di-override shape manual di BoosterScreen.kt/OnboardingScreen.kt).
@@ -2380,6 +2543,7 @@ fun AudioEnhancerTheme(
         themeStyle == AppThemeStyle.SPACE -> SpaceDarkColors
         themeStyle == AppThemeStyle.AURORA_BOREALIS -> borealColorsFor(phase)
         themeStyle == AppThemeStyle.RETRO_HARDWARE -> RetroScreen.preset.colors
+        themeStyle == AppThemeStyle.SYNTHWAVE_NOIR -> SynthwaveDarkColors
         else -> DarkColors
     }
     val skeuTokens = when (themeStyle) {
@@ -2391,6 +2555,7 @@ fun AudioEnhancerTheme(
         AppThemeStyle.SPACE -> SpaceSkeuTokens
         AppThemeStyle.AURORA_BOREALIS -> borealSkeuTokensFor(phase)
         AppThemeStyle.RETRO_HARDWARE -> RetroSkeuTokens
+        AppThemeStyle.SYNTHWAVE_NOIR -> SynthwaveSkeuTokens
         else -> AmoledGlassSkeuTokens
     }
     // Batch 39: shapes juga di-pilih per-varian (sebelumnya `AppShapes` statis buat
@@ -2408,6 +2573,7 @@ fun AudioEnhancerTheme(
         AppThemeStyle.SPACE -> SpaceShapes
         AppThemeStyle.AURORA_BOREALIS -> BorealShapes
         AppThemeStyle.RETRO_HARDWARE -> RetroShapes
+        AppThemeStyle.SYNTHWAVE_NOIR -> SynthwaveShapes
         else -> AppShapes
     }
     // Batch 108: typography PERTAMA KALI jadi per-varian (sebelumnya `AppTypography`
@@ -2420,6 +2586,7 @@ fun AudioEnhancerTheme(
         AppThemeStyle.SERENE_M3 -> SereneTypography
         AppThemeStyle.OLD_MONEY -> OldMoneyTypography
         AppThemeStyle.SPACE -> SpaceTypography
+        AppThemeStyle.SYNTHWAVE_NOIR -> SynthwaveTypography
         else -> AppTypography
     }
     // Batch 368 (Fase 2 relief): token mesin relief per tema disuntik di samping `LocalSkeuTokens` (kartu/soket sudah memakainya).

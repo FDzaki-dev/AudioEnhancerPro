@@ -860,7 +860,8 @@ private val THEME_OPTIONS = listOf(
     ThemeOption(PrefsHelper.APP_THEME_OLD_MONEY, R.string.theme_style_oldmoney_title, R.string.theme_style_oldmoney_desc, Icons.Filled.WorkspacePremium),
     ThemeOption(PrefsHelper.APP_THEME_SPACE, R.string.theme_style_space_title, R.string.theme_style_space_desc, Icons.Filled.Stars),
     ThemeOption(PrefsHelper.APP_THEME_RETRO_HARDWARE, R.string.theme_style_retro_title, R.string.theme_style_retro_desc, Icons.Filled.GraphicEq),
-    ThemeOption(PrefsHelper.APP_THEME_AURORA_BOREALIS, R.string.theme_style_boreal_title, R.string.theme_style_boreal_desc, Icons.Filled.GraphicEq)
+    ThemeOption(PrefsHelper.APP_THEME_AURORA_BOREALIS, R.string.theme_style_boreal_title, R.string.theme_style_boreal_desc, Icons.Filled.GraphicEq),
+    ThemeOption(PrefsHelper.APP_THEME_SYNTHWAVE_NOIR, R.string.theme_style_synth_title, R.string.theme_style_synth_desc, Icons.Filled.Stars)
 )
 
 // Batch 158: default `spectrumLevels` BoosterScreen — 1 instance dipakai ulang, bukan array baru per frame.

@@ -126,6 +126,7 @@ config/detekt/detekt.yml
 config/spotbugs/exclude.xml
 config/spotbugs/spotbugs.gradle.kts
 docs/Aurora_Borealis_Theme_Config.txt
+docs/04_Theme_Synthwave_Noir.md
 docs/Core_3D_Relief_Engine_Pure.md
 docs/archive/Modular_3D_Relief_Engine_Spec.txt
 docs/archive/CHANGELOG_B1-B400.md

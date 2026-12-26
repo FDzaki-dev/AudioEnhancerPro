@@ -153,6 +153,21 @@ internal data class ReliefTokens(
     val accentRim: Color
 )
 
+/** Synthwave Noir: hex persis dari spesifikasi (bukan turunan tangga luminans). */
+private val ReliefSynthwave = ReliefTokens(
+    recessedBg = SynthWell,
+    canvasBg = SynthCanvas,
+    raisedBg = SynthRaised,
+    rimLight = SynthRimLight,
+    rimDark = SynthRimDark,
+    extrude1 = SynthExtrude1,
+    extrude2 = SynthExtrude2,
+    extrude3 = SynthExtrude3,
+    accent = SynthAccent,
+    accentWall = SynthAccentLo,
+    accentRim = SynthAccentHi
+)
+
 /** Bawaan netral gelap (dipakai bila tema belum menyuntikkan token). */
 internal val ReliefNeutralDark = buildReliefTokens(223f, 0.20f, Color(0xFF3B82F6))
 
@@ -198,6 +213,7 @@ internal fun reliefTokensFor(style: AppThemeStyle, auroraPhase: Int = 0): Relief
     AppThemeStyle.SPACE -> reliefTokensFrom(SpaceBackground, SpaceAccent)
     AppThemeStyle.AURORA_BOREALIS -> reliefTokensFrom(BorealBackground, borealPhaseAccent(auroraPhase))
     AppThemeStyle.RETRO_HARDWARE -> reliefTokensFrom(RetroChassis, RetroAmber)
+    AppThemeStyle.SYNTHWAVE_NOIR -> ReliefSynthwave
 }
 
 internal val LocalReliefTokens = compositionLocalOf { ReliefNeutralDark }

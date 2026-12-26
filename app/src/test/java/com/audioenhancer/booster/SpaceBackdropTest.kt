@@ -446,13 +446,13 @@ class SpaceBackdropTest {
         val theme = code(themeSource)
         // B421: `buildBorealSkeuTokens` menyalin BorealDepth dgn `knobDecor = phasedKnob` (salinan fase, bukan profil kedalaman ke-9): dikecualikan dari hitungan profil.
         val assigned = Regex("""\bknobDecor\s*=\s*(\w+)""").findAll(theme).map { it.groupValues[1] }.filter { it != "phasedKnob" }.toList()
-        assertEquals("8 profil kedalaman = 8 dekor knob", 8, assigned.size)
-        assertEquals("tiap tema punya objek dekor sendiri", 8, assigned.toSet().size)
+        assertEquals("9 profil kedalaman = 9 dekor knob", 9, assigned.size)
+        assertEquals("tiap tema punya objek dekor sendiri", 9, assigned.toSet().size)
         val motifs = assigned.map { name ->
             val decl = theme.substringAfter("val $name = DepthKnobDecor(").substringBefore("\n")
             checkNotNull(Regex("""DepthKnobMotif\.(\w+)""").find(decl)) { "motif $name tidak ditemukan" }.groupValues[1]
         }
-        assertEquals("motif tiap tema BEDA", 8, motifs.toSet().size)
+        assertEquals("motif tiap tema BEDA", 9, motifs.toSet().size)
         assigned.forEach { name ->
             assertTrue(
                 "$name wajib di atas profil pemakainya (inisialisasi berurutan)",

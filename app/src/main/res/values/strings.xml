@@ -122,6 +122,8 @@
     <string name="theme_style_space_desc">Aktifkan Cosmic Orange — kosmos jingga membara yang megah: nebula amber dan merah bara, pita galaksi miring, gerhana planet berkorona di cakrawala, medan bintang bara, serta cincin orbit dengan satelit emas; kartu bersapuan orbit raksasa (satu sudut membulat besar, tiga sudut tajam), tepi bercahaya jingga dan emas, tipografi lebar berjarak. Ornamen digambar sekali ke bitmap kecil tanpa animasi: ringan untuk GPU, CPU, dan baterai. Nonaktif = Midnight Glass (bawaan).</string>
     <string name="theme_style_boreal_title">Aurora Borealis</string>
     <string name="theme_style_boreal_desc">Aktifkan Aurora Borealis — langit kutub biru-malam dengan aksen zamrud neon dan sian kutub, kartu timbul bertepi tipis berbingkai instrumen, kontras teks tinggi. Nonaktif = Midnight Glass (bawaan).</string>
+    <string name="theme_style_synth_title">Synthwave Noir</string>
+    <string name="theme_style_synth_desc">Aktifkan Synthwave Noir: neon malam kalem dengan magenta-violet redam, sudut tajam, kisi cakrawala terpahat, dan matahari terbelah. Nonaktif = Midnight Glass (bawaan).</string>
     <string name="theme_style_retro_title">Retro Hardware</string>
     <string name="theme_style_retro_desc">Sasis logam arang dengan aksen amber studio.</string>
 

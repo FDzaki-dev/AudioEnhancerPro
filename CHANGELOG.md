@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 473: tema baru Synthwave Noir
+
+- Tema ke-9: neon malam kalem magenta-violet, sudut tajam 2 dp, judul berjarak renggang.
+- Latar kisi cakrawala terpahat dengan matahari terbelah; knob bermotif matahari yang sama.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 472: Pengaturan lebih ringkas
 
 - Deskripsi pada kartu bersakelar di Pengaturan kini selebar kartu.

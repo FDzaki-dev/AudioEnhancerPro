@@ -27,7 +27,14 @@ class ReliefEngineTest {
 
     @Test
     fun `token semua tema memenuhi kontrak rim dan dinding ekstrusi`() {
-        for (t in AppThemeStyle.values().map { reliefTokensFor(it) } + ReliefNeutralDark) {
+        // Synthwave Noir memakai hex spesifikasi apa adanya (rimDark lebih dekat ke kanvas): diuji terpisah di bawah.
+        val derived = AppThemeStyle.values().filter { it != AppThemeStyle.SYNTHWAVE_NOIR }.map { reliefTokensFor(it) }
+        val synth = reliefTokensFor(AppThemeStyle.SYNTHWAVE_NOIR)
+        assertTrue(lightnessOf(synth.rimDark) < lightnessOf(synth.recessedBg))
+        assertTrue(lightnessOf(synth.raisedBg) > lightnessOf(synth.extrude1))
+        assertTrue(lightnessOf(synth.extrude1) > lightnessOf(synth.extrude2))
+        assertTrue(lightnessOf(synth.extrude2) > lightnessOf(synth.extrude3))
+        for (t in derived + ReliefNeutralDark) {
             val canvas = lightnessOf(t.canvasBg)
             val raised = lightnessOf(t.raisedBg)
             assertTrue(lightnessOf(t.rimLight) - canvas in 0.15f..0.25f)
@@ -66,12 +73,12 @@ class ReliefEngineTest {
     }
 
     @Test
-    fun `pemetaan tema mencakup kedelapan gaya`() {
+    fun `pemetaan tema mencakup kesembilan gaya`() {
         val start = source.indexOf("internal fun reliefTokensFor(")
         val end = source.indexOf("internal val LocalReliefTokens")
         assertTrue(start in 0 until end)
         val body = source.substring(start, end)
-        for (name in listOf("AMOLED_GLASS", "RADICAL_SKEUO", "SKEUOMORPHISM", "STUDIO_EQ", "SERENE_M3", "OLD_MONEY", "SPACE", "AURORA_BOREALIS")) {
+        for (name in listOf("AMOLED_GLASS", "RADICAL_SKEUO", "SKEUOMORPHISM", "STUDIO_EQ", "SERENE_M3", "OLD_MONEY", "SPACE", "AURORA_BOREALIS", "SYNTHWAVE_NOIR")) {
             assertTrue("gaya $name belum dipetakan", body.contains("AppThemeStyle.$name ->"))
         }
     }
