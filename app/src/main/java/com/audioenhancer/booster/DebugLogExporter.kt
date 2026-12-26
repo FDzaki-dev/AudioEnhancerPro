@@ -436,10 +436,10 @@ internal object FrameStats {
 
 /** Batch 327: penampung log BERJALAN. Buffer logcat sistem ditimpa cepat (log device 17:32: tersisa ±3 dtk dari proses yang sudah hidup ±50 dtk,
  *  saat musik main + UI terbuka: banjir `AudioEffect command()` membuat UID aplikasi paling "cerewet" sehingga barisnya dipangkas lebih dulu),
- *  jadi `logcat -d` saat ekspor kehilangan justru baris awal yang dibutuhkan (OrphanSweep, semai pemutaran, pemindahan sesi). Selama layanan hidup,
+ *  jadi `logcat -d` saat ekspor kehilangan justru baris awal yang dibutuhkan (OrphanSweep, semai pemutaran, pemindahan sesi). Selagi berjalan (B482: lihat `logRingStop`),
  *  satu proses `logcat -v time` (hanya baris UID aplikasi ini, tanpa izin) dibaca terus di thread daemon; derau disaring SAAT dibaca
  *  ([DebugLogFormat.isNoise]) dan hanya [MAX_LINES] baris bermakna terakhir disimpan di memori. Tak ada berkas, tak ada izin baru; gagal = diam
- *  (ekspor tetap memakai `logcat -d` seperti sebelum B327). Berhenti saat layanan di-destroy. NOT VERIFIED di device. */
+ *  (ekspor tetap memakai `logcat -d` seperti sebelum B327). Berhenti saat layanan di-destroy, atau oleh `logRingStop` tanpa UI (B482). */
 internal object DebugLogRing {
     internal const val MAX_LINES = 4_000
     private const val TAG = "DebugLogRing"
@@ -497,7 +497,8 @@ internal object DebugLogRing {
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Pembaca logcat berhenti (ekspor memakai logcat -d saja)", e)
+            // Batch 485: `stop()` sengaja menutup aliran ini (rutin sejak B482); peringatan hanya untuk henti yang TIDAK diminta.
+            if (synchronized(lock) { gate.isCurrent(generation) }) Log.w(TAG, "Pembaca logcat berhenti (ekspor memakai logcat -d saja)", e)
         } finally {
             try {
                 started?.destroy()

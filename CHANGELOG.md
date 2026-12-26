@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 485: log diagnostik dirapikan
+
+- Peringatan palsu saat perekam log dimatikan hilang; tampil/hilangnya kartu spektrum kini tercatat.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 484: saklar perekam log di latar belakang
 
 - Pengaturan > Data > Log Debug: saklar "Rekam log di latar belakang", bawaan mati.

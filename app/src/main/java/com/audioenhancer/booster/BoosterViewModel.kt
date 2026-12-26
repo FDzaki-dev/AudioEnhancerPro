@@ -359,6 +359,8 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
 
     fun setSpectrumVisible(visible: Boolean) {
         spectrumViewers.update { (it + if (visible) 1 else -1).coerceAtLeast(0) }
+        // Batch 485: tercatat di log debug supaya "Spektrum dijeda" saat UI terbuka bisa dibedakan: kartu tak tampil vs macet.
+        android.util.Log.i("BoosterViewModel", "Spektrum: kartu tampil=${spectrumViewers.value}")
     }
 
     /** Batch 339: bypass idle hanya boleh mulai saat UI tertutup, jadi service perlu tahu status UI (null = belum konek; didorong lagi saat konek). */
