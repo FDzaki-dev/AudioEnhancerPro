@@ -3230,6 +3230,10 @@ internal fun FeatureControl(
     // Batch 296: titik asal isian slider (satuan nilai). `null` = dari kiri (bawaan, semua slider lain tak berubah).
     fillOrigin: Float? = null
 ) {
+    // Batch 486: di Subzero aksen fitur yang terang diganti nada kalem yang sama dengan ubinnya.
+    val flatTone = LocalReliefTokens.current.flat
+    @Suppress("NAME_SHADOWING") val accentColor = subzeroFeatureTone(accentColor, flatTone)
+    @Suppress("NAME_SHADOWING") val accentColor2 = subzeroFeatureTone(accentColor2, flatTone)
     val haptics = rememberAppHaptics()
     // Batch 172: nilai terkini untuk gate sentuh (dibaca di dalam pointerInput(Unit), tanpa restart).
     val latestEnabled = rememberUpdatedState(enabled)

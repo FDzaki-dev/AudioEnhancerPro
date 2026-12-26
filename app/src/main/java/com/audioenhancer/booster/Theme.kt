@@ -1669,9 +1669,34 @@ val SubzeroAccent = Color(0xFF1F6E7A)
 val SubzeroAccentHi = Color(0xFF4A9CA8)
 val SubzeroAccentLo = Color(0xFF103D45)
 val SubzeroBrass = Color(0xFF7A5C38)
-val SubzeroBrassRim = Color(0xFFA88456)
+val SubzeroBrassRim = Color(0xFFC9A574)
 val SubzeroText = Color(0xFFCFD9E3)
 val SubzeroTextMuted = Color(0xFF75879B)
+
+// Batch 486: nada "peta laut" (permukaan tetap biru-hitam; warna hanya di ikon, garis kontur, penanda, dan bar). Terang-redupnya sengaja
+// setara supaya tidak ada satu warna yang berteriak.
+val SubzeroPeriwinkle = Color(0xFF8E9FD6)
+val SubzeroLavender = Color(0xFFB09AC9)
+val SubzeroSage = Color(0xFF8FBA9B)
+val SubzeroSand = Color(0xFFD2B07C)
+val SubzeroCoral = Color(0xFFD69585)
+
+/** Urutan nada kiri-ke-kanan untuk bar header dan spektrum. */
+val SubzeroTones: List<Color> = listOf(SubzeroAccentHi, SubzeroPeriwinkle, SubzeroLavender, SubzeroCoral, SubzeroSand, SubzeroSage)
+
+/** Aksen fitur yang terang -> nada kalem Subzero. Hanya berlaku saat [flat] (tema Subzero); warna lain dan tema lain tidak diubah. */
+internal fun subzeroFeatureTone(accent: Color, flat: Boolean): Color = if (!flat) {
+    accent
+} else {
+    when (accent) {
+        BassAccent, BassAccent2 -> SubzeroCoral
+        VirtualizerAccent, VirtualizerAccent2 -> SubzeroPeriwinkle
+        LoudnessAccent, LoudnessAccent2 -> SubzeroSage
+        CompressorAccent, CompressorAccent2 -> SubzeroLavender
+        EqualizerAccent, EqualizerAccent2 -> SubzeroSand
+        else -> accent
+    }
+}
 
 val SubzeroScreenBackgroundBrush: Brush = SolidColor(SubzeroCanvas)
 private val SubzeroCardBrush: Brush = SolidColor(SubzeroRaised)
@@ -1753,7 +1778,7 @@ private val SubzeroDarkColors = darkColorScheme(
     onSecondary = SubzeroRimDark,
     secondaryContainer = SubzeroBrass,
     onSecondaryContainer = Color(0xFFF4EBDD),
-    tertiary = SubzeroTextMuted,
+    tertiary = SubzeroPeriwinkle,
     onTertiary = SubzeroRimDark,
     background = SubzeroCanvas,
     onBackground = SubzeroText,
@@ -1796,12 +1821,11 @@ internal fun SubzeroBackdropLayer(screenBrush: Brush, modifier: Modifier = Modif
                     Offset(canvasW * 0.06f, canvasH * 0.58f),
                     Offset(canvasW * 0.80f, canvasH * 0.90f)
                 )
-                val minor = Path()
-                val index = Path()
-                for (summit in summits) {
-                    minor.addPath(bathymetryContours(summit, 11, 19f * dp))
-                    index.addPath(bathymetryContours(summit, 11, 19f * dp, firstLoop = 4, every = 4))
-                }
+                // Batch 486: tiap puncak punya nada sendiri (kontur + penanda); path dibangun sekali di cache gambar.
+                val lineTones = listOf(SubzeroAccentHi, SubzeroPeriwinkle, SubzeroSage)
+                val pinTones = listOf(SubzeroSand, SubzeroCoral, SubzeroLavender)
+                val minor = summits.map { bathymetryContours(it, 11, 19f * dp) }
+                val index = summits.map { bathymetryContours(it, 11, 19f * dp, firstLoop = 4, every = 4) }
                 val cell = 48f * dp
                 val grid = Path().apply {
                     var x = cell
@@ -1845,13 +1869,15 @@ internal fun SubzeroBackdropLayer(screenBrush: Brush, modifier: Modifier = Modif
                 val bold = Stroke(width = 1.5f * dp)
                 onDrawBehind {
                     drawPath(grid, SubzeroRimLight.copy(alpha = 0.10f), style = hair)
-                    drawPath(minor, SubzeroRimLight.copy(alpha = 0.42f), style = hair)
-                    drawPath(index, SubzeroAccentHi.copy(alpha = 0.24f), style = bold)
+                    summits.indices.forEach { i ->
+                        drawPath(minor[i], lineTones[i].copy(alpha = 0.16f), style = hair)
+                        drawPath(index[i], lineTones[i].copy(alpha = 0.30f), style = bold)
+                    }
                     drawPath(ticks, SubzeroRimLight, style = hair)
                     drawPath(bigTicks, SubzeroAccentHi.copy(alpha = 0.60f), style = bold)
-                    drawPath(marks, SubzeroAccentHi.copy(alpha = 0.55f), style = hair)
-                    for (summit in summits) {
-                        drawRect(SubzeroBrass, topLeft = Offset(summit.x - 3f * dp, summit.y - 3f * dp), size = Size(6f * dp, 6f * dp))
+                    drawPath(marks, SubzeroSand.copy(alpha = 0.60f), style = hair)
+                    summits.forEachIndexed { i, summit ->
+                        drawRect(pinTones[i], topLeft = Offset(summit.x - 3f * dp, summit.y - 3f * dp), size = Size(6f * dp, 6f * dp))
                     }
                 }
             }

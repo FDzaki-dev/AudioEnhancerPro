@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 486: Subzero Cartography multi-nada
+
+- Nada kalem (teal, periwinkle, lavender, sage, pasir, koral) untuk ubin, slider fitur, kontur latar, penanda, bar header, dan spektrum. Permukaan gelap dan tema lain tidak berubah.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 485: log diagnostik dirapikan
 
 - Peringatan palsu saat perekam log dimatikan hilang; tampil/hilangnya kartu spektrum kini tercatat.

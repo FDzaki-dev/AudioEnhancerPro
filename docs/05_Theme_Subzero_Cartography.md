@@ -46,6 +46,21 @@ Seluruh warna dikalibrasi dengan saturasi rendah-menengah agar tetap kalem di ru
 | `--state-warn` | `#8F652E` | `143, 101, 46` | **Amber Beacon** — Peringatan terukur |
 | `--state-alert` | `#8C3B3B` | `140, 59, 59` | **Signal Rust** — Bahaya/kesalahan tanpa silau merah murni |
 
+### B2. Nada Peta Multi-Warna (Batch 486)
+
+Permukaan, rim, dan ekstrusi tetap. Warna tambahan hanya untuk ikon/lencana ubin, slider fitur, garis kontur latar, penanda, bar header, dan spektrum.
+
+| Nada | Hex | Dipakai untuk |
+| :--- | :--- | :--- |
+| Teal Gletser | `#4A9CA8` | `primary`, kontrol, puncak kontur 1 |
+| Periwinkle Arus Dalam | `#8E9FD6` | Virtualizer, backup, dump audio, puncak kontur 2, `tertiary` |
+| Lavender Kabut | `#B09AC9` | Kompresor/vokal/kejernihan, tampilan |
+| Sage Kelp | `#8FBA9B` | Loudness, izin, baterai, puncak kontur 3 |
+| Pasir Beting | `#D2B07C` | Preset, EQ, penanda bidik |
+| Koral Suar | `#D69585` | Bass, bantuan, laporan bug |
+
+`--theme-secondary` rim (pin kuningan) diterangkan `#A88456` -> `#C9A574`.
+
 ### C. Rasio Proporsi Penggunaan Warna (65 / 25 / 8 / 2)
 * **65% Kanvas & Rongga Gelap (`#10161D` & `#090D12`):** Mendominasi ruang kerja untuk meredam kelelahan mata.
 * **25% Permukaan Instrumen Timbul (`#19212B`):** Membentuk struktur panel dan kartu yang terangkat rapi.

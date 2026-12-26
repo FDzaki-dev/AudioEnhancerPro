@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
@@ -623,7 +624,8 @@ private fun DumpAccessCard() {
 private fun SpectrumBars(
     levels: () -> FloatArray,
     color: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tones: List<Color>? = null
 ) {
     // Batch 189: `graphicsLayer()` = layer render sendiri — update ~20x/detik hanya me-rekam ulang bar,
     // bukan seluruh layer kartu pembungkus (permukaan pelat/bevel/grain ikut tergambar ulang).
@@ -637,7 +639,7 @@ private fun SpectrumBars(
             val level = raw.coerceIn(0f, 1f)
             val barHeight = (size.height * level).coerceAtLeast(2f) // Batch 120: minimal 2px biar bar diam tetap kelihatan, bukan hilang total
             drawRoundRect(
-                color = color,
+                color = if (tones == null) color else tones[i * tones.size / current.size],
                 topLeft = androidx.compose.ui.geometry.Offset(i * (barWidth + gapWidth), size.height - barHeight),
                 size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 3f, barWidth / 3f)
@@ -877,7 +879,7 @@ private val HEADER_WAVE_HEIGHTS = listOf(0.4f, 0.7f, 1f, 0.55f, 0.85f, 0.35f, 0.
 // Batch 355 (audit anti-jank): kuas bar waveform header dibuat SEKALI (sebelumnya 8 objek `Brush` baru tiap rekomposisi layar utama); warnanya konstanta top-level.
 private val HEADER_WAVE_BRUSH = Brush.verticalGradient(listOf(DynamicColorAccent2, DynamicColorAccent))
 
-private val SUBZERO_WAVE_BRUSH = Brush.verticalGradient(listOf(SubzeroAccentHi, SubzeroAccent))
+private val SUBZERO_WAVE_BRUSHES: List<Brush> = SubzeroTones.map { Brush.verticalGradient(listOf(it, it.copy(alpha = 0.55f))) }
 
 // Batch 141: murni (tanpa state/Compose) — +1 = tab berikutnya (geser ke KIRI), -1 = tab
 // sebelumnya (geser ke KANAN), 0 = belum melewati ambang. Batas ujung (tab pertama/terakhir)
@@ -2456,13 +2458,13 @@ fun BoosterScreen(
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            HEADER_WAVE_HEIGHTS.forEach { h ->
+            HEADER_WAVE_HEIGHTS.forEachIndexed { i, h ->
                 Box(
                     modifier = Modifier
                         .width(4.dp)
                         .fillMaxHeight(h)
                         .clip(if (flatTheme) RectangleShape else RoundedCornerShape(2.dp))
-                        .background(if (flatTheme) SUBZERO_WAVE_BRUSH else HEADER_WAVE_BRUSH)
+                        .background(if (flatTheme) SUBZERO_WAVE_BRUSHES[i % SUBZERO_WAVE_BRUSHES.size] else HEADER_WAVE_BRUSH)
                 )
             }
         }
@@ -2629,6 +2631,7 @@ fun BoosterScreen(
                                 SpectrumBars(
                                     levels = spectrumLevels,
                                     color = MaterialTheme.colorScheme.primary,
+                                    tones = if (LocalReliefTokens.current.flat) SubzeroTones else null,
                                     // Subzero: spektrum duduk di jendela sonar cekung (tinggi total tetap 64 dp).
                                     modifier = if (LocalReliefTokens.current.flat) {
                                         Modifier
@@ -2800,6 +2803,20 @@ fun BoosterScreen(
     }
 }
 
+/** Batch 486: nada ubin di Subzero. Aksen fitur dipetakan [subzeroFeatureTone]; ubin ber-aksen `primary` dibedakan per ikon; warna lain
+ *  (mis. `error`) tidak disentuh. */
+private fun subzeroTileTone(icon: ImageVector, accent: Color, primary: Color, flat: Boolean): Color {
+    if (!flat || accent != primary) return subzeroFeatureTone(accent, flat)
+    return when (icon) {
+        Icons.Filled.Tune -> SubzeroSand
+        Icons.Filled.Palette -> SubzeroLavender
+        Icons.Filled.Shield, Icons.Filled.CheckCircle -> SubzeroSage
+        Icons.Filled.GraphicEq, Icons.Filled.Backup -> SubzeroPeriwinkle
+        Icons.Filled.BugReport, Icons.AutoMirrored.Filled.HelpOutline -> SubzeroCoral
+        else -> accent
+    }
+}
+
 /** Batch 399 (dipakai ulang tab Tampilan B400, +[trailing]/[stateText] untuk ubin sakelar): ubin navigasi tab Kontrol — pintu ke halaman penuh (Preset Cepat / Kontrol). Lencana ikon bergradasi statis (dibuat sekali per aksen),
  *  judul + ringkasan keadaan langsung, panah di kanan; umpan balik sentuh = [SkeuTile] (cekung langsung). Tanpa animasi, tanpa elipsis. */
 @Composable
@@ -2807,12 +2824,15 @@ internal fun KontrolNavTile(
     title: String,
     subtitle: String,
     icon: ImageVector,
-    accent: Color,
+    baseAccent: Color,
     stateText: String? = null,
     trailing: (@Composable () -> Unit)? = null,
     compact: Boolean = false,
     onClick: () -> Unit
 ) {
+    val relief = LocalReliefTokens.current
+    // Batch 486: Subzero memberi tiap ubin nada sendiri; tema lain memakai aksen pemanggil apa adanya.
+    val accent = subzeroTileTone(icon, baseAccent, MaterialTheme.colorScheme.primary, relief.flat)
     val badge = remember(accent) { Brush.linearGradient(listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.10f))) }
     // Batch 402: varian padat (tab Bantuan + tab Izin, 3 ubin harus muat tanpa gulir & tanpa terpotong; padding vertikal 10 -> 8 dp setelah video HP v402): padding, lencana, ikon, jarak, dan judul lebih kecil.
     val baseTitle = MaterialTheme.typography.titleMedium
@@ -2825,8 +2845,7 @@ internal fun KontrolNavTile(
     val hud = LocalSkeuTokens.current.depth?.ornament?.kind == DepthOrnamentKind.HUD
     val themedShape: Shape = if (hud) BorealHexShape else RoundedCornerShape(if (compact) 12.dp else 16.dp) // Batch 419: `⬡` Modul
     val badgeShape: Shape = if (LocalReliefTokens.current.flat) SubzeroBadgeShape else themedShape
-    val relief = LocalReliefTokens.current
-    val badgeEdge = if (relief.flat) Modifier.border(1.dp, relief.accentRim, badgeShape) else Modifier
+    val badgeEdge = if (relief.flat) Modifier.border(1.dp, accent.copy(alpha = 0.75f), badgeShape) else Modifier
     SkeuTile(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         // Batch 471: ubin sakelar -> deskripsi selebar kartu di bawah baris judul (dulu terjepit ikon + sakelar, 5 baris).
         Column(
@@ -2927,13 +2946,14 @@ private fun ControlTileRow(content: @Composable RowScope.() -> Unit) {
 private fun ControlTile(
     title: String,
     icon: ImageVector,
-    accent: Color,
+    baseAccent: Color,
     valueLabel: String?,
     enabled: Boolean,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     onClick: () -> Unit
 ) {
+    val accent = subzeroTileTone(icon, baseAccent, MaterialTheme.colorScheme.primary, LocalReliefTokens.current.flat)
     SkeuTile(onClick = onClick, modifier = modifier, enabled = enabled, selected = selected) {
         Column(
             modifier = Modifier.fillMaxSize().padding(14.dp),
