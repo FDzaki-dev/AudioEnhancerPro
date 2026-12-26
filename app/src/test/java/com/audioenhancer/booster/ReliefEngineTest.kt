@@ -199,6 +199,17 @@ class ReliefEngineTest {
         assertTrue(lightnessOf(t.extrude1) > lightnessOf(t.extrude2) && lightnessOf(t.extrude2) > lightnessOf(t.extrude3))
     }
 
+    /** Batch 479: properti top-level diinisialisasi berurutan; salinan tipografi di atas `AppTypography` = gagal kompilasi (CI run 509). */
+    @Test
+    fun `tipografi subzero dideklarasikan sesudah tipografi dasar`() {
+        val theme = checkNotNull(
+            listOf("src/main/java/com/audioenhancer/booster/Theme.kt", "app/src/main/java/com/audioenhancer/booster/Theme.kt")
+                .map { File(it) }.firstOrNull { it.isFile }?.readText()
+        ) { "Theme.kt tidak ditemukan" }
+        val base = theme.indexOf("val AppTypography")
+        assertTrue(base >= 0 && theme.indexOf("val SubzeroTypography") > base)
+    }
+
     private fun lightnessOf(c: androidx.compose.ui.graphics.Color): Float = reliefRgbToHsl(c.red, c.green, c.blue).lightness
 
     @Test

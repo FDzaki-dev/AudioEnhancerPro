@@ -319,8 +319,8 @@ class SpaceBackdropTest {
     fun `depth themes other than space cache the flat backdrop as one offscreen layer behind the content`() {
         val main = code(mainSource)
         // B392: sejak B391 Aurora Borealis punya layer luring sendiri (`BorealBackdropLayer`) dan dikecualikan dari latar datar.
-        assertTrue(main.contains("val flatCachedBackdrop = !cachedBackdrop && !auroraBackdrop && !synthBackdrop && LocalSkeuTokens.current.depth != null"))
-        assertTrue(main.contains("if (cachedBackdrop || flatCachedBackdrop || auroraBackdrop || synthBackdrop) {"))
+        assertTrue(main.contains("val flatCachedBackdrop = !cachedBackdrop && !auroraBackdrop && !synthBackdrop && !subzeroBackdrop && LocalSkeuTokens.current.depth != null"))
+        assertTrue(main.contains("if (cachedBackdrop || flatCachedBackdrop || auroraBackdrop || synthBackdrop || subzeroBackdrop) {"))
         assertTrue(main.contains("if (flatCachedBackdrop) FlatBackdropLayer(screenBrush, backdropGrain)"))
         assertTrue(main.contains("if (auroraBackdrop) BorealBackdropLayer(screenBrush, backdropGrain)"))
         assertTrue(main.indexOf("FlatBackdropLayer(screenBrush") < main.indexOf("Box(Modifier.fillMaxSize().safeDrawingPadding())"))

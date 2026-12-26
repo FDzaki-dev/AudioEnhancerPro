@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 479: build tema Subzero Cartography diperbaiki
+
+- Kesalahan kompilasi urutan deklarasi tipografi (CI run 509) diperbaiki.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 478: tema baru Subzero Cartography
 
 - Tema ke-11: instrumen pemetaan laut dalam, biru-abu gelap dan teal redam, sudut siku.

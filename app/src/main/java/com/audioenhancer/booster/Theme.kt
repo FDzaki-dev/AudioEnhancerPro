@@ -1772,18 +1772,6 @@ private val SubzeroShapes = Shapes(
     extraLarge = RoundedCornerShape(0.dp)
 )
 
-/** Judul rapat (-0,01em) seperti cetakan instrumen; label data monospace berjarak lebar; angka tabular. */
-private val SubzeroTypography = AppTypography.copy(
-    headlineMedium = AppTypography.headlineMedium.copy(letterSpacing = (-0.01).em),
-    headlineSmall = AppTypography.headlineSmall.copy(letterSpacing = (-0.01).em),
-    titleMedium = AppTypography.titleMedium.copy(letterSpacing = (-0.01).em),
-    bodyLarge = AppTypography.bodyLarge.copy(fontFeatureSettings = "tnum"),
-    bodyMedium = AppTypography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-    bodySmall = AppTypography.bodySmall.copy(fontFeatureSettings = "tnum"),
-    labelMedium = AppTypography.labelMedium.copy(fontFamily = FontFamily.Monospace, letterSpacing = 0.08.em),
-    labelSmall = AppTypography.labelSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 0.14.em)
-)
-
 /** Latar "meja peta": kisi koordinat 24 dp halus, bilah vernier di bawah header, penanda bidik di empat sudut, pin datum kuningan.
  *  Kontur batimetri SENGAJA tidak di kanvas (spesifikasi: hanya di dasar rongga cekung). Statis, satu layer luring. */
 @Composable
@@ -2641,6 +2629,18 @@ private val SynthwaveTypography = AppTypography.copy(
     titleMedium = AppTypography.titleMedium.copy(letterSpacing = 0.06.em),
     labelMedium = AppTypography.labelMedium.copy(fontFamily = FontFamily.Monospace),
     labelSmall = AppTypography.labelSmall.copy(fontFamily = FontFamily.Monospace)
+)
+
+/** Judul rapat (-0,01em) seperti cetakan instrumen; label data monospace berjarak lebar; angka tabular. */
+private val SubzeroTypography = AppTypography.copy(
+    headlineMedium = AppTypography.headlineMedium.copy(letterSpacing = (-0.01).em),
+    headlineSmall = AppTypography.headlineSmall.copy(letterSpacing = (-0.01).em),
+    titleMedium = AppTypography.titleMedium.copy(letterSpacing = (-0.01).em),
+    bodyLarge = AppTypography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+    bodyMedium = AppTypography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+    bodySmall = AppTypography.bodySmall.copy(fontFeatureSettings = "tnum"),
+    labelMedium = AppTypography.labelMedium.copy(fontFamily = FontFamily.Monospace, letterSpacing = 0.08.em),
+    labelSmall = AppTypography.labelSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 0.14.em)
 )
 
 // iOS-style rounded — radius dinaikkan di semua step (dipakai otomatis oleh
