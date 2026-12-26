@@ -805,7 +805,9 @@ data class DepthStyle(
     // Batch 405: motif ukiran DI DALAM knob (tombol daya + thumb slider), statis, dipanggang di cache gambar. null = knob polos seperti sebelumnya.
     val knobDecor: DepthKnobDecor? = null,
     // Batch 478: siluet kontainer jangkar (`SkeuTintedCard(anchor = true)`). null = sama seperti kartu status lain.
-    val anchorShape: Shape? = null
+    val anchorShape: Shape? = null,
+    // Batch 480: siluet tombol ikon (roda gigi, bantuan, kembali). null = lingkaran.
+    val iconShape: Shape? = null
 )
 
 /** Batch 187: gaya sudut mesin kedalaman. [CHAMFER] = potongan 45 derajat (Old Money, Serene M3 —
@@ -1677,6 +1679,8 @@ private val SubzeroBorderBrush: Brush = SolidColor(SubzeroRimLight)
 
 /** Takik peta tunggal 18 dp kanan-atas: HANYA kontainer jangkar (kartu status layanan). */
 val SubzeroAnchorShape: Shape = CutCornerShape(topStart = 0.dp, topEnd = 18.dp, bottomEnd = 0.dp, bottomStart = 0.dp)
+/** Takik kecil 10 dp: tombol ikon dan lencana ubin memakai bahasa yang sama dengan kartu jangkar. */
+val SubzeroBadgeShape: Shape = CutCornerShape(topStart = 0.dp, topEnd = 10.dp, bottomEnd = 0.dp, bottomStart = 0.dp)
 val SubzeroKnobDecor = DepthKnobDecor(DepthKnobMotif.SONAR, tint = SubzeroAccentHi, tintAlpha = 0.95f, tint2 = SubzeroBrassRim)
 
 /** Kartu: pin datum kuningan (kiri-atas) + skala vernier di tepi bawah. `ring` = pin, `limb` = tik kecil, `star` = tik besar. */
@@ -1714,7 +1718,8 @@ val SubzeroDepth = DepthStyle(
     chipShape = RectangleShape,
     trackShape = RectangleShape,
     ornament = SubzeroCardOrnament,
-    anchorShape = SubzeroAnchorShape
+    anchorShape = SubzeroAnchorShape,
+    iconShape = SubzeroBadgeShape
 )
 
 val SubzeroSkeuTokens = SkeuTokens(
@@ -1772,8 +1777,9 @@ private val SubzeroShapes = Shapes(
     extraLarge = RoundedCornerShape(0.dp)
 )
 
-/** Latar "meja peta": kisi koordinat 24 dp halus, bilah vernier di bawah header, penanda bidik di empat sudut, pin datum kuningan.
- *  Kontur batimetri SENGAJA tidak di kanvas (spesifikasi: hanya di dasar rongga cekung). Statis, satu layer luring. */
+/** Latar "lembar peta laut": kontur kedalaman dari tiga puncak (tiap garis ke-4 = kontur indeks), kisi 48 dp samar, skala kedalaman di tepi
+ *  kiri (di luar area teks), penanda sounding kuningan, penanda bidik sudut. Kontur di kanvas = penyimpangan sengaja dari spesifikasi
+ *  (permintaan user: identitas lebih kuat). Tanpa garis melintang. Statis, satu layer luring. */
 @Composable
 internal fun SubzeroBackdropLayer(screenBrush: Brush, modifier: Modifier = Modifier) {
     Box(
@@ -1785,7 +1791,18 @@ internal fun SubzeroBackdropLayer(screenBrush: Brush, modifier: Modifier = Modif
                 val dp = 1.dp.toPx()
                 val canvasW = size.width
                 val canvasH = size.height
-                val cell = 24.dp.toPx()
+                val summits = listOf(
+                    Offset(canvasW * 0.86f, canvasH * 0.13f),
+                    Offset(canvasW * 0.06f, canvasH * 0.58f),
+                    Offset(canvasW * 0.80f, canvasH * 0.90f)
+                )
+                val minor = Path()
+                val index = Path()
+                for (summit in summits) {
+                    minor.addPath(bathymetryContours(summit, 11, 19f * dp))
+                    index.addPath(bathymetryContours(summit, 11, 19f * dp, firstLoop = 4, every = 4))
+                }
+                val cell = 48f * dp
                 val grid = Path().apply {
                     var x = cell
                     while (x < canvasW) {
@@ -1800,19 +1817,19 @@ internal fun SubzeroBackdropLayer(screenBrush: Brush, modifier: Modifier = Modif
                         y += cell
                     }
                 }
-                val ruleY = 168.dp.toPx()
-                val minor = Path()
-                val major = Path()
-                var x = 0f
+                val ticks = Path()
+                val bigTicks = Path()
+                var y = 36f * dp
                 var i = 0
-                while (x <= canvasW) {
-                    val target = if (i % 5 == 0) major else minor
-                    target.moveTo(x, ruleY)
-                    target.lineTo(x, ruleY + (if (i % 5 == 0) 8f else 4f) * dp)
-                    x += 8f * dp
+                while (y < canvasH - 36f * dp) {
+                    val tall = i % 5 == 0
+                    val target = if (tall) bigTicks else ticks
+                    target.moveTo(0f, y)
+                    target.lineTo((if (tall) 12f else 6f) * dp, y)
+                    y += 10f * dp
                     i++
                 }
-                val arm = 4.5f * dp
+                val arm = 5f * dp
                 val inset = 14f * dp
                 val marks = Path().apply {
                     for (mx in listOf(inset, canvasW - inset)) {
@@ -1825,14 +1842,17 @@ internal fun SubzeroBackdropLayer(screenBrush: Brush, modifier: Modifier = Modif
                     }
                 }
                 val hair = Stroke(width = dp)
+                val bold = Stroke(width = 1.5f * dp)
                 onDrawBehind {
-                    drawPath(grid, SubzeroRimLight.copy(alpha = 0.12f), style = hair)
-                    drawLine(SubzeroRimDark, Offset(0f, ruleY - dp), Offset(canvasW, ruleY - dp), strokeWidth = dp)
-                    drawLine(SubzeroRimLight, Offset(0f, ruleY), Offset(canvasW, ruleY), strokeWidth = dp)
-                    drawPath(minor, SubzeroRimLight, style = hair)
-                    drawPath(major, SubzeroAccentHi.copy(alpha = 0.55f), style = hair)
-                    drawPath(marks, SubzeroRimLight, style = hair)
-                    drawRect(SubzeroBrass, topLeft = Offset(canvasW - 28f * dp, ruleY - 3f * dp), size = Size(5f * dp, 5f * dp))
+                    drawPath(grid, SubzeroRimLight.copy(alpha = 0.10f), style = hair)
+                    drawPath(minor, SubzeroRimLight.copy(alpha = 0.42f), style = hair)
+                    drawPath(index, SubzeroAccentHi.copy(alpha = 0.24f), style = bold)
+                    drawPath(ticks, SubzeroRimLight, style = hair)
+                    drawPath(bigTicks, SubzeroAccentHi.copy(alpha = 0.60f), style = bold)
+                    drawPath(marks, SubzeroAccentHi.copy(alpha = 0.55f), style = hair)
+                    for (summit in summits) {
+                        drawRect(SubzeroBrass, topLeft = Offset(summit.x - 3f * dp, summit.y - 3f * dp), size = Size(6f * dp, 6f * dp))
+                    }
                 }
             }
     )
@@ -2639,7 +2659,8 @@ private val SubzeroTypography = AppTypography.copy(
     bodyLarge = AppTypography.bodyLarge.copy(fontFeatureSettings = "tnum"),
     bodyMedium = AppTypography.bodyMedium.copy(fontFeatureSettings = "tnum"),
     bodySmall = AppTypography.bodySmall.copy(fontFeatureSettings = "tnum"),
-    labelMedium = AppTypography.labelMedium.copy(fontFamily = FontFamily.Monospace, letterSpacing = 0.08.em),
+    labelLarge = AppTypography.labelLarge.copy(fontFeatureSettings = "tnum", letterSpacing = 0.02.em),
+    labelMedium = AppTypography.labelMedium.copy(letterSpacing = 0.02.em),
     labelSmall = AppTypography.labelSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 0.14.em)
 )
 

@@ -267,8 +267,46 @@ internal fun reliefTactileLayers(t: ReliefTokens): List<Color> = listOf(t.extrud
 /** Aksen: dinding sewarna aksen, ujung tetap dikunci rim terang. */
 internal fun reliefAccentLayers(t: ReliefTokens, depth: Int): List<Color> = List(depth - 1) { t.accentWall } + t.rimLight
 
-/** Lempeng datar: tiga dinding lurus lalu kunci rim terang di dasar (engine relief vertikal, X = 0). */
-internal fun reliefFlatLayers(t: ReliefTokens): List<Color> = listOf(t.extrude1, t.extrude2, t.extrude3, t.rimLight)
+/** Lempeng datar berstrata: dinding lurus dengan satu lapis teal (strata batimetri), dasar dikunci rim terang (vertikal, X = 0). */
+internal fun reliefFlatLayers(t: ReliefTokens): List<Color> =
+    listOf(t.extrude1, t.extrude2, t.accentWall, t.extrude3, t.extrude3, t.rimLight)
+
+/** Tombol datar: dinding pendek berstrata. */
+internal fun reliefFlatTactileLayers(t: ReliefTokens): List<Color> = listOf(t.extrude2, t.accentWall, t.extrude3, t.rimLight)
+
+private val FLAT_CONTACT_STEPS = listOf(9f to 0.20f, 7.5f to 0.34f)
+private const val CARD_CONTOUR_ALPHA = 0.085f
+
+/** Kartu Subzero: muka datar berkontur di pojok, bibir es di tepi atas, dinding berstrata, bayangan kontak. */
+private fun CacheDrawScope.buildChartSlab(path: Path, t: ReliefTokens): ReliefSlab {
+    val d = 1.dp.toPx()
+    val big = size.width >= CHART_MIN_WIDTH_DP * d && size.height >= CHART_MIN_HEIGHT_DP * d
+    return ReliefSlab(
+        path, t.raisedBg, t.rimLight, reliefFlatLayers(t), d, EDGE_DP.dp.toPx(),
+        lights = listOf(reliefBand(path, 1.5f * d, t.accentRim.copy(alpha = 0.55f))),
+        contact = FLAT_CONTACT_STEPS.map { (depthDp, alpha) -> depthDp * d to Color.Black.copy(alpha = alpha) },
+        contours = if (big) bathymetryContours(Offset(size.width * 0.92f, size.height * 0.20f), 9, 12f * d) else null,
+        contourColor = t.accentRim.copy(alpha = CARD_CONTOUR_ALPHA)
+    )
+}
+
+/** Garis kontur kedalaman: cincin tak beraturan konsentris. Dipakai rongga, muka kartu, dan latar (dibangun di cache gambar). */
+internal fun bathymetryContours(center: Offset, loops: Int, spacing: Float, firstLoop: Int = 1, every: Int = 1): Path {
+    val path = Path()
+    var k = firstLoop
+    while (k <= loops) {
+        val radius = k * spacing
+        for (i in 0..CHART_SEGMENTS) {
+            val angle = (i % CHART_SEGMENTS) * (2.0 * Math.PI / CHART_SEGMENTS)
+            val wobble = 1.0 + 0.14 * kotlin.math.sin(3 * angle + k * 0.5) + 0.07 * kotlin.math.cos(5 * angle)
+            val x = center.x + (radius * wobble * kotlin.math.cos(angle) * 1.35).toFloat()
+            val y = center.y + (radius * wobble * kotlin.math.sin(angle)).toFloat()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        k += every
+    }
+    return path
+}
 
 /** Blok aksen datar: tiga dinding Deep Fjord lalu kunci Glacial Ice (`.sc-accent-raised`). */
 internal fun reliefFlatAccentLayers(t: ReliefTokens): List<Color> = List(3) { t.accentWall } + t.accentRim
@@ -344,7 +382,9 @@ private class ReliefSlab(
     val edgePx: Float,
     val face: Brush? = null,
     val lights: List<ReliefBand> = emptyList(),
-    val contact: List<Pair<Float, Color>> = emptyList()
+    val contact: List<Pair<Float, Color>> = emptyList(),
+    val contours: Path? = null,
+    val contourColor: Color = Color.Transparent
 ) {
     val extentPx: Float get() = maxOf(layers.size * stepPx, contact.maxOfOrNull { it.first } ?: 0f)
 }
@@ -362,6 +402,8 @@ private fun DrawScope.drawSlab(s: ReliefSlab) {
     }
     val face = s.face
     if (face != null) drawPath(s.path, face) else drawPath(s.path, s.fill)
+    val contours = s.contours
+    if (contours != null) clipPath(s.path) { drawPath(contours, s.contourColor, style = Stroke(width = s.edgePx)) }
     for (light in s.lights) drawPath(light.path, light.color)
     val border = s.border
     if (border != null) drawRim(s.path, border, s.edgePx)
@@ -510,7 +552,7 @@ private class ReliefChart(val clip: Path, val contours: Path, val step: Path?, v
 private const val CHART_MIN_WIDTH_DP = 96
 private const val CHART_MIN_HEIGHT_DP = 48
 private const val CHART_STEP_MIN_HEIGHT_DP = 64
-private const val CHART_CONTOUR_ALPHA = 0.07f
+private const val CHART_CONTOUR_ALPHA = 0.16f
 private const val CHART_LOOPS = 7
 private const val CHART_SEGMENTS = 48
 
@@ -520,19 +562,8 @@ private fun CacheDrawScope.buildChart(clip: Path): ReliefChart? {
     val h = size.height
     if (w < CHART_MIN_WIDTH_DP.dp.toPx() || h < CHART_MIN_HEIGHT_DP.dp.toPx()) return null
     val d = 1.dp.toPx()
-    val contours = Path()
-    val centers = listOf(Offset(w * 0.22f, h * 0.70f), Offset(w * 0.80f, h * 0.15f))
-    for (center in centers) {
-        for (k in 1..CHART_LOOPS) {
-            val radius = k * 13f * d
-            for (i in 0..CHART_SEGMENTS) {
-                val angle = (i % CHART_SEGMENTS) * (2.0 * Math.PI / CHART_SEGMENTS)
-                val wobble = 1.0 + 0.14 * kotlin.math.sin(3 * angle + k * 0.5) + 0.07 * kotlin.math.cos(5 * angle)
-                val x = center.x + (radius * wobble * kotlin.math.cos(angle) * 1.35).toFloat()
-                val y = center.y + (radius * wobble * kotlin.math.sin(angle)).toFloat()
-                if (i == 0) contours.moveTo(x, y) else contours.lineTo(x, y)
-            }
-        }
+    val contours = bathymetryContours(Offset(w * 0.22f, h * 0.70f), CHART_LOOPS, 13f * d).apply {
+        addPath(bathymetryContours(Offset(w * 0.80f, h * 0.15f), CHART_LOOPS, 13f * d))
     }
     val deep = h >= CHART_STEP_MIN_HEIGHT_DP.dp.toPx()
     val step = if (deep) Path().apply { addRect(Rect(4f * d, 5f * d, w - 4f * d, h - 4f * d)) } else null
@@ -680,7 +711,7 @@ internal fun Modifier.reliefRaised(tokens: ReliefTokens, shape: Shape, accent: B
             val walls = if (tokens.flat) reliefFlatAccentLayers(tokens) else reliefAccentLayers(tokens, ACCENT_RAISED_DEPTH)
             buildSlab(reliefOutline(shape), tokens.accent, tokens.accentRim, walls)
         } else if (tokens.flat) {
-            buildSlab(reliefOutline(shape), tokens.raisedBg, tokens.rimLight, reliefFlatLayers(tokens))
+            buildChartSlab(reliefPath(shape), tokens)
         } else {
             buildCardSlab(reliefPath(shape), tokens)
         }
@@ -735,7 +766,8 @@ internal fun Modifier.reliefPush(
         val rest = if (accent) {
             buildSlab(outline, tokens.accent, tokens.accentRim, reliefAccentLayers(tokens, ACCENT_TACTILE_DEPTH))
         } else {
-            buildSlab(outline, tokens.raisedBg, tokens.rimLight, reliefTactileLayers(tokens))
+            val walls = if (tokens.flat) reliefFlatTactileLayers(tokens) else reliefTactileLayers(tokens)
+            buildSlab(outline, tokens.raisedBg, tokens.rimLight, walls)
         }
         val down = if (accent) {
             buildWell(path, tokens.accent, tokens.accentWall, null, tokens.accentRim, PUSH_INSET_DP)

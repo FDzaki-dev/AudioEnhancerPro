@@ -22,6 +22,7 @@ import androidx.compose.foundation.Canvas
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
@@ -875,6 +876,8 @@ private val HEADER_WAVE_HEIGHTS = listOf(0.4f, 0.7f, 1f, 0.55f, 0.85f, 0.35f, 0.
 
 // Batch 355 (audit anti-jank): kuas bar waveform header dibuat SEKALI (sebelumnya 8 objek `Brush` baru tiap rekomposisi layar utama); warnanya konstanta top-level.
 private val HEADER_WAVE_BRUSH = Brush.verticalGradient(listOf(DynamicColorAccent2, DynamicColorAccent))
+
+private val SUBZERO_WAVE_BRUSH = Brush.verticalGradient(listOf(SubzeroAccentHi, SubzeroAccent))
 
 // Batch 141: murni (tanpa state/Compose) — +1 = tab berikutnya (geser ke KIRI), -1 = tab
 // sebelumnya (geser ke KANAN), 0 = belum melewati ambang. Batas ujung (tab pertama/terakhir)
@@ -2445,6 +2448,7 @@ fun BoosterScreen(
         // seperti mockup: tepat di bawah header, sebelum status card service.
         PowerToggleRow()
 
+        val flatTheme = LocalReliefTokens.current.flat
         // Motif waveform kecil — signature visual "audio" yang hidup, bukan sekadar dekorasi acak.
         Row(
             modifier = Modifier.height(24.dp).padding(start = 4.dp),
@@ -2456,8 +2460,8 @@ fun BoosterScreen(
                     modifier = Modifier
                         .width(4.dp)
                         .fillMaxHeight(h)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(HEADER_WAVE_BRUSH)
+                        .clip(if (flatTheme) RectangleShape else RoundedCornerShape(2.dp))
+                        .background(if (flatTheme) SUBZERO_WAVE_BRUSH else HEADER_WAVE_BRUSH)
                 )
             }
         }
@@ -2814,7 +2818,10 @@ internal fun KontrolNavTile(
     val badgeIconSize = if (compact) 22.dp else 28.dp
     val rowGap = if (compact) 10.dp else 14.dp
     val hud = LocalSkeuTokens.current.depth?.ornament?.kind == DepthOrnamentKind.HUD
-    val badgeShape: Shape = if (hud) BorealHexShape else RoundedCornerShape(if (compact) 12.dp else 16.dp) // Batch 419: `⬡` Modul
+    val themedShape: Shape = if (hud) BorealHexShape else RoundedCornerShape(if (compact) 12.dp else 16.dp) // Batch 419: `⬡` Modul
+    val badgeShape: Shape = if (LocalReliefTokens.current.flat) SubzeroBadgeShape else themedShape
+    val relief = LocalReliefTokens.current
+    val badgeEdge = if (relief.flat) Modifier.border(1.dp, relief.accentRim, badgeShape) else Modifier
     SkeuTile(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         // Batch 471: ubin sakelar -> deskripsi selebar kartu di bawah baris judul (dulu terjepit ikon + sakelar, 5 baris).
         Column(
@@ -2830,7 +2837,7 @@ internal fun KontrolNavTile(
                 horizontalArrangement = Arrangement.spacedBy(rowGap)
             ) {
                 Box(
-                    modifier = Modifier.size(badgeSize).clip(badgeShape).background(badge),
+                    modifier = Modifier.size(badgeSize).clip(badgeShape).background(badge).then(badgeEdge),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(badgeIconSize))

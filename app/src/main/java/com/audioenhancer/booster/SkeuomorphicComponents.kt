@@ -115,6 +115,8 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
@@ -1400,6 +1402,28 @@ private fun buildKnobMotif(
     return out.toTypedArray()
 }
 
+/** Batch 480: pembatas label seksi Subzero = garis + tik penggaris (3 panggilan gambar). */
+private fun CacheDrawScope.buildVernierRule(spec: DepthOrnament, midY: Float, d: Float): DrawResult {
+    val minor = Path()
+    val major = Path()
+    var x = 0f
+    var i = 0
+    while (x <= size.width) {
+        val tall = i % 5 == 0
+        val target = if (tall) major else minor
+        target.moveTo(x, midY)
+        target.lineTo(x, midY + (if (tall) 6f else 3f) * d)
+        x += 8f * d
+        i++
+    }
+    val hair = Stroke(width = 1f * d)
+    return onDrawBehind {
+        drawLine(spec.limb, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1f * d)
+        drawPath(minor, spec.limb, style = hair)
+        drawPath(major, spec.star.copy(alpha = spec.starAlpha), style = hair)
+    }
+}
+
 /** Batch 349: garis hias di kanan label seksi (kilau 4 sudut di pangkal + garis jingga memudar); hanya dipakai bila `DepthStyle.ornament` ada.
  *  2 panggilan gambar, tanpa animasi. */
 @Composable
@@ -1425,24 +1449,7 @@ private fun SectionFlourish(spec: DepthOrnament, modifier: Modifier = Modifier) 
                     drawCircle(dot, radius = 2f * d, center = Offset(size.width / 2f, midY))
                 }
             } else if (spec.kind == DepthOrnamentKind.VERNIER) {
-                val minor = Path()
-                val major = Path()
-                var x = 0f
-                var i = 0
-                while (x <= size.width) {
-                    val tall = i % 5 == 0
-                    val target = if (tall) major else minor
-                    target.moveTo(x, midY)
-                    target.lineTo(x, midY + (if (tall) 6f else 3f) * d)
-                    x += 8f * d
-                    i++
-                }
-                val hair = Stroke(width = 1f * d)
-                onDrawBehind {
-                    drawLine(spec.limb, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1f * d)
-                    drawPath(minor, spec.limb, style = hair)
-                    drawPath(major, spec.star.copy(alpha = spec.starAlpha), style = hair)
-                }
+                buildVernierRule(spec, midY, d)
             } else {
                 val line = Brush.horizontalGradient(
                     colors = listOf(spec.ring.copy(alpha = 0.9f), spec.ring.copy(alpha = 0f)),
@@ -1655,7 +1662,7 @@ private fun DepthKeyBox(
         DepthKeyShape.Chamfer -> depthCornerShape(depth, depth.keyCorner)
         // Batch 225: chip preset mengikuti `DepthStyle.chipShape` tiap tema (null = pil penuh, Midnight Glass).
         DepthKeyShape.Pill -> depth.chipShape ?: RoundedCornerShape(50)
-        DepthKeyShape.Circle -> CircleShape
+        DepthKeyShape.Circle -> depth.iconShape ?: CircleShape
     }
     val relief = LocalReliefTokens.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -1978,6 +1985,9 @@ private const val DepthTabFlingProjectionSec = 0.12f
 @Immutable
 internal data class SkeuTabLabels(val items: List<String>)
 
+private const val TAB_LABEL_MIN_SCALE = 0.7f
+private const val TAB_LABEL_SCALE_STEP = 0.06f
+
 /** Satu baris label tab. Dipakai DUA kali dgn tata letak IDENTIK (lapisan warna redup + lapisan warna aktif) agar
  *  reveal ber-clip pas sampai ke piksel. [interactive] = true HANYA utk lapisan redup (semantik Tab utk TalkBack);
  *  lapisan aktif disembunyikan dari semantik supaya tidak terbaca ganda. Sentuhan ditangani bilah, bukan sel. */
@@ -1988,6 +1998,7 @@ private fun DepthTabLabelRow(
     selectedIndex: Int,
     interactive: Boolean,
     onSelect: (Int) -> Unit,
+    fit: MutableFloatState,
     modifier: Modifier = Modifier
 ) {
     // Batch 465: huruf terangkat 1 dp (bayangan tegas, blur 0) supaya label menempel pada permukaan 3D.
@@ -2022,10 +2033,17 @@ private fun DepthTabLabelRow(
                     .padding(horizontal = if (labels.items.size > 3) 4.dp else 12.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
+                val base = if (labels.items.size > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
+                val scale = fit.floatValue
+                // Batch 480 (screenshot HP: "Tampila / n"): huruf diperkecil bertahap sampai kata utuh; batas bawah 0,7 lalu baru membungkus.
+                val sized = if (scale < 1f) base.copy(fontSize = base.fontSize * scale, letterSpacing = 0.sp) else base
                 Text(
                     text = label,
-                    style = (if (labels.items.size > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge)
-                        .copy(shadow = emboss),
+                    style = sized.copy(shadow = emboss),
+                    onTextLayout = { result ->
+                        val maxLines = if (label.contains(' ')) 2 else 1
+                        if (result.lineCount > maxLines && fit.floatValue > TAB_LABEL_MIN_SCALE) fit.floatValue -= TAB_LABEL_SCALE_STEP
+                    },
                     fontWeight = FontWeight.Bold,
                     color = color,
                     // Batch 435: di font besar label membungkus, bukan terpotong.
@@ -2109,6 +2127,10 @@ internal fun SkeuTabBar(
             position.animateTo(selectedIndex.toFloat(), tween<Float>(durationMillis = ms, easing = DepthTabEasing))
         }
     }
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    val fontScale = LocalDensity.current.fontScale
+    val typography = MaterialTheme.typography
+    val labelFit = remember(labels, screenWidth, fontScale, typography) { mutableFloatStateOf(1f) }
     // Batch 463 (koreksi user: dulu terbalik): bilah = lempeng timbul relief; tab TERPILIH = sumur cekung yang meluncur.
     // Kontrak gestur/glide B191-B195 TIDAK berubah, hanya lapisan visual.
     val relief = LocalReliefTokens.current
@@ -2222,6 +2244,7 @@ internal fun SkeuTabBar(
                 selectedIndex = selectedIndex,
                 interactive = true,
                 onSelect = { latestOnSelect(it) },
+                fit = labelFit,
                 modifier = Modifier.depthTabReveal(keyShape, count, inside = false) { position.value }
             )
             // 3) label aktif (primary), digambar HANYA di dalam pill.
@@ -2231,6 +2254,7 @@ internal fun SkeuTabBar(
                 selectedIndex = selectedIndex,
                 interactive = false,
                 onSelect = { },
+                fit = labelFit,
                 modifier = Modifier.depthTabReveal(keyShape, count, inside = true) { position.value }
             )
         }
@@ -3401,9 +3425,9 @@ private fun ReliefSwitch(
     val pressed = interactionSource.collectIsPressedAsState()
     // Batch 377 (anti-jank): bentuk lintasan = konstanta berkas (bukan objek baru per rekomposisi); `tintAlpha` dibiarkan sebagai State
     // (bukan delegasi) supaya bisa jadi kunci cache gambar di bawah dan tetap dibaca di fase gambar.
-    val trackShape = RELIEF_SWITCH_TRACK_SHAPE
+    val trackShape: Shape = if (relief.flat) RectangleShape else RELIEF_SWITCH_TRACK_SHAPE
     // Batch 471: thumb bulat (serasi lintasan kapsul) dan lebih terang daripada lintasan supaya terbaca saat OFF.
-    val thumbShape: Shape = CircleShape
+    val thumbShape: Shape = if (relief.flat) RectangleShape else CircleShape
     val thumbTokens = remember(relief) { relief.copy(raisedBg = lerp(relief.raisedBg, Color.White, 0.30f)) }
     val tintAlpha = animateFloatAsState(if (checked && enabled) 0.55f else 0f, label = "reliefSwitchTint")
     val thumbOffset by animateDpAsState(if (checked) RELIEF_SWITCH_TRAVEL else 0.dp, label = "reliefSwitchThumbOffset")

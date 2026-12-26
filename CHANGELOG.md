@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 480: Subzero Cartography diperdalam, label tab tidak patah
+
+- Latar kini lembar peta kontur; kartu berkontur dengan dinding berstrata teal.
+- Label tab menyusut agar kata tak terpotong; tombol, sakelar, dan lencana bersudut siku.
+- Tes dan SpotBugs yang merah di CI run 272 dibereskan. NOT VERIFIED (CI/HP).
+
 ## Batch 479: build tema Subzero Cartography diperbaiki
 
 - Kesalahan kompilasi urutan deklarasi tipografi (CI run 509) diperbaiki.

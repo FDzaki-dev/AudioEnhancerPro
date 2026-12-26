@@ -135,4 +135,10 @@
         <Bug pattern="ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD"/>
         <Class name="~com\.audioenhancer\.booster\.(FrameStats|DebugLogRing)(\$.*)?"/>
     </Match>
+
+    <!-- Batch 480 (CI run272): SA_FIELD_SELF_ASSIGNMENT EqCurveEditor.kt:177 = baris `awaitEachGesture {` (state-machine coroutine sejak B477), sama dgn blok Batch 205. -->
+    <Match>
+        <Bug pattern="SA_FIELD_SELF_ASSIGNMENT"/>
+        <Class name="~.*EqCurveEditor.*"/>
+    </Match>
 </FindBugsFilter>
