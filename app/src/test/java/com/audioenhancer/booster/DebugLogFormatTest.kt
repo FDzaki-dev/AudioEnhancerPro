@@ -566,4 +566,14 @@ class DebugLogFormatTest {
         val text = checkNotNull(listOf(rel, "app/$rel").map { File(it) }.firstOrNull { it.isFile }?.readText()) { "$name tidak ditemukan" }
         return text.replace(Regex("//[^\n]*"), "")
     }
+
+    @Test
+    fun `ring restarts from the last kept line instead of replaying the buffer`() {
+        assertEquals(listOf("logcat", "-v", "time"), DebugLogFormat.logcatCommand(null))
+        assertEquals(listOf("logcat", "-v", "time"), DebugLogFormat.logcatCommand("--------- beginning of main"))
+        assertEquals(
+            listOf("logcat", "-v", "time", "-T", "12-26 16:42:01.123"),
+            DebugLogFormat.logcatCommand("12-26 16:42:01.123 I/Tag( 1): pesan")
+        )
+    }
 }

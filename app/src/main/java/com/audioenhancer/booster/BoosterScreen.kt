@@ -999,6 +999,7 @@ fun BoosterScreen(
     // state ~20x/detik itu dibaca di fase GAMBAR `SpectrumBars`, bukan di komposisi BoosterScreen.
     spectrumLevels: () -> FloatArray = { NO_SPECTRUM_LEVELS },
     onRecordAudioPermissionResult: () -> Unit = {},
+    onSpectrumVisible: (Boolean) -> Unit = {}, // Batch 482: spektrum hanya dipoll selagi kartunya tampil
     equalizerSupported: Boolean = false,
     equalizerBandCount: Int = 0,
     equalizerLevelMin: Short = -1500,
@@ -2586,6 +2587,10 @@ fun BoosterScreen(
         // Batch 438: kartu hilang SEPENUHNYA bila dimatikan di Pengaturan. `remember` (bukan Saveable) = dibaca ulang tiap layar utama tampil lagi.
         val showSpectrum = remember { PrefsHelper.getShowSpectrum(context) }
         if (showSpectrum) {
+            DisposableEffect(Unit) {
+                onSpectrumVisible(true)
+                onDispose { onSpectrumVisible(false) }
+            }
             SkeuTintedCard(tint = MaterialTheme.colorScheme.primary) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

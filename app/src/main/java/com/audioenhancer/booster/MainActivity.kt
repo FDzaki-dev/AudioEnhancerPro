@@ -304,6 +304,7 @@ class MainActivity : ComponentActivity() {
                             // bukan di sini (sebelumnya merekomposisi seluruh BoosterScreen tiap 50ms).
                             spectrumLevels = { viewModel.spectrumLevels },
                             onRecordAudioPermissionResult = { viewModel.onRecordAudioPermissionResult() },
+                            onSpectrumVisible = { viewModel.setSpectrumVisible(it) }, // Batch 482
                             equalizerSupported = viewModel.equalizerSupported,
                             equalizerBandCount = viewModel.equalizerBandCount,
                             equalizerLevelMin = viewModel.equalizerLevelMin,
@@ -460,6 +461,11 @@ class MainActivity : ComponentActivity() {
         Log.i("MainActivity", "LIFECYCLE ui aktif=false") // Batch 242
         FrameStats.detach(window, frameListener) // Batch 331
         frameListener = null
+        // Batch 481: cache bitmap global (batas 32 MB + 40 MB) tak boleh ikut tertahan selama service hidup tanpa UI.
+        if (!isChangingConfigurations) {
+            clearDepthBitmapCache()
+            clearReliefBitmapCache()
+        }
     }
 
     override fun onResume() {

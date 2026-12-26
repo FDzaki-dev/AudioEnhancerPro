@@ -464,6 +464,9 @@ private data class ReliefBitmapKey(
 private object ReliefBitmapStore {
     private val map = LinkedHashMap<ReliefBitmapKey, ImageBitmap>(128, 0.75f, true)
 
+    /** Batch 481: hanya membuang referensi cache (tanpa `recycle`): bitmap yang masih dipakai cache gambar komposisi tetap sah. */
+    fun clear() = synchronized(map) { map.clear() }
+
     fun get(key: ReliefBitmapKey, build: () -> ImageBitmap): ImageBitmap = synchronized(map) {
         val hit = map[key]
         if (hit != null) {
@@ -483,6 +486,9 @@ private object ReliefBitmapStore {
         }
     }
 }
+
+/** Batch 481: lepas cache relief saat UI tak terlihat (proses tetap hidup lama karena service foreground). */
+internal fun clearReliefBitmapCache() = ReliefBitmapStore.clear()
 
 /** Ambil/buat bitmap relief seukuran ([widthPx] x [heightPx]) px; null bila ukuran tak wajar (pemanggil jatuh ke gambar path langsung). */
 private fun bakeRelief(

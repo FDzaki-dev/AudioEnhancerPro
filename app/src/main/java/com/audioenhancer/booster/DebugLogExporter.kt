@@ -449,8 +449,8 @@ internal object DebugLogRing {
     private var process: Process? = null
 
     fun start() {
-        val generation = synchronized(lock) { gate.begin() } ?: return
-        Thread({ pump(generation) }, "boomly-logring").also {
+        val (generation, lastLine) = synchronized(lock) { gate.begin()?.let { it to lines.lastOrNull() } } ?: return
+        Thread({ pump(generation, lastLine) }, "boomly-logring").also {
             it.isDaemon = true
             it.start()
         }
@@ -473,10 +473,10 @@ internal object DebugLogRing {
 
     fun snapshot(): List<String> = synchronized(lock) { lines.toList() }
 
-    private fun pump(generation: Int) {
+    private fun pump(generation: Int, lastLine: String?) {
         var started: Process? = null
         try {
-            val launched = ProcessBuilder("logcat", "-v", "time").redirectErrorStream(true).start()
+            val launched = ProcessBuilder(DebugLogFormat.logcatCommand(lastLine)).redirectErrorStream(true).start()
             started = launched
             val current = synchronized(lock) {
                 val ok = gate.isCurrent(generation)
@@ -571,6 +571,12 @@ internal object DebugLogFormat {
 
     /** Batch 327: baris logcat `-v time` selalu berawalan `MM-dd HH:mm:ss.SSS `; penanda buffer ("--------- beginning of ...") tidak. */
     fun hasTimestamp(line: String): Boolean = LINE_TS.containsMatchIn(line)
+
+    /** Batch 482: perintah penampung log; mulai ulang menyambung dari [lastLine] (`-T`) supaya isi buffer lama tak diputar ganda. */
+    fun logcatCommand(lastLine: String?): List<String> {
+        val base = listOf("logcat", "-v", "time")
+        return if (lastLine != null && hasTimestamp(lastLine)) base + listOf("-T", lastLine.substring(0, TIMESTAMP_LENGTH)) else base
+    }
 
     /** Batch 327: gabungan `logcat -d` ([primary]) dan penampung berjalan ([extra]) tanpa baris ganda, urut waktu (stabil: baris sama-milidetik
      *  tetap pada urutan masuknya). [extra] kosong = [primary] dikembalikan APA ADANYA (nol perubahan perilaku). Penanda buffer hanya dari [primary]

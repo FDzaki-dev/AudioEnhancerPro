@@ -1,5 +1,25 @@
 # Changelog
 
+## Batch 483: prioritas audio dikembalikan
+
+- Prioritas CPU `URGENT_AUDIO` yang dicabut di Batch 482 dipasang lagi agar pemindahan efek tidak melambat saat HP sibuk.
+- NOT VERIFIED (CI/HP).
+
+## Batch 482: hemat baterai, sisa temuan audit dibereskan
+
+- Spektrum hanya bekerja selagi kartunya tampil, dan tidak menyala saat Enhancer mati.
+- Perekam log diagnostik berhenti di latar belakang; prioritas CPU berlebih di layar dicabut.
+- NOT VERIFIED (CI/HP).
+
+**Rincian**: `onSpectrumVisible` -> `BoosterViewModel.setSpectrumVisible`; `DebugLogRing` hidup 2 menit sejak layanan dibuat + selagi UI tampak (+30 dtk), lanjut dengan `logcat -T`. Lebih dari 2 berkas kode atas permintaan eksplisit user (bereskan semua temuan sekaligus).
+
+## Batch 481: memori dilepas saat aplikasi ditutup
+
+- Cache gambar tampilan (batas total 72 MB) kini dibuang begitu aplikasi tak terlihat, tidak lagi tertahan selama Enhancer jalan.
+- NOT VERIFIED (CI/HP).
+
+**Rincian**: `onStop` (bukan saat rotasi) memanggil `clearDepthBitmapCache`/`clearReliefBitmapCache`; tanpa `recycle`. 3 berkas kode karena butuh antarmuka pelepas pada dua cache privat. Hasil audit lengkap di `PROJECT_STATE.md` [RESUME POINT] Batch 481.
+
 ## Batch 480: Subzero Cartography diperdalam, label tab tidak patah
 
 - Latar kini lembar peta kontur; kartu berkontur dengan dinding berstrata teal.

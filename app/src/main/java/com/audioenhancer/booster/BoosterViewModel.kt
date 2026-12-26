@@ -20,6 +20,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -352,6 +353,14 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
     // (Main.immediate) menjalankan loop langsung di dalam init. Awal `true` = perilaku lama.
     private val uiActive = MutableStateFlow(true)
 
+    // Batch 482: jumlah kartu spektrum yang sedang tampil (hitungan, aman bila dua komposisi tumpang tindih). 0 = loop 50 ms tidur,
+    // tak ada pembacaan, jadi Visualizer dijeda sendiri oleh layanan. WAJIB dideklarasi sebelum `init`.
+    private val spectrumViewers = MutableStateFlow(0)
+
+    fun setSpectrumVisible(visible: Boolean) {
+        spectrumViewers.update { (it + if (visible) 1 else -1).coerceAtLeast(0) }
+    }
+
     /** Batch 339: bypass idle hanya boleh mulai saat UI tertutup, jadi service perlu tahu status UI (null = belum konek; didorong lagi saat konek). */
     private fun pushUiVisibility() {
         service?.setUiVisible(uiActive.value)
@@ -483,6 +492,7 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
         // Batch 58 dulu sebelum tervalidasi).
         viewModelScope.launch {
             while (true) {
+                if (spectrumViewers.value == 0) spectrumViewers.first { it > 0 } // Batch 482
                 awaitUiActive()
                 if (bound) {
                     visualizerEffectState = service?.visualizerState ?: AudioEnhancerService.EffectState.UNAVAILABLE

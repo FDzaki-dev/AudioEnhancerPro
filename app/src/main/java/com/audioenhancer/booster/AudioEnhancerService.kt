@@ -56,6 +56,10 @@ class AudioEnhancerService : Service() {
     enum class EffectState { UNAVAILABLE, AVAILABLE, ENABLED, FAILED, CONTROL_LOST }
 
     companion object {
+        /** Batch 482: umur penampung log tanpa UI (sesudah layanan dibuat / sesudah UI tertutup). */
+        private const val LOG_RING_STARTUP_MS = 120_000L
+        private const val LOG_RING_LINGER_MS = 30_000L
+
         private const val TAG = "AudioEnhancerService"
         // Batch 264 (log Samsung SM-S711B: DynamicsProcessing ditolak device, lihat `DynamicsProfiles`): profil DynamicsProcessing yang sedang
         // dipakai (indeks ke `DynamicsProfiles.ORDER`) diingat selama proses hidup supaya device yang menolak profil lengkap tidak mengulang
@@ -573,6 +577,10 @@ class AudioEnhancerService : Service() {
     // tertunda sampai CPU bangun lagi; timer hilang kalau Service dibunuh OS lalu waktunya
     // sudah lewat saat restart (dibersihkan diam-diam, TIDAK memaksa stop).
     private val sleepHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    // Batch 482: proses `logcat` tak lagi hidup sepanjang layanan. Hidup selama jendela awal + selama UI terlihat; saat dibuka lagi,
+    // [DebugLogRing.start] menyambung dari baris terakhir. Di `sleepHandler` karena ACTION_STOP mengosongkan `guardHandler`.
+    private val logRingStop = Runnable { if (!uiVisible) DebugLogRing.stop() }
     private val sleepTick = object : Runnable {
         override fun run() {
             val endAt = PrefsHelper.getSleepTimerEndAt(this@AudioEnhancerService)
@@ -602,6 +610,7 @@ class AudioEnhancerService : Service() {
     override fun onCreate() {
         super.onCreate()
         DebugLogRing.start() // Batch 327: penampung log berjalan (buffer logcat sistem cepat tertimpa); dimulai PALING AWAL agar baris awal layanan ikut
+        sleepHandler.postDelayed(logRingStop, LOG_RING_STARTUP_MS) // Batch 482: tanpa UI, penampung hanya hidup selama jendela awal
         // Batch 45: "kunci" service ini di prioritas penjadwalan CPU tertinggi yang
         // disediakan Android buat kerja audio (sama seperti yang dipakai native audio
         // thread sistem), BUKAN cuma andalkan status "foreground service" (itu cuma
@@ -767,6 +776,7 @@ class AudioEnhancerService : Service() {
             android.util.Log.e(TAG, "Gagal unregister AudioDeviceCallback", e)
         }
         sleepHandler.removeCallbacks(sleepTick) // Batch 119 (prefs sengaja TIDAK dibersihkan)
+        sleepHandler.removeCallbacks(logRingStop) // Batch 482
         unregisterPlaybackGuard() // Batch 229
         guardHandler.removeCallbacksAndMessages(null)
         dumpProbeScope.cancel() // Batch 246 (CoroutineScope.cancel menghentikan probe yang berjalan)
@@ -2323,6 +2333,8 @@ class AudioEnhancerService : Service() {
     fun setUiVisible(visible: Boolean) {
         if (uiVisible == visible) return
         uiVisible = visible
+        sleepHandler.removeCallbacks(logRingStop) // Batch 482
+        if (visible) DebugLogRing.start() else sleepHandler.postDelayed(logRingStop, LOG_RING_LINGER_MS)
         guardHandler.post { refreshIdleBypass(if (visible) "ui-terbuka" else "ui-tertutup") }
     }
 
@@ -2479,6 +2491,10 @@ class AudioEnhancerService : Service() {
      *  ternyata masih belum granted (balik ke UNAVAILABLE apa adanya, tidak crash). */
     fun retryVisualizerPermission() {
         attachVisualizer()
+        // Batch 482: izin diberikan saat Enhancer MATI -> jangan biarkan capture jalan (pemeriksaan idle berhenti bila !isRunning).
+        if (!isRunning) {
+            try { visualizer?.enabled = false } catch (e: Exception) { android.util.Log.e(TAG, "Gagal menahan Visualizer saat Enhancer mati", e) }
+        }
     }
 
     // Batch 57 (audit Gap #14 "setting tetap disimpan walau engine gagal"): PrefsHelper

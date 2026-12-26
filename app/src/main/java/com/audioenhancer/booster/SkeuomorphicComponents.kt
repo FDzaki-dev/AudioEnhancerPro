@@ -393,6 +393,9 @@ private object DepthBitmapStore {
     private const val BYTES_PER_PIXEL = 4L
     private val map = LinkedHashMap<Any, ImageBitmap>(128, 0.75f, true)
 
+    /** Batch 481: hanya membuang referensi cache (tanpa `recycle`): bitmap yang masih dipakai cache gambar komposisi tetap sah. */
+    fun clear() = synchronized(map) { map.clear() }
+
     fun get(key: Any, build: () -> ImageBitmap): ImageBitmap = synchronized(map) {
         val hit = map[key]
         if (hit != null) {
@@ -412,6 +415,9 @@ private object DepthBitmapStore {
         }
     }
 }
+
+/** Batch 481: lepas cache dekorasi saat UI tak terlihat (proses tetap hidup lama karena service foreground). */
+internal fun clearDepthBitmapCache() = DepthBitmapStore.clear()
 
 /** Batch 190: pembungkus blok `drawWithCache` yang `equals`-nya = kesamaan KUNCI. `drawWithCache` (Compose UI 1.6)
  *  adalah `ModifierNodeElement` ber-`equals` pada lambda-nya, jadi rantai modifier yang diulang saat rekomposisi
