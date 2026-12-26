@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 489: Neumorphism jadi hutan pinus berembun
+
+- Latar baru: punggung pinus berlapis, kabut, dan bulan bercincin.
+- Kartu bentuk daun bertepi hijau pinus dengan ranting dan titik embun, label seksi berdaun, permukaan sedikit bernuansa pinus. Tema lain tidak berubah.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 488: Aurora Glass jadi jendela katedral
 
 - Latar baru: kaca kipas di puncak layar dengan tirai aurora bernada mint, periwinkle, dan mawar mutiara.

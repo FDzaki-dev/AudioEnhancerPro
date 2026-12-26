@@ -1458,6 +1458,8 @@ private fun SectionFlourish(spec: DepthOrnament, modifier: Modifier = Modifier) 
                 buildVernierRule(spec, midY, d)
             } else if (spec.kind == DepthOrnamentKind.LANCET) {
                 buildLancetRule(spec, midY, d)
+            } else if (spec.kind == DepthOrnamentKind.SPRIG) {
+                buildSprigRule(spec, midY, d)
             } else {
                 val line = Brush.horizontalGradient(
                     colors = listOf(spec.ring.copy(alpha = 0.9f), spec.ring.copy(alpha = 0f)),
@@ -1546,6 +1548,78 @@ private fun CacheDrawScope.buildLancetRule(spec: DepthOrnament, midY: Float, d: 
     return onDrawBehind {
         drawLine(brush = line, start = Offset(13f * d, midY), end = Offset(size.width, midY), strokeWidth = 1f * d)
         drawPath(gem, spec.limb)
+    }
+}
+
+/** Ornamen Neumorphism: tepi daun di dua pojok besar, ranting pinus di pojok bawah, tiga titik embun. */
+private class SprigOrnament(val edge: Path, val sprig: Path, val dew: Path, val edgeColor: Color, val sprigColor: Color, val dewColor: Color, val line: Stroke)
+
+/** [flip] = kartu cermin (pojok besar di kanan-atas dan kiri-bawah). [first]/[second] = radius pojok besar atas/bawah. */
+private fun buildSprigOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float, first: Float, second: Float, flip: Boolean): SprigOrnament? {
+    if (w < 150f * d || h < 64f * d) return null
+    val inset = 6f * d
+    val k = 1f - 0.5523f
+    fun x(v: Float) = if (flip) w - v else v
+    val a = max(first - inset, 1f)
+    val b = max(second - inset, 1f)
+    val edge = Path().apply {
+        moveTo(x(inset), min(inset + a * 1.8f, h - inset))
+        lineTo(x(inset), inset + a)
+        cubicTo(x(inset), inset + a * k, x(inset + a * k), inset, x(inset + a), inset)
+        lineTo(x(min(inset + a * 3f, w - inset)), inset)
+        moveTo(x(w - inset), max(h - inset - b * 1.8f, inset))
+        lineTo(x(w - inset), h - inset - b)
+        cubicTo(x(w - inset), h - inset - b * k, x(w - inset - b * k), h - inset, x(w - inset - b), h - inset)
+        lineTo(x(max(w - inset - b * 3f, inset)), h - inset)
+    }
+    val rootX = w - 16f * d
+    val rootY = h - 12f * d
+    val sprig = Path().apply {
+        moveTo(x(rootX), rootY)
+        lineTo(x(rootX - 34f * d), rootY - 22f * d)
+        for (i in 1..4) {
+            val px = rootX - i * 7f * d
+            val py = rootY - i * 4.5f * d
+            moveTo(x(px), py)
+            lineTo(x(px - 2f * d), py - 9f * d)
+            moveTo(x(px), py)
+            lineTo(x(px - 10f * d), py + 1f * d)
+        }
+    }
+    val dew = Path().apply {
+        listOf(0f to 2.4f, 9f to 1.6f, 15f to 1f).forEach { (dx, r) ->
+            addOval(Rect(Offset(x(inset + a * 3f + (6f + dx) * d).coerceIn(inset, w - inset), inset), r * d))
+        }
+    }
+    return SprigOrnament(
+        edge = edge,
+        sprig = sprig,
+        dew = dew,
+        edgeColor = spec.ring.copy(alpha = spec.ringAlpha),
+        sprigColor = spec.limb.copy(alpha = spec.limbAlpha),
+        dewColor = spec.star.copy(alpha = spec.starAlpha),
+        line = Stroke(width = 1.3f * d, cap = StrokeCap.Round)
+    )
+}
+
+private fun DrawScope.drawSprigOrnament(o: SprigOrnament) {
+    drawPath(o.edge, o.edgeColor, style = o.line)
+    drawPath(o.sprig, o.sprigColor, style = o.line)
+    drawPath(o.dew, o.dewColor)
+}
+
+/** Garis label seksi Neumorphism: tangkai memudar dengan daun kecil di pangkal. */
+private fun CacheDrawScope.buildSprigRule(spec: DepthOrnament, midY: Float, d: Float): DrawResult {
+    val stem = Brush.horizontalGradient(listOf(spec.ring, spec.ring.copy(alpha = 0f)), startX = 0f, endX = size.width)
+    val leaf = Path().apply {
+        moveTo(1f * d, midY)
+        quadraticBezierTo(6f * d, midY - 7f * d, 13f * d, midY)
+        quadraticBezierTo(8f * d, midY + 7f * d, 1f * d, midY)
+        close()
+    }
+    return onDrawBehind {
+        drawLine(brush = stem, start = Offset(13f * d, midY), end = Offset(size.width, midY), strokeWidth = 1f * d)
+        drawPath(leaf, spec.ring)
     }
 }
 
@@ -1657,6 +1731,13 @@ private fun Modifier.depthPlateSurface(
         } else {
             null
         }
+    val sprig: SprigOrnament? =
+        if (parts.ornament && ornamentSpec != null && ornamentSpec.kind == DepthOrnamentKind.SPRIG) {
+            val flip = corners != null && corners == style.tintedCardCorners
+            buildSprigOrnament(ornamentSpec, w, h, density, cornerPx?.get(if (flip) 1 else 0) ?: c, cornerPx?.get(if (flip) 3 else 2) ?: c, flip)
+        } else {
+            null
+        }
     val wi = w.roundToInt()
     val hi = h.roundToInt()
     val ops: DrawScope.() -> Unit = {
@@ -1665,6 +1746,7 @@ private fun Modifier.depthPlateSurface(
         if (ornament != null) drawCardOrnament(ornament)
         if (hud != null) drawHudOrnament(hud)
         if (lancet != null) drawLancetOrnament(lancet)
+        if (sprig != null) drawSprigOrnament(sprig)
         if (framePath != null) {
             drawPath(framePath, style.rimShade.copy(alpha = 0.40f), style = Stroke(width = frameStroke))
             translate(left = frameShiftX, top = frameShiftY) {
@@ -1677,7 +1759,7 @@ private fun Modifier.depthPlateSurface(
     // dirender SEKALI ke bitmap seukuran pelat lewat `ops` yang sama (urutan lapis identik), dipakai ulang lintas rekomposisi/tab lewat cache
     // global; per frame hanya 1 `drawImage`. Ukuran nol/terlalu besar = gambar langsung (fallback). Overlay depan (`front`) tak dipanggang.
     // Butiran saja = 1 operasi gambar (kotak ber-shader) -> tak ada yang dihemat dari bitmap; dipanggang hanya bila ada ornamen/alur ukir/facet/permukaan.
-    val worthBaking = ornament != null || hud != null || lancet != null || framePath != null || facets.isNotEmpty() || face != null
+    val worthBaking = ornament != null || hud != null || lancet != null || sprig != null || framePath != null || facets.isNotEmpty() || face != null
     val bakedWidth = ceil(w).toInt()
     val bakedHeight = ceil(h).toInt()
     val baked: ImageBitmap? =

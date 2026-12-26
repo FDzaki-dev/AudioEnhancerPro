@@ -849,7 +849,7 @@ data class DepthOrnament(
 )
 
 /** Batch 393: jenis ornamen pelat kartu. ORBIT = cincin orbit + satelit + rasi (Cosmic Orange); HUD = siku instrumen + strip atas (Aurora Borealis). */
-enum class DepthOrnamentKind { ORBIT, HUD, SUNSET, VERNIER, LANCET }
+enum class DepthOrnamentKind { ORBIT, HUD, SUNSET, VERNIER, LANCET, SPRIG }
 
 /** Batch 405: motif ukiran knob per tema (tombol daya 64 dp penuh; thumb slider 22 dp versi ringkas; thumb switch 16 dp polos).
  *  BEAD = manik kaca (cincin cekung + kilau sabit), ARCH = lengkung dalam + batu kunci, VEIN = tulang daun, GRIP = alur genggam tutup fader,
@@ -956,12 +956,23 @@ val NeumoKnobCorners = DepthCorners(32.dp, 6.dp, 32.dp, 6.dp)
 /** Batch 405: knob Neumorphism = daun — tulang daun diagonal (ujung kiri-bawah ke kanan-atas) dengan urat cabang. */
 val NeumoKnobDecor = DepthKnobDecor(DepthKnobMotif.VEIN, tint = NeumoMistyPine, tintAlpha = 0.98f)
 
+/** Ornamen "daun pinus berembun": tepi daun mengikuti dua pojok besar, ranting pinus, dan titik embun. Wajib di atas [NeumoDepth]. */
+val NeumoCardOrnament = DepthOrnament(
+    ring = NeumoMistyPine,
+    ringAlpha = 0.75f,
+    limb = NeumoMistyPine,
+    limbAlpha = 0.50f,
+    star = Color(0xFFD8EDE4),
+    starAlpha = 0.80f,
+    kind = DepthOrnamentKind.SPRIG
+)
+
 /** Neumorphism (Blade Runner): slate gelap, bentuk "leaf" asimetris (B217), tombol/tab pil, bevel tipis. */
 val NeumoDepth = DepthStyle(
     lightX = -0.5522f,
     lightY = -0.8337f,
-    faceTop = Color(0xFF2B3A52),
-    faceBottom = Color(0xFF1D2A3D),
+    faceTop = Color(0xFF283C49),
+    faceBottom = Color(0xFF1A2A33),
     rimLight = Color(0xFFF8FAFC),
     rimLightAlpha = 0.38f,
     rimShade = Color(0xFF03060C),
@@ -981,7 +992,8 @@ val NeumoDepth = DepthStyle(
     knobShape = NeumoKnobCorners.shape,
     knobDecor = NeumoKnobDecor,
     chipShape = NeumoChipShape,
-    trackShape = NeumoTrackShape
+    trackShape = NeumoTrackShape,
+    ornament = NeumoCardOrnament
 )
 
 /** Batch 405: knob Studio Equalizer = tutup fader — alur genggam tegak + garis tepi muka modul beraksen hijau neon. */
@@ -2302,6 +2314,58 @@ internal fun AuroraGlassBackdropLayer(screenBrush: Brush, grainAlpha: Float, mod
                 onDrawBehind {
                     curtains.forEach { drawPath(it.first, it.second) }
                     drawPath(tracery, lead, style = stroke)
+                }
+            }
+            .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)
+    )
+}
+
+/** Latar "hutan pinus berkabut": bulan bercincin di kanan atas, tiga lapis punggung pinus di dasar layar, dipisah pita kabut.
+ *  Statis, path dan kuas dibangun sekali di cache gambar, satu layer luring. */
+@Composable
+internal fun NeumoGroveBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .background(screenBrush)
+            .drawWithCache {
+                val dp = 1.dp.toPx()
+                val w = size.width
+                val h = size.height
+                val ridges = (0..2).map { layer ->
+                    val base = h * (0.80f + layer * 0.07f)
+                    val step = (22f + layer * 9f) * dp
+                    val path = Path().apply {
+                        moveTo(0f, h)
+                        lineTo(0f, base)
+                        var x = 0f
+                        var i = layer
+                        while (x < w) {
+                            val dune = sin(x / w * 5f + layer * 2f) * 18f * dp
+                            val tall = step * (1.3f + (i % 3) * 0.45f)
+                            lineTo(x + step / 2f, base + dune - tall)
+                            lineTo(x + step, base + dune)
+                            x += step
+                            i++
+                        }
+                        lineTo(x, h)
+                        close()
+                    }
+                    path to NeumoMistyPine.copy(alpha = 0.07f + layer * 0.03f)
+                }
+                val fog = Brush.verticalGradient(
+                    listOf(Color.Transparent, NeumoMistyPine.copy(alpha = 0.10f), Color.Transparent),
+                    startY = h * 0.68f,
+                    endY = h * 0.92f
+                )
+                val moon = Offset(w * 0.82f, h * 0.11f)
+                val halo = Stroke(width = 1f * dp)
+                onDrawBehind {
+                    drawCircle(NeumoMistyPine.copy(alpha = 0.12f), radius = 26f * dp, center = moon)
+                    drawCircle(NeumoMistyPine.copy(alpha = 0.14f), radius = 40f * dp, center = moon, style = halo)
+                    ridges.forEach { drawPath(it.first, it.second) }
+                    drawRect(brush = fog)
                 }
             }
             .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)

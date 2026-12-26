@@ -494,6 +494,11 @@ class MainActivity : ComponentActivity() {
 @androidx.compose.runtime.Composable
 private fun FlatBackdropLayer(screenBrush: Brush, grainAlpha: Float) {
     // Batch 488: Aurora Glass punya latar sendiri (jendela kipas + tirai aurora), tetap satu layer luring.
+    // Batch 489: Neumorphism = hutan pinus berkabut.
+    if (screenBrush === NeumoScreenBackgroundBrush) {
+        NeumoGroveBackdropLayer(screenBrush, grainAlpha)
+        return
+    }
     if (screenBrush === AuroraScreenBackgroundBrush) {
         AuroraGlassBackdropLayer(screenBrush, grainAlpha)
         return
