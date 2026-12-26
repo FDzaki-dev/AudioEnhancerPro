@@ -67,6 +67,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -2059,6 +2060,7 @@ internal fun SkeuTabBar(
                 .pointerInput(count) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
+                        val downTaken = down.isConsumed // Batch 477: sentuhan penghenti gulir bukan ketukan tab
                         val slotW = size.width.toFloat() / count
                         if (slotW <= 0f) return@awaitEachGesture
                         val maxUnit = (count - 1).toFloat()
@@ -2071,6 +2073,9 @@ internal fun SkeuTabBar(
                             while (true) {
                                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
                                 if (change == null || !change.pressed) {
+                                    // Batch 476: lepas yang sudah dikonsumsi = gestur DIBATALKAN sistem (mis. Kembali dari tepi layar) atau
+                                    // direbut pihak lain -> jangan pindah tab; `finally` mengembalikan pill bila sedang digeser.
+                                    if (change == null || change.isConsumed) return@awaitEachGesture
                                     if (dragging) {
                                         draggingFlag[0] = false
                                         val vUnits = (tracker.calculateVelocity().x / slotW).coerceIn(-6f, 6f)
@@ -2081,7 +2086,7 @@ internal fun SkeuTabBar(
                                         // B194: tab tujuan beda dari tik terakhir (mis. flick pendek) = tik penutup.
                                         if (target != tickSlot) haptics.click()
                                         if (target != latestSelected) latestOnSelect(target)
-                                    } else if (!decided) {
+                                    } else if (!decided && !downTaken) {
                                         val index = (down.position.x / slotW).toInt().coerceIn(0, count - 1)
                                         if (index != latestSelected) {
                                             glideTo(index.toFloat())
@@ -2346,7 +2351,17 @@ internal fun SkeuBottomSheet(
                         Modifier
                             .fillMaxSize()
                             .background(BottomSheetDefaults.ScrimColor)
-                            .pointerInput(Unit) { detectTapGestures { latestDismiss.value() } }
+                            // Batch 477: hanya KETUKAN yang menutup; geseran di latar gelap tidak lagi menutup lembar.
+                            .pointerInput(Unit) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown()
+                                    val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+                                    if ((up.position - down.position).getDistance() < viewConfiguration.touchSlop) {
+                                        up.consume()
+                                        latestDismiss.value()
+                                    }
+                                }
+                            }
                     )
                     Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 32.dp), contentAlignment = Alignment.BottomCenter) {
                         Surface(

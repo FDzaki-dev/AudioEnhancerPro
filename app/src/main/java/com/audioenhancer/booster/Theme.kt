@@ -8,6 +8,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.em
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -2550,6 +2552,7 @@ private val BorealShapes = Shapes(
  *  light. */
 val LocalIsDarkTheme = compositionLocalOf { true }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AudioEnhancerTheme(
     useDynamicColor: Boolean = false,
@@ -2629,8 +2632,11 @@ fun AudioEnhancerTheme(
         MaterialTheme(
             colorScheme = colors,
             typography = typography,
-            shapes = shapes,
-            content = content
-        )
+            shapes = shapes
+        ) {
+            // Batch 476 (permintaan user): pendar sentuh (ripple + kilau Android 12+) MATI di seluruh app, termasuk baris kartu
+            // `clickable`/`toggleable` dan komponen Material3. `null` = tanpa ripple; umpan balik tekan tetap dari bentuk cekung/skala.
+            CompositionLocalProvider(LocalRippleConfiguration provides null, content = content)
+        }
     }
 }

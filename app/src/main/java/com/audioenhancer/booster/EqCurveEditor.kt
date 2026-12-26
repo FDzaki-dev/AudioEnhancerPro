@@ -15,7 +15,10 @@ package com.audioenhancer.booster
 // fitur ini murni tambahan visual di layer UI.
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -166,45 +169,44 @@ internal fun EqCurveEditor(
                 // sentuhan DI MANA PUN di sepanjang kanvas 150dp ini (termasuk swipe yang
                 // cuma numpang lewat, bukan diniatkan pegang titik) langsung mengubah nilai
                 // band ke posisi-Y sentuhan itu. Fix: hit-test radius 2D (x DAN y) di
-                // sekitar posisi RENDER titik terdekat — drag CUMA mulai kalau sentuhan-
-                // turun ada dalam `hitRadiusPx` (>radius visual titik, tetap nyaman
-                // disentuh) dari titik itu. Di luar radius: `draggedBand` TETAP -1
-                // (default `remember`, tidak diubah), 0 band berubah, 0 haptic — dan tetap
-                // -1 SEPANJANG sisa gesture (guard `if (draggedBand < 0) return@` di
-                // lambda `onDrag` di bawah, sudah ada sejak awal) walau jari terus
-                // bergerak kemana pun setelahnya. Jarak dihitung kuadrat (hindari sqrt)
-                // biar 0 dependency ke extension `Offset.getDistance()`.
+                // sekitar posisi RENDER titik terdekat; di luar radius: 0 band berubah, 0 haptic.
                 val hitRadiusPx = 28.dp.toPx()
-                detectDragGestures(
-                    onDragStart = { offset ->
-                        val w = size.width.toFloat()
-                        val h = size.height.toFloat()
-                        val lv = latestLevels
-                        val lMin = latestMin
-                        val lMax = latestMax
-                        val stepX = w / (bandCount - 1).coerceAtLeast(1)
-                        val nearest = (offset.x / stepX).roundToInt().coerceIn(0, bandCount - 1)
-                        val nearestX = nearest * stepX
-                        val current = lv.getOrElse(nearest) { 0 }
-                        val nearestY = eqLevelToY(current, lMin, lMax, topPad, bottomPad, h)
-                        val dx = offset.x - nearestX
-                        val dy = offset.y - nearestY
-                        if (dx * dx + dy * dy <= hitRadiusPx * hitRadiusPx) {
-                            draggedBand = nearest
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            val newLevel = eqYToLevel(offset.y, lMin, lMax, topPad, bottomPad, h)
-                            if (newLevel != current) latestOnBandChange(nearest, newLevel)
+                // Batch 477: hit-test SEBELUM mengklaim gestur. `detectDragGestures` lama mengonsumsi setiap geseran walau
+                // tak ada titik terpegang -> gulir lembar macet di area kurva. Di luar radius kini 0 event dikonsumsi.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    if (down.isConsumed) return@awaitEachGesture // sentuhan yang menghentikan gulir bukan pegangan titik
+                    val w = size.width.toFloat()
+                    val h = size.height.toFloat()
+                    val stepX = w / (bandCount - 1).coerceAtLeast(1)
+                    val band = (down.position.x / stepX).roundToInt().coerceIn(0, bandCount - 1)
+                    val pointY = eqLevelToY(
+                        latestLevels.getOrElse(band) { 0 }, latestMin, latestMax, topPad, bottomPad, h
+                    )
+                    val dx = down.position.x - band * stepX
+                    val dy = down.position.y - pointY
+                    if (dx * dx + dy * dy > hitRadiusPx * hitRadiusPx) return@awaitEachGesture
+
+                    fun setFromY(y: Float) {
+                        val newLevel = eqYToLevel(y, latestMin, latestMax, topPad, bottomPad, h)
+                        // Batch 188: lewati kalau tetap di notch yang sama.
+                        if (newLevel != latestLevels.getOrElse(band) { 0 }) latestOnBandChange(band, newLevel)
+                    }
+
+                    // Ketukan tanpa geser tetap tak mengubah nilai (B137).
+                    val start = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+                        ?: return@awaitEachGesture
+                    draggedBand = band
+                    try {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        setFromY(start.position.y)
+                        drag(start.id) { change ->
+                            setFromY(change.position.y)
+                            change.consume()
                         }
-                        // else: sentuhan di luar radius titik manapun -> dibiarkan, 0 efek.
-                    },
-                    onDragEnd = { draggedBand = -1 },
-                    onDragCancel = { draggedBand = -1 }
-                ) { change, _ ->
-                    val band = draggedBand
-                    if (band < 0) return@detectDragGestures
-                    val newLevel = eqYToLevel(change.position.y, latestMin, latestMax, topPad, bottomPad, size.height.toFloat())
-                    // Batch 188: lewati kalau tetap di notch yang sama → 0 apply efek/tulis prefs/recompose berulang.
-                    if (newLevel != latestLevels.getOrElse(band) { 0 }) latestOnBandChange(band, newLevel)
+                    } finally {
+                        draggedBand = -1
+                    }
                 }
             }
     ) {

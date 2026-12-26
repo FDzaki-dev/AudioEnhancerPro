@@ -1,5 +1,18 @@
 # Changelog
 
+## Batch 477: sisa masalah sentuhan dibereskan
+
+- Lembar Equalizer kini bisa digulir dari area kosong kurva.
+- Menyentuh untuk menghentikan gulir tidak lagi memindahkan tab.
+- Lembar bawah hanya tertutup oleh ketukan di latar gelap, bukan geseran.
+- NOT VERIFIED (CI/HP).
+
+## Batch 476: pendar saat menyentuh kartu dimatikan
+
+- Efek pendar/ripple saat menyentuh kartu dan tombol kini mati di seluruh aplikasi.
+- Gestur Kembali yang dimulai di atas bilah tab tidak lagi ikut memindahkan tab.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 475: identitas Synthwave Noir diperkuat
 
 - Matahari senja terbelah dan cakrawala neon pindah ke header, tidak lagi tertutup kartu.
