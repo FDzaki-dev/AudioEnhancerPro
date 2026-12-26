@@ -87,10 +87,10 @@ class SpaceBackdropTest {
     }
 
     @Test
-    fun `only cosmic orange aurora borealis and synthwave enable the card ornament`() {
+    fun `only cosmic orange aurora borealis synthwave and subzero enable the card ornament`() {
         val theme = code(themeSource)
         val assignments = Regex("""\bornament\s*=\s*""").findAll(theme).count()
-        assertEquals("SpaceDepth, BorealDepth, SynthwaveDepth, dan salinan fase Boreal (B420) yang memberi ornamen", 4, assignments)
+        assertEquals("SpaceDepth, BorealDepth, SynthwaveDepth, SubzeroDepth, dan salinan fase Boreal (B420) yang memberi ornamen", 5, assignments)
         assertTrue("salinan fase memakai BorealDepth.copy", theme.contains("BorealDepth.copy(ornament = phasedOrnament"))
         val spaceDepth = theme.substringAfter("val SpaceDepth = DepthStyle(").substringBefore("\n)\n")
         assertTrue(spaceDepth.contains("ornament = SpaceCardOrnament"))
@@ -446,13 +446,13 @@ class SpaceBackdropTest {
         val theme = code(themeSource)
         // B421: `buildBorealSkeuTokens` menyalin BorealDepth dgn `knobDecor = phasedKnob` (salinan fase, bukan profil kedalaman ke-9): dikecualikan dari hitungan profil.
         val assigned = Regex("""\bknobDecor\s*=\s*(\w+)""").findAll(theme).map { it.groupValues[1] }.filter { it != "phasedKnob" }.toList()
-        assertEquals("9 profil kedalaman = 9 dekor knob", 9, assigned.size)
-        assertEquals("tiap tema punya objek dekor sendiri", 9, assigned.toSet().size)
+        assertEquals("10 profil kedalaman = 10 dekor knob", 10, assigned.size)
+        assertEquals("tiap tema punya objek dekor sendiri", 10, assigned.toSet().size)
         val motifs = assigned.map { name ->
             val decl = theme.substringAfter("val $name = DepthKnobDecor(").substringBefore("\n")
             checkNotNull(Regex("""DepthKnobMotif\.(\w+)""").find(decl)) { "motif $name tidak ditemukan" }.groupValues[1]
         }
-        assertEquals("motif tiap tema BEDA", 9, motifs.toSet().size)
+        assertEquals("motif tiap tema BEDA", 10, motifs.toSet().size)
         assigned.forEach { name ->
             assertTrue(
                 "$name wajib di atas profil pemakainya (inisialisasi berurutan)",

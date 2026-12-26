@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.DrawResult
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas as GfxCanvas
@@ -150,7 +151,9 @@ internal data class ReliefTokens(
     val extrude3: Color,
     val accent: Color,
     val accentWall: Color,
-    val accentRim: Color
+    val accentRim: Color,
+    /** Batch 478: true = lempeng DATAR tanpa gradasi/kilap (Subzero Cartography) + tekstur batimetri di rongga besar. */
+    val flat: Boolean = false
 )
 
 /** Synthwave Noir: hex persis dari spesifikasi (bukan turunan tangga luminans). */
@@ -166,6 +169,22 @@ private val ReliefSynthwave = ReliefTokens(
     accent = SynthAccent,
     accentWall = SynthAccentLo,
     accentRim = SynthAccentHi
+)
+
+/** Subzero Cartography: hex persis dari spesifikasi; aksen blok = Boreal Teal, dinding = Deep Fjord, kunci = Glacial Ice. */
+private val ReliefSubzero = ReliefTokens(
+    recessedBg = SubzeroWell,
+    canvasBg = SubzeroCanvas,
+    raisedBg = SubzeroRaised,
+    rimLight = SubzeroRimLight,
+    rimDark = SubzeroRimDark,
+    extrude1 = SubzeroExtrude1,
+    extrude2 = SubzeroExtrude2,
+    extrude3 = SubzeroExtrude3,
+    accent = SubzeroAccent,
+    accentWall = SubzeroAccentLo,
+    accentRim = SubzeroAccentHi,
+    flat = true
 )
 
 /** Bawaan netral gelap (dipakai bila tema belum menyuntikkan token). */
@@ -214,6 +233,7 @@ internal fun reliefTokensFor(style: AppThemeStyle, auroraPhase: Int = 0): Relief
     AppThemeStyle.AURORA_BOREALIS -> reliefTokensFrom(BorealBackground, borealPhaseAccent(auroraPhase))
     AppThemeStyle.RETRO_HARDWARE -> reliefTokensFrom(RetroChassis, RetroAmber)
     AppThemeStyle.SYNTHWAVE_NOIR -> ReliefSynthwave
+    AppThemeStyle.SUBZERO_CARTOGRAPHY -> ReliefSubzero
 }
 
 internal val LocalReliefTokens = compositionLocalOf { ReliefNeutralDark }
@@ -246,6 +266,12 @@ internal fun reliefTactileLayers(t: ReliefTokens): List<Color> = listOf(t.extrud
 
 /** Aksen: dinding sewarna aksen, ujung tetap dikunci rim terang. */
 internal fun reliefAccentLayers(t: ReliefTokens, depth: Int): List<Color> = List(depth - 1) { t.accentWall } + t.rimLight
+
+/** Lempeng datar: tiga dinding lurus lalu kunci rim terang di dasar (engine relief vertikal, X = 0). */
+internal fun reliefFlatLayers(t: ReliefTokens): List<Color> = listOf(t.extrude1, t.extrude2, t.extrude3, t.rimLight)
+
+/** Blok aksen datar: tiga dinding Deep Fjord lalu kunci Glacial Ice (`.sc-accent-raised`). */
+internal fun reliefFlatAccentLayers(t: ReliefTokens): List<Color> = List(3) { t.accentWall } + t.accentRim
 
 /** Permukaan cembung: bahu atas terang, perut gelap, sedikit pantulan balik di tepi bawah. */
 internal fun reliefConvexStops(t: ReliefTokens): List<Pair<Float, Color>> = listOf(
@@ -478,6 +504,68 @@ private fun CacheDrawScope.buildCardSlab(path: Path, t: ReliefTokens): ReliefSla
     )
 }
 
+/** Peta dasar laut di rongga besar: kontur batimetri (7 %), sumur bertingkat lapis dalam, penanda bidik 9 dp. */
+private class ReliefChart(val clip: Path, val contours: Path, val step: Path?, val marks: Path?, val linePx: Float)
+
+private const val CHART_MIN_WIDTH_DP = 96
+private const val CHART_MIN_HEIGHT_DP = 48
+private const val CHART_STEP_MIN_HEIGHT_DP = 64
+private const val CHART_CONTOUR_ALPHA = 0.07f
+private const val CHART_LOOPS = 7
+private const val CHART_SEGMENTS = 48
+
+/** null bila rongga terlalu kecil (trek slider, sakelar, soket ikon): di sana tekstur hanya jadi kotoran. */
+private fun CacheDrawScope.buildChart(clip: Path): ReliefChart? {
+    val w = size.width
+    val h = size.height
+    if (w < CHART_MIN_WIDTH_DP.dp.toPx() || h < CHART_MIN_HEIGHT_DP.dp.toPx()) return null
+    val d = 1.dp.toPx()
+    val contours = Path()
+    val centers = listOf(Offset(w * 0.22f, h * 0.70f), Offset(w * 0.80f, h * 0.15f))
+    for (center in centers) {
+        for (k in 1..CHART_LOOPS) {
+            val radius = k * 13f * d
+            for (i in 0..CHART_SEGMENTS) {
+                val angle = (i % CHART_SEGMENTS) * (2.0 * Math.PI / CHART_SEGMENTS)
+                val wobble = 1.0 + 0.14 * kotlin.math.sin(3 * angle + k * 0.5) + 0.07 * kotlin.math.cos(5 * angle)
+                val x = center.x + (radius * wobble * kotlin.math.cos(angle) * 1.35).toFloat()
+                val y = center.y + (radius * wobble * kotlin.math.sin(angle)).toFloat()
+                if (i == 0) contours.moveTo(x, y) else contours.lineTo(x, y)
+            }
+        }
+    }
+    val deep = h >= CHART_STEP_MIN_HEIGHT_DP.dp.toPx()
+    val step = if (deep) Path().apply { addRect(Rect(4f * d, 5f * d, w - 4f * d, h - 4f * d)) } else null
+    val marks = if (deep) {
+        Path().apply {
+            val arm = 4.5f * d
+            for (p in listOf(Offset(11f * d, 12f * d), Offset(w - 11f * d, h - 11f * d))) {
+                moveTo(p.x - arm, p.y)
+                lineTo(p.x + arm, p.y)
+                moveTo(p.x, p.y - arm)
+                lineTo(p.x, p.y + arm)
+            }
+        }
+    } else {
+        null
+    }
+    return ReliefChart(clip, contours, step, marks, d)
+}
+
+private fun DrawScope.drawChart(c: ReliefChart, t: ReliefTokens) {
+    val hair = Stroke(width = c.linePx)
+    clipPath(c.clip) {
+        drawPath(c.contours, t.accentRim.copy(alpha = CHART_CONTOUR_ALPHA), style = hair)
+        val step = c.step
+        if (step != null) {
+            translate(0f, c.linePx) { drawPath(step, t.rimLight.copy(alpha = 0.55f), style = hair) }
+            drawPath(step, t.rimDark, style = hair)
+        }
+        val marks = c.marks
+        if (marks != null) drawPath(marks, t.rimLight, style = hair)
+    }
+}
+
 /** [deepColor] non-null = lapis bayangan kedua 1 dp lebih dalam dari [insetDp] (`.z-recessed`); null = keadaan tekan (`.z-tactile:active`).
  *  Geseran ditambah [EDGE_DP] karena rim menutup 1 dp terluar, seperti `inset box-shadow` CSS yang mulai di dalam border. */
 private fun CacheDrawScope.buildWell(
@@ -518,7 +606,7 @@ private fun sideShade(edge: Float, mid: Float, widthPx: Float): Brush = Brush.ho
 internal fun Modifier.reliefConvex(tokens: ReliefTokens, shape: Shape): Modifier =
     reliefDraw("convex", tokens, shape) {
         val path = reliefPath(shape)
-        val walls = reliefWallColors(tokens)
+        val walls = if (tokens.flat) reliefFlatLayers(tokens) else reliefWallColors(tokens)
         val step = 1.dp.toPx()
         val extent = CONTACT_STEPS.first().first.dp.toPx()
         val face = verticalStops(reliefConvexStops(tokens), size.height)
@@ -536,14 +624,20 @@ internal fun Modifier.reliefConvex(tokens: ReliefTokens, shape: Shape): Modifier
         val topLight = reliefBand(path, rimWidth, lerp(tokens.rimLight, Color.White, 0.45f).copy(alpha = 0.80f))
         val bottomLight = reliefBand(path, -rimWidth, lerp(tokens.rimLight, Color.White, 0.15f).copy(alpha = 0.45f))
         val contact = CONTACT_STEPS.map { (depthDp, alpha) -> depthDp.dp.toPx() to Color.Black.copy(alpha = alpha) }
+        val edge = EDGE_DP.dp.toPx()
         val ops: DrawScope.() -> Unit = {
-            for ((dy, color) in contact) translate(0f, dy) { drawPath(path, color) }
+            if (!tokens.flat) for ((dy, color) in contact) translate(0f, dy) { drawPath(path, color) }
             for (i in walls.size downTo 1) translate(0f, i * step) { drawPath(path, walls[i - 1]) }
-            drawPath(path, face)
-            drawPath(path, gloss)
-            drawPath(path, sides)
-            drawPath(topLight.path, topLight.color)
-            drawPath(bottomLight.path, bottomLight.color)
+            if (tokens.flat) {
+                drawPath(path, tokens.raisedBg)
+                drawRim(path, tokens.rimLight, edge)
+            } else {
+                drawPath(path, face)
+                drawPath(path, gloss)
+                drawPath(path, sides)
+                drawPath(topLight.path, topLight.color)
+                drawPath(bottomLight.path, bottomLight.color)
+            }
         }
         val image = bakeRelief(
             RELIEF_KIND_CONVEX, shape, tokens, false, 0, density, layoutDirection,
@@ -583,7 +677,10 @@ internal fun Modifier.reliefConcave(tokens: ReliefTokens, shape: Shape): Modifie
 internal fun Modifier.reliefRaised(tokens: ReliefTokens, shape: Shape, accent: Boolean = false): Modifier =
     reliefDraw("raised", tokens, shape, accent) {
         val slab = if (accent) {
-            buildSlab(reliefOutline(shape), tokens.accent, tokens.accentRim, reliefAccentLayers(tokens, ACCENT_RAISED_DEPTH))
+            val walls = if (tokens.flat) reliefFlatAccentLayers(tokens) else reliefAccentLayers(tokens, ACCENT_RAISED_DEPTH)
+            buildSlab(reliefOutline(shape), tokens.accent, tokens.accentRim, walls)
+        } else if (tokens.flat) {
+            buildSlab(reliefOutline(shape), tokens.raisedBg, tokens.rimLight, reliefFlatLayers(tokens))
         } else {
             buildCardSlab(reliefPath(shape), tokens)
         }
@@ -609,11 +706,16 @@ internal fun Modifier.reliefRecessed(
         } else {
             buildWell(reliefPath(shape), tokens.recessedBg, tokens.rimDark, tokens.extrude3, tokens.rimLight, insetDp)
         }
+        val chart = if (tokens.flat && !accent) buildChart(well.path) else null
+        val ops: DrawScope.() -> Unit = {
+            drawWell(well)
+            if (chart != null) drawChart(chart, tokens)
+        }
         // Batch 378: dipanggang ke 1 bitmap seukuran elemen; fallback = gambar path langsung.
         val image = bakeRelief(
             RELIEF_KIND_WELL, shape, tokens, accent, insetDp, density, layoutDirection, size.width, size.height
-        ) { bw, bh -> renderReliefBitmap(bw, bh) { drawWell(well) } }
-        if (image != null) onDrawBehind { drawImage(image) } else onDrawBehind { drawWell(well) }
+        ) { bw, bh -> renderReliefBitmap(bw, bh, ops) }
+        if (image != null) onDrawBehind { drawImage(image) } else onDrawBehind(ops)
     }
 
 /** (5) TACTILE PUSH ELEMENT (+Z <-> -Z): diam = timbul dgn ekstrusi 3 dp; ditekan = turun 2 dp lalu cekung dgn bayangan dalam 3 dp

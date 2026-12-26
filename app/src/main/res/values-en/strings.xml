@@ -124,6 +124,8 @@
     <string name="theme_style_boreal_desc">Turn on Aurora Borealis — a night-blue polar sky with neon emerald and polar cyan accents, raised cards with thin instrument-style edges, and high text contrast. Off = Midnight Glass (default).</string>
     <string name="theme_style_synth_title">Synthwave Noir</string>
     <string name="theme_style_synth_desc">Turn on Synthwave Noir: calm night neon with muted magenta-violet, sharp corners, an engraved horizon grid and a sliced sun. Off = Midnight Glass (default).</string>
+    <string name="theme_style_subzero_title">Subzero Cartography</string>
+    <string name="theme_style_subzero_desc">Turn on Subzero Cartography: a deep-sea mapping instrument in dark slate and muted teal, square corners, depth contours, vernier scales and a brass datum pin. Off = Midnight Glass (default).</string>
     <string name="theme_style_retro_title">Retro Hardware</string>
     <string name="theme_style_retro_desc">Charcoal metal chassis with studio amber accents.</string>
 

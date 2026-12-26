@@ -152,6 +152,7 @@ class MainActivity : ComponentActivity() {
                 PrefsHelper.APP_THEME_AURORA_BOREALIS -> AppThemeStyle.AURORA_BOREALIS
                 PrefsHelper.APP_THEME_RETRO_HARDWARE -> AppThemeStyle.RETRO_HARDWARE
                 PrefsHelper.APP_THEME_SYNTHWAVE_NOIR -> AppThemeStyle.SYNTHWAVE_NOIR
+                PrefsHelper.APP_THEME_SUBZERO_CARTOGRAPHY -> AppThemeStyle.SUBZERO_CARTOGRAPHY
                 else -> AppThemeStyle.AMOLED_GLASS
             }
             // Batch 31: WAJIB dark-mode — tidak ada lagi themeMode/isSystemInDarkTheme
@@ -185,6 +186,7 @@ class MainActivity : ComponentActivity() {
                     AppThemeStyle.AURORA_BOREALIS -> BorealScreenBackgroundBrush
                     AppThemeStyle.RETRO_HARDWARE -> RetroScreen.preset.brush
                     AppThemeStyle.SYNTHWAVE_NOIR -> SynthwaveScreenBackgroundBrush
+                    AppThemeStyle.SUBZERO_CARTOGRAPHY -> SubzeroScreenBackgroundBrush
                     else -> ScreenBackgroundBrush
                 }
                 // Batch 352: latar tema Space (gradien + kosmos + butiran) = satu layer luring di Box SAUDARA di belakang konten
@@ -199,12 +201,13 @@ class MainActivity : ComponentActivity() {
                 // Batch 391 (Aurora Borealis Fase 2): kanvas ramai statis (bintang + kisi) = layer luring sendiri `BorealBackdropLayer`.
                 val auroraBackdrop = appThemeStyle == AppThemeStyle.AURORA_BOREALIS
                 val synthBackdrop = appThemeStyle == AppThemeStyle.SYNTHWAVE_NOIR
-                val flatCachedBackdrop = !cachedBackdrop && !auroraBackdrop && !synthBackdrop && LocalSkeuTokens.current.depth != null
+                val subzeroBackdrop = appThemeStyle == AppThemeStyle.SUBZERO_CARTOGRAPHY
+                val flatCachedBackdrop = !cachedBackdrop && !auroraBackdrop && !synthBackdrop && !subzeroBackdrop && LocalSkeuTokens.current.depth != null
                 Surface(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(
-                            if (cachedBackdrop || flatCachedBackdrop || auroraBackdrop || synthBackdrop) {
+                            if (cachedBackdrop || flatCachedBackdrop || auroraBackdrop || synthBackdrop || subzeroBackdrop) {
                                 Modifier
                             } else {
                                 // B182: butiran latar kulit gelap (Old Money). B187: ikut SEMUA tema yang punya profil
@@ -226,6 +229,7 @@ class MainActivity : ComponentActivity() {
                     if (flatCachedBackdrop) FlatBackdropLayer(screenBrush, backdropGrain)
                     if (auroraBackdrop) BorealBackdropLayer(screenBrush, backdropGrain)
                     if (synthBackdrop) SynthwaveBackdropLayer(screenBrush)
+                    if (subzeroBackdrop) SubzeroBackdropLayer(screenBrush)
                     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                     RetroChassisShell(appThemeStyle == AppThemeStyle.RETRO_HARDWARE, Modifier.fillMaxSize()) {
                     // Batch 149: rememberSaveable — rotasi layar (Activity di-recreate, manifest tanpa

@@ -27,8 +27,8 @@ class ReliefEngineTest {
 
     @Test
     fun `token semua tema memenuhi kontrak rim dan dinding ekstrusi`() {
-        // Synthwave Noir memakai hex spesifikasi apa adanya (rimDark lebih dekat ke kanvas): diuji terpisah di bawah.
-        val derived = AppThemeStyle.values().filter { it != AppThemeStyle.SYNTHWAVE_NOIR }.map { reliefTokensFor(it) }
+        // Synthwave Noir dan Subzero Cartography memakai hex spesifikasi apa adanya (rimDark lebih dekat ke kanvas): diuji terpisah.
+        val derived = AppThemeStyle.values().filter { it != AppThemeStyle.SYNTHWAVE_NOIR && it != AppThemeStyle.SUBZERO_CARTOGRAPHY }.map { reliefTokensFor(it) }
         val synth = reliefTokensFor(AppThemeStyle.SYNTHWAVE_NOIR)
         assertTrue(lightnessOf(synth.rimDark) < lightnessOf(synth.recessedBg))
         assertTrue(lightnessOf(synth.raisedBg) > lightnessOf(synth.extrude1))
@@ -73,12 +73,12 @@ class ReliefEngineTest {
     }
 
     @Test
-    fun `pemetaan tema mencakup kesembilan gaya`() {
+    fun `pemetaan tema mencakup semua gaya`() {
         val start = source.indexOf("internal fun reliefTokensFor(")
         val end = source.indexOf("internal val LocalReliefTokens")
         assertTrue(start in 0 until end)
         val body = source.substring(start, end)
-        for (name in listOf("AMOLED_GLASS", "RADICAL_SKEUO", "SKEUOMORPHISM", "STUDIO_EQ", "SERENE_M3", "OLD_MONEY", "SPACE", "AURORA_BOREALIS", "SYNTHWAVE_NOIR")) {
+        for (name in listOf("AMOLED_GLASS", "RADICAL_SKEUO", "SKEUOMORPHISM", "STUDIO_EQ", "SERENE_M3", "OLD_MONEY", "SPACE", "AURORA_BOREALIS", "SYNTHWAVE_NOIR", "SUBZERO_CARTOGRAPHY")) {
             assertTrue("gaya $name belum dipetakan", body.contains("AppThemeStyle.$name ->"))
         }
     }
@@ -183,6 +183,20 @@ class ReliefEngineTest {
         val main = read("MainActivity.kt")
         assertTrue(main.contains("if (auroraBackdrop) BorealBackdropLayer(screenBrush, backdropGrain)"))
         assertTrue(main.contains("val flatCachedBackdrop = !cachedBackdrop && !auroraBackdrop"))
+    }
+
+    @Test
+    fun `subzero cartography memakai hex spesifikasi lempeng datar dan kunci rim`() {
+        assertEquals("subzero_cartography", PrefsHelper.APP_THEME_SUBZERO_CARTOGRAPHY)
+        val t = reliefTokensFor(AppThemeStyle.SUBZERO_CARTOGRAPHY)
+        assertTrue(t.flat)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF19212B), t.raisedBg)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF10161D), t.canvasBg)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF090D12), t.recessedBg)
+        assertEquals(listOf(t.extrude1, t.extrude2, t.extrude3, t.rimLight), reliefFlatLayers(t))
+        assertEquals(listOf(t.accentWall, t.accentWall, t.accentWall, t.accentRim), reliefFlatAccentLayers(t))
+        assertTrue(lightnessOf(t.raisedBg) > lightnessOf(t.canvasBg) && lightnessOf(t.canvasBg) > lightnessOf(t.recessedBg))
+        assertTrue(lightnessOf(t.extrude1) > lightnessOf(t.extrude2) && lightnessOf(t.extrude2) > lightnessOf(t.extrude3))
     }
 
     private fun lightnessOf(c: androidx.compose.ui.graphics.Color): Float = reliefRgbToHsl(c.red, c.green, c.blue).lightness

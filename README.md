@@ -33,7 +33,7 @@ Aplikasi Android penjernih/penguat audio sistem (Kotlin + Jetpack Compose). Nama
 - Spectrum Visualizer 24 bar (butuh izin mikrofon hanya untuk membaca sinyal, bukan merekam).
 
 **Tampilan**
-- 8 tema gelap: **Midnight Glass** (default), **Aurora Glass**, **Neumorphism**, **Studio Equalizer**, **Serene M3**, **Old Money**, **Cosmic Orange**, **Aurora Borealis**. Semuanya berpelat timbul dan alur cekung fisik dengan bentuk khas masing-masing. Material You opsional (default mati).
+- 11 tema gelap: **Midnight Glass** (default), **Aurora Glass**, **Neumorphism**, **Studio Equalizer**, **Serene M3**, **Old Money**, **Cosmic Orange**, **Aurora Borealis**, **Retro Hardware**, **Synthwave Noir**, **Subzero Cartography**. Semuanya berpelat timbul dan alur cekung fisik dengan bentuk khas masing-masing. Material You opsional (default mati).
 - Layar utama 1 scroll vertikal, atau Mode Tab Horizontal opsional (Kontrol/Tampilan/Bantuan) dengan pill geser.
 - Widget home screen (tema luar angkasa biru-ungu), Quick Settings Tile (tahan = buka app), dan App Shortcuts.
 

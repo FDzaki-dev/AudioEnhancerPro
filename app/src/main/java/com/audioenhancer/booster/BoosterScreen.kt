@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.GraphicEq
@@ -70,6 +71,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -112,7 +114,7 @@ private fun ServiceStatusBadge(onRestartService: () -> Unit = {}) {
     }
 
     val statusTint = if (isRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-    SkeuTintedCard(tint = statusTint) {
+    SkeuTintedCard(tint = statusTint, anchor = true) {
         // Batch 294: tombol "Nyalakan Lagi" dipindah ke BARIS DI BAWAH teks (rata kanan). Sebelumnya satu Row dgn teks
         // `weight(1f)`: tombol berlabel panjang memakan ~separuh lebar sehingga teks status terperas ke kolom sempit
         // dan patah 5 baris ("Service tidak / berjalan — / mungkin / dimatikan lewat / notifikasi", screenshot v293).
@@ -861,7 +863,8 @@ private val THEME_OPTIONS = listOf(
     ThemeOption(PrefsHelper.APP_THEME_SPACE, R.string.theme_style_space_title, R.string.theme_style_space_desc, Icons.Filled.Stars),
     ThemeOption(PrefsHelper.APP_THEME_RETRO_HARDWARE, R.string.theme_style_retro_title, R.string.theme_style_retro_desc, Icons.Filled.GraphicEq),
     ThemeOption(PrefsHelper.APP_THEME_AURORA_BOREALIS, R.string.theme_style_boreal_title, R.string.theme_style_boreal_desc, Icons.Filled.GraphicEq),
-    ThemeOption(PrefsHelper.APP_THEME_SYNTHWAVE_NOIR, R.string.theme_style_synth_title, R.string.theme_style_synth_desc, Icons.Filled.Stars)
+    ThemeOption(PrefsHelper.APP_THEME_SYNTHWAVE_NOIR, R.string.theme_style_synth_title, R.string.theme_style_synth_desc, Icons.Filled.Stars),
+    ThemeOption(PrefsHelper.APP_THEME_SUBZERO_CARTOGRAPHY, R.string.theme_style_subzero_title, R.string.theme_style_subzero_desc, Icons.Filled.Explore)
 )
 
 // Batch 158: default `spectrumLevels` BoosterScreen — 1 instance dipakai ulang, bukan array baru per frame.
@@ -2617,7 +2620,17 @@ fun BoosterScreen(
                                 SpectrumBars(
                                     levels = spectrumLevels,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = spectrumModifier
+                                    // Subzero: spektrum duduk di jendela sonar cekung (tinggi total tetap 64 dp).
+                                    modifier = if (LocalReliefTokens.current.flat) {
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .height(64.dp)
+                                            .padding(top = 8.dp)
+                                            .reliefRecessed(LocalReliefTokens.current, RectangleShape)
+                                            .padding(6.dp)
+                                    } else {
+                                        spectrumModifier
+                                    }
                                 )
                             }
                         }
@@ -3056,6 +3069,12 @@ private fun EqualizerSection(
                 // yang sama dgn slider di bawah: drag kurva langsung nge-update
                 // slider (dan sebaliknya), 0 state kedua.
                 EqCurveEditor(
+                    // Subzero: kurva EQ digambar di atas peta dasar laut cekung.
+                    modifier = if (LocalReliefTokens.current.flat) {
+                        Modifier.reliefRecessed(LocalReliefTokens.current, RectangleShape)
+                    } else {
+                        Modifier
+                    },
                     bandCount = bandCount,
                     levelMin = levelMin,
                     levelMax = levelMax,

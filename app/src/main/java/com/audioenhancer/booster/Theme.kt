@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -802,7 +803,9 @@ data class DepthStyle(
     // Batch 348: ornamen di PELAT KARTU (bukan hanya latar layar). null = tanpa ornamen (semua tema lain TIDAK berubah).
     val ornament: DepthOrnament? = null,
     // Batch 405: motif ukiran DI DALAM knob (tombol daya + thumb slider), statis, dipanggang di cache gambar. null = knob polos seperti sebelumnya.
-    val knobDecor: DepthKnobDecor? = null
+    val knobDecor: DepthKnobDecor? = null,
+    // Batch 478: siluet kontainer jangkar (`SkeuTintedCard(anchor = true)`). null = sama seperti kartu status lain.
+    val anchorShape: Shape? = null
 )
 
 /** Batch 187: gaya sudut mesin kedalaman. [CHAMFER] = potongan 45 derajat (Old Money, Serene M3 —
@@ -842,13 +845,13 @@ data class DepthOrnament(
 )
 
 /** Batch 393: jenis ornamen pelat kartu. ORBIT = cincin orbit + satelit + rasi (Cosmic Orange); HUD = siku instrumen + strip atas (Aurora Borealis). */
-enum class DepthOrnamentKind { ORBIT, HUD, SUNSET }
+enum class DepthOrnamentKind { ORBIT, HUD, SUNSET, VERNIER }
 
 /** Batch 405: motif ukiran knob per tema (tombol daya 64 dp penuh; thumb slider 22 dp versi ringkas; thumb switch 16 dp polos).
  *  BEAD = manik kaca (cincin cekung + kilau sabit), ARCH = lengkung dalam + batu kunci, VEIN = tulang daun, GRIP = alur genggam tutup fader,
  *  BEZEL = bingkai oktagon dalam + 4 paku mata angin, PLAQUE = bingkai lencana + paku + belah ketupat, ORBIT = cincin + satelit (hanya thumb;
  *  tombol daya sudah punya orbit ornamen), RETICLE = siku HUD + tanda silang. Semua digambar sekali di cache gambar: maks 4 panggilan gambar, tanpa animasi. */
-enum class DepthKnobMotif { BEAD, ARCH, VEIN, GRIP, BEZEL, PLAQUE, ORBIT, RETICLE, SUNSET }
+enum class DepthKnobMotif { BEAD, ARCH, VEIN, GRIP, BEZEL, PLAQUE, ORBIT, RETICLE, SUNSET, SONAR }
 
 /** Batch 405: [tint]/[tint2] = warna aksen motif (kilau, paku, siku) dgn kekuatan [tintAlpha]; garis ukir memakai `rimShade`/`rimLight` profil tema. */
 data class DepthKnobDecor(
@@ -1650,6 +1653,203 @@ internal fun SynthwaveBackdropLayer(screenBrush: Brush, modifier: Modifier = Mod
     )
 }
 
+// Batch 478: tema ke-10 "Subzero Cartography" (spesifikasi `docs/05_Theme_Subzero_Cartography.md`). Hex = spesifikasi apa adanya.
+// Urutan deklarasi WAJIB (inisialisasi top-level berurutan): warna -> knob/ornamen -> Depth -> SkeuTokens.
+val SubzeroCanvas = Color(0xFF10161D)
+val SubzeroRaised = Color(0xFF19212B)
+val SubzeroWell = Color(0xFF090D12)
+val SubzeroRimLight = Color(0xFF354457)
+val SubzeroRimDark = Color(0xFF05080B)
+val SubzeroExtrude1 = Color(0xFF141B24)
+val SubzeroExtrude2 = Color(0xFF0F141B)
+val SubzeroExtrude3 = Color(0xFF0A0E13)
+val SubzeroAccent = Color(0xFF1F6E7A)
+val SubzeroAccentHi = Color(0xFF4A9CA8)
+val SubzeroAccentLo = Color(0xFF103D45)
+val SubzeroBrass = Color(0xFF7A5C38)
+val SubzeroBrassRim = Color(0xFFA88456)
+val SubzeroText = Color(0xFFCFD9E3)
+val SubzeroTextMuted = Color(0xFF75879B)
+
+val SubzeroScreenBackgroundBrush: Brush = SolidColor(SubzeroCanvas)
+private val SubzeroCardBrush: Brush = SolidColor(SubzeroRaised)
+private val SubzeroBorderBrush: Brush = SolidColor(SubzeroRimLight)
+
+/** Takik peta tunggal 18 dp kanan-atas: HANYA kontainer jangkar (kartu status layanan). */
+val SubzeroAnchorShape: Shape = CutCornerShape(topStart = 0.dp, topEnd = 18.dp, bottomEnd = 0.dp, bottomStart = 0.dp)
+val SubzeroKnobDecor = DepthKnobDecor(DepthKnobMotif.SONAR, tint = SubzeroAccentHi, tintAlpha = 0.95f, tint2 = SubzeroBrassRim)
+
+/** Kartu: pin datum kuningan (kiri-atas) + skala vernier di tepi bawah. `ring` = pin, `limb` = tik kecil, `star` = tik besar. */
+val SubzeroCardOrnament = DepthOrnament(
+    ring = SubzeroBrassRim,
+    ringAlpha = 1f,
+    limb = SubzeroRimLight,
+    limbAlpha = 1f,
+    star = SubzeroAccentHi,
+    starAlpha = 0.80f,
+    kind = DepthOrnamentKind.VERNIER
+)
+
+val SubzeroDepth = DepthStyle(
+    lightX = 0f,
+    lightY = -1f,
+    faceTop = SubzeroRaised,
+    faceBottom = SubzeroRaised,
+    rimLight = SubzeroRimLight,
+    rimLightAlpha = 0.95f,
+    rimShade = SubzeroRimDark,
+    rimShadeAlpha = 0.90f,
+    bevelWidth = 1.dp,
+    castShadow = SubzeroExtrude3,
+    wellFloor = SubzeroWell,
+    knobShade = SubzeroExtrude1,
+    grainAlpha = 0f,
+    frameInset = 0.dp,
+    corner = DepthCorner.CHAMFER,
+    keyCorner = 0.dp,
+    panelCorner = 0.dp,
+    backdropGrain = 0f,
+    knobShape = RectangleShape,
+    knobDecor = SubzeroKnobDecor,
+    chipShape = RectangleShape,
+    trackShape = RectangleShape,
+    ornament = SubzeroCardOrnament,
+    anchorShape = SubzeroAnchorShape
+)
+
+val SubzeroSkeuTokens = SkeuTokens(
+    mutedText = SubzeroTextMuted,
+    bevelBrush = SubzeroCardBrush,
+    bevelBorderBrush = SubzeroBorderBrush,
+    primaryGlow = SubzeroAccentHi,
+    baseSurface = SubzeroCanvas,
+    elevatedSurface = SubzeroRaised,
+    cardBrush = SubzeroCardBrush,
+    cardBorderBrush = SubzeroBorderBrush,
+    cardElevation = 4.dp,
+    sliderKnobHighlight = SubzeroText,
+    specularBrush = SolidColor(Color.Transparent),
+    cardRadius = 0.dp,
+    iconBoxRadius = 0.dp,
+    shadowLightTint = Color.Transparent,
+    shadowDarkTint = Color.Transparent,
+    cardShape = RectangleShape,
+    depth = SubzeroDepth
+)
+
+/** `primary` = Glacial Ice Rim (terbaca sebagai teks/ikon di permukaan gelap); blok Boreal Teal = `primaryContainer`.
+ *  `error` diterangkan dari Signal Rust (#8C3B3B terlalu gelap untuk teks); Signal Rust dipakai sebagai `errorContainer`. */
+private val SubzeroDarkColors = darkColorScheme(
+    primary = SubzeroAccentHi,
+    onPrimary = SubzeroRimDark,
+    primaryContainer = SubzeroAccent,
+    onPrimaryContainer = Color(0xFFEAF2F8),
+    secondary = SubzeroBrassRim,
+    onSecondary = SubzeroRimDark,
+    secondaryContainer = SubzeroBrass,
+    onSecondaryContainer = Color(0xFFF4EBDD),
+    tertiary = SubzeroTextMuted,
+    onTertiary = SubzeroRimDark,
+    background = SubzeroCanvas,
+    onBackground = SubzeroText,
+    surface = SubzeroRaised,
+    onSurface = SubzeroText,
+    surfaceVariant = SubzeroRaised,
+    onSurfaceVariant = SubzeroTextMuted,
+    surfaceTint = SubzeroAccent,
+    error = Color(0xFFD08080),
+    onError = SubzeroRimDark,
+    errorContainer = Color(0xFF8C3B3B),
+    onErrorContainer = Color(0xFFFBE4E4),
+    outline = SubzeroRimLight
+)
+
+private val SubzeroShapes = Shapes(
+    extraSmall = RoundedCornerShape(0.dp),
+    small = RoundedCornerShape(0.dp),
+    medium = RoundedCornerShape(0.dp),
+    large = RoundedCornerShape(0.dp),
+    extraLarge = RoundedCornerShape(0.dp)
+)
+
+/** Judul rapat (-0,01em) seperti cetakan instrumen; label data monospace berjarak lebar; angka tabular. */
+private val SubzeroTypography = AppTypography.copy(
+    headlineMedium = AppTypography.headlineMedium.copy(letterSpacing = (-0.01).em),
+    headlineSmall = AppTypography.headlineSmall.copy(letterSpacing = (-0.01).em),
+    titleMedium = AppTypography.titleMedium.copy(letterSpacing = (-0.01).em),
+    bodyLarge = AppTypography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+    bodyMedium = AppTypography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+    bodySmall = AppTypography.bodySmall.copy(fontFeatureSettings = "tnum"),
+    labelMedium = AppTypography.labelMedium.copy(fontFamily = FontFamily.Monospace, letterSpacing = 0.08.em),
+    labelSmall = AppTypography.labelSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 0.14.em)
+)
+
+/** Latar "meja peta": kisi koordinat 24 dp halus, bilah vernier di bawah header, penanda bidik di empat sudut, pin datum kuningan.
+ *  Kontur batimetri SENGAJA tidak di kanvas (spesifikasi: hanya di dasar rongga cekung). Statis, satu layer luring. */
+@Composable
+internal fun SubzeroBackdropLayer(screenBrush: Brush, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .background(screenBrush)
+            .drawWithCache {
+                val dp = 1.dp.toPx()
+                val canvasW = size.width
+                val canvasH = size.height
+                val cell = 24.dp.toPx()
+                val grid = Path().apply {
+                    var x = cell
+                    while (x < canvasW) {
+                        moveTo(x, 0f)
+                        lineTo(x, canvasH)
+                        x += cell
+                    }
+                    var y = cell
+                    while (y < canvasH) {
+                        moveTo(0f, y)
+                        lineTo(canvasW, y)
+                        y += cell
+                    }
+                }
+                val ruleY = 168.dp.toPx()
+                val minor = Path()
+                val major = Path()
+                var x = 0f
+                var i = 0
+                while (x <= canvasW) {
+                    val target = if (i % 5 == 0) major else minor
+                    target.moveTo(x, ruleY)
+                    target.lineTo(x, ruleY + (if (i % 5 == 0) 8f else 4f) * dp)
+                    x += 8f * dp
+                    i++
+                }
+                val arm = 4.5f * dp
+                val inset = 14f * dp
+                val marks = Path().apply {
+                    for (mx in listOf(inset, canvasW - inset)) {
+                        for (my in listOf(inset, canvasH - inset)) {
+                            moveTo(mx - arm, my)
+                            lineTo(mx + arm, my)
+                            moveTo(mx, my - arm)
+                            lineTo(mx, my + arm)
+                        }
+                    }
+                }
+                val hair = Stroke(width = dp)
+                onDrawBehind {
+                    drawPath(grid, SubzeroRimLight.copy(alpha = 0.12f), style = hair)
+                    drawLine(SubzeroRimDark, Offset(0f, ruleY - dp), Offset(canvasW, ruleY - dp), strokeWidth = dp)
+                    drawLine(SubzeroRimLight, Offset(0f, ruleY), Offset(canvasW, ruleY), strokeWidth = dp)
+                    drawPath(minor, SubzeroRimLight, style = hair)
+                    drawPath(major, SubzeroAccentHi.copy(alpha = 0.55f), style = hair)
+                    drawPath(marks, SubzeroRimLight, style = hair)
+                    drawRect(SubzeroBrass, topLeft = Offset(canvasW - 28f * dp, ruleY - 3f * dp), size = Size(5f * dp, 5f * dp))
+                }
+            }
+    )
+}
+
 /** Token yang beda antar 5 varian desain (Batch 111: +1, sebelumnya 4), dibaca
  *  lewat `LocalSkeuTokens.current` (SkeuomorphicComponents.kt) — 1 kode komponen,
  *  5 varian, TANPA duplikasi. Field baru WAJIB diisi di SEMUA instance di bawah
@@ -1964,7 +2164,7 @@ internal fun borealSkeuTokensFor(phase: Int): SkeuTokens = BorealPhaseTokens[pha
  *  Batch 324: +`SPACE` (varian ke-7, kosmos malam + kartu bersapuan orbit). Batch 347: tampil sebagai "Cosmic Orange" (palet jingga); id `SPACE` dan
  *  kunci tersimpan "space" TIDAK diubah supaya pilihan user lama tetap valid.
  *  Batch 390: +`AURORA_BOREALIS` (varian ke-8, biru-malam + aksen zamrud/sian; kunci tersimpan "aurora_borealis"). */
-enum class AppThemeStyle { AMOLED_GLASS, RADICAL_SKEUO, SKEUOMORPHISM, STUDIO_EQ, SERENE_M3, OLD_MONEY, SPACE, AURORA_BOREALIS, RETRO_HARDWARE, SYNTHWAVE_NOIR }
+enum class AppThemeStyle { AMOLED_GLASS, RADICAL_SKEUO, SKEUOMORPHISM, STUDIO_EQ, SERENE_M3, OLD_MONEY, SPACE, AURORA_BOREALIS, RETRO_HARDWARE, SYNTHWAVE_NOIR, SUBZERO_CARTOGRAPHY }
 
 val LocalAppThemeStyle = compositionLocalOf { AppThemeStyle.AMOLED_GLASS }
 val LocalSkeuTokens = compositionLocalOf { AmoledGlassSkeuTokens }
@@ -2576,6 +2776,7 @@ fun AudioEnhancerTheme(
         themeStyle == AppThemeStyle.AURORA_BOREALIS -> borealColorsFor(phase)
         themeStyle == AppThemeStyle.RETRO_HARDWARE -> RetroScreen.preset.colors
         themeStyle == AppThemeStyle.SYNTHWAVE_NOIR -> SynthwaveDarkColors
+        themeStyle == AppThemeStyle.SUBZERO_CARTOGRAPHY -> SubzeroDarkColors
         else -> DarkColors
     }
     val skeuTokens = when (themeStyle) {
@@ -2588,6 +2789,7 @@ fun AudioEnhancerTheme(
         AppThemeStyle.AURORA_BOREALIS -> borealSkeuTokensFor(phase)
         AppThemeStyle.RETRO_HARDWARE -> RetroSkeuTokens
         AppThemeStyle.SYNTHWAVE_NOIR -> SynthwaveSkeuTokens
+        AppThemeStyle.SUBZERO_CARTOGRAPHY -> SubzeroSkeuTokens
         else -> AmoledGlassSkeuTokens
     }
     // Batch 39: shapes juga di-pilih per-varian (sebelumnya `AppShapes` statis buat
@@ -2606,6 +2808,7 @@ fun AudioEnhancerTheme(
         AppThemeStyle.AURORA_BOREALIS -> BorealShapes
         AppThemeStyle.RETRO_HARDWARE -> RetroShapes
         AppThemeStyle.SYNTHWAVE_NOIR -> SynthwaveShapes
+        AppThemeStyle.SUBZERO_CARTOGRAPHY -> SubzeroShapes
         else -> AppShapes
     }
     // Batch 108: typography PERTAMA KALI jadi per-varian (sebelumnya `AppTypography`
@@ -2619,6 +2822,7 @@ fun AudioEnhancerTheme(
         AppThemeStyle.OLD_MONEY -> OldMoneyTypography
         AppThemeStyle.SPACE -> SpaceTypography
         AppThemeStyle.SYNTHWAVE_NOIR -> SynthwaveTypography
+        AppThemeStyle.SUBZERO_CARTOGRAPHY -> SubzeroTypography
         else -> AppTypography
     }
     // Batch 368 (Fase 2 relief): token mesin relief per tema disuntik di samping `LocalSkeuTokens` (kartu/soket sudah memakainya).

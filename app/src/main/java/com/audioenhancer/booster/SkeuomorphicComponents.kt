@@ -114,6 +114,7 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
@@ -1054,6 +1055,34 @@ private fun buildSunsetOrnament(spec: DepthOrnament, w: Float, h: Float, d: Floa
     )
 }
 
+/** Batch 478: ornamen Subzero (wadah gambar sama dgn HUD): pin datum kuningan kiri-atas + skala vernier di tepi bawah. */
+private fun buildVernierOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float): HudOrnament? {
+    if (w < 150f * d || h < 64f * d) return null
+    val minor = Path()
+    val major = Path()
+    var x = 12f * d
+    var i = 0
+    while (x <= w - 12f * d) {
+        val tall = i % 5 == 0
+        val target = if (tall) major else minor
+        target.moveTo(x, h - 1f * d)
+        target.lineTo(x, h - (if (tall) 9f else 5f) * d)
+        x += 8f * d
+        i++
+    }
+    return HudOrnament(
+        strip = SolidColor(spec.ring.copy(alpha = spec.ringAlpha)),
+        stripOffset = Offset(5f * d, 5f * d),
+        stripSize = Size(5f * d, 5f * d),
+        brackets = minor,
+        bracketColor = spec.limb.copy(alpha = spec.limbAlpha),
+        bracketStyle = Stroke(width = 1f * d),
+        cross = major,
+        crossColor = spec.star.copy(alpha = spec.starAlpha),
+        crossStyle = Stroke(width = 1f * d)
+    )
+}
+
 /** Batch 393: gambar ornamen HUD — 3 panggilan gambar TETAP (strip, siku, silang); tanpa loop, animasi, layer, atau blur. Dipanggil dari
  *  `depthPlateSurface` tepat sesudah ornamen orbit (tema HUD tidak punya orbit), di belakang konten. */
 private fun DrawScope.drawHudOrnament(o: HudOrnament) {
@@ -1191,6 +1220,26 @@ private fun buildKnobMotif(
             }
             val sliced = Path().apply { op(disc, bands, PathOperation.Intersect) }
             out.add(SkeuKnobMotifLayer(sliced, tint, Fill))
+        }
+        // Batch 478: layar sonar persegi = cincin pahat + garis bidik + titik datum kuningan.
+        DepthKnobMotif.SONAR -> {
+            val r = s / 2f - (if (compact) 4f else 10f) * d
+            groove(dot(cx, cy, r), hair)
+            if (!compact) groove(dot(cx, cy, r * 0.52f), hair)
+            val reach = r + (if (compact) 1.5f else 5f) * d
+            val gap = r * 0.30f
+            val cross = Path().apply {
+                moveTo(cx - reach, cy)
+                lineTo(cx - gap, cy)
+                moveTo(cx + gap, cy)
+                lineTo(cx + reach, cy)
+                moveTo(cx, cy - reach)
+                lineTo(cx, cy - gap)
+                moveTo(cx, cy + gap)
+                lineTo(cx, cy + reach)
+            }
+            out.add(SkeuKnobMotifLayer(cross, tint, Stroke(width = 1.1f * d)))
+            out.add(SkeuKnobMotifLayer(dot(cx + r * 0.62f, cy - r * 0.62f, (if (compact) 1.4f else 2.5f) * d), tint2, Fill))
         }
         DepthKnobMotif.BEAD -> if (compact) {
             val r = s / 2f - 3.5f * d
@@ -1375,6 +1424,25 @@ private fun SectionFlourish(spec: DepthOrnament, modifier: Modifier = Modifier) 
                     drawLine(brush = rail, start = Offset(0f, midY), end = Offset(size.width, midY), strokeWidth = 1f * d)
                     drawCircle(dot, radius = 2f * d, center = Offset(size.width / 2f, midY))
                 }
+            } else if (spec.kind == DepthOrnamentKind.VERNIER) {
+                val minor = Path()
+                val major = Path()
+                var x = 0f
+                var i = 0
+                while (x <= size.width) {
+                    val tall = i % 5 == 0
+                    val target = if (tall) major else minor
+                    target.moveTo(x, midY)
+                    target.lineTo(x, midY + (if (tall) 6f else 3f) * d)
+                    x += 8f * d
+                    i++
+                }
+                val hair = Stroke(width = 1f * d)
+                onDrawBehind {
+                    drawLine(spec.limb, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1f * d)
+                    drawPath(minor, spec.limb, style = hair)
+                    drawPath(major, spec.star.copy(alpha = spec.starAlpha), style = hair)
+                }
             } else {
                 val line = Brush.horizontalGradient(
                     colors = listOf(spec.ring.copy(alpha = 0.9f), spec.ring.copy(alpha = 0f)),
@@ -1489,6 +1557,8 @@ private fun Modifier.depthPlateSurface(
             buildHudOrnament(ornamentSpec, w, h, density, cornerPx?.get(0) ?: c, cornerPx?.get(2) ?: c)
         } else if (parts.ornament && ornamentSpec != null && ornamentSpec.kind == DepthOrnamentKind.SUNSET) {
             buildSunsetOrnament(ornamentSpec, w, h, density)
+        } else if (parts.ornament && ornamentSpec != null && ornamentSpec.kind == DepthOrnamentKind.VERNIER) {
+            buildVernierOrnament(ornamentSpec, w, h, density)
         } else {
             null
         }
@@ -2552,6 +2622,8 @@ internal fun SkeuCard(
 internal fun SkeuTintedCard(
     modifier: Modifier = Modifier,
     tint: Color,
+    // Batch 478: true = kontainer jangkar utama (satu per layar); tema dgn `anchorShape` memberinya siluet khas.
+    anchor: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val tokens = LocalSkeuTokens.current
@@ -2560,7 +2632,8 @@ internal fun SkeuTintedCard(
     // override radius di fungsi ini jadi langsung pakai token, tanpa fallback.
     // Batch 217: kartu status memakai pojok KEBALIKAN kartu biasa bila tema menyediakannya (Neumorphism).
     val leaf = tokens.depth?.tintedCardCorners
-    val shape = leaf?.shape ?: tokens.cardShape
+    val anchorShape = if (anchor) tokens.depth?.anchorShape else null
+    val shape = anchorShape ?: leaf?.shape ?: tokens.cardShape
     val blended = lerp(tokens.baseSurface, tint, 0.22f)
     // Batch 180: pelat timbul bertint (banner status) — permukaan = warna pelat Old Money yang
     // digeser ke tint, sorot facet digeser ke warna status; bukan lagi gradien lebih gelap dari

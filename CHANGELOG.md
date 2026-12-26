@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 478: tema baru Subzero Cartography
+
+- Tema ke-11: instrumen pemetaan laut dalam, biru-abu gelap dan teal redam, sudut siku.
+- Kartu status bertakik peta; spektrum dan kurva EQ duduk di jendela sonar berkontur.
+- NOT VERIFIED (CI/HP).
+
+**Rincian**: hex persis `docs/05_Theme_Subzero_Cartography.md`; lempeng datar 3 dinding + kunci rim (`ReliefTokens.flat`); ornamen VERNIER, motif knob SONAR, latar kisi + vernier + penanda bidik; `anchorShape` hanya untuk kartu status layanan.
+
 ## Batch 477: sisa masalah sentuhan dibereskan
 
 - Lembar Equalizer kini bisa digulir dari area kosong kurva.

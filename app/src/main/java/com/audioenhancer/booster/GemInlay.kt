@@ -55,7 +55,7 @@ internal fun Modifier.themeGem(motif: DepthKnobMotif?, color: Color): Modifier =
                 drawLine(if (i == 0) color else glint, at(i * 0.7f, -0.9f), at(i * 0.7f, 0.9f), strokeWidth = line, cap = StrokeCap.Round)
             }
             // Tanda silang bidik HUD.
-            DepthKnobMotif.RETICLE -> {
+            DepthKnobMotif.RETICLE, DepthKnobMotif.SONAR -> {
                 drawLine(color, at(-1.2f, 0f), at(1.2f, 0f), strokeWidth = line)
                 drawLine(color, at(0f, -1.2f), at(0f, 1.2f), strokeWidth = line)
                 drawCircle(glint, radius = r * 0.3f, center = c)

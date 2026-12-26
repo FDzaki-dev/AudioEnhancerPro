@@ -83,6 +83,7 @@ object PrefsHelper {
     const val APP_THEME_AURORA_BOREALIS = "aurora_borealis" // Batch 390: varian ke-8 (Aurora Borealis, biru-malam + zamrud/sian)
     const val APP_THEME_RETRO_HARDWARE = "retro_hardware"
     const val APP_THEME_SYNTHWAVE_NOIR = "synthwave_noir" // Batch 473: varian ke-9
+    const val APP_THEME_SUBZERO_CARTOGRAPHY = "subzero_cartography" // Batch 478: varian ke-10
 
     fun getRetroPreset(context: Context): String? =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString("retro_screen_preset", null)
