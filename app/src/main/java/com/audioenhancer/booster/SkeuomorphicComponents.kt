@@ -1877,6 +1877,9 @@ private fun DepthTabLabelRow(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Batch 465: huruf terangkat 1 dp (bayangan tegas, blur 0) supaya label menempel pada permukaan 3D.
+    val drop = with(LocalDensity.current) { 1.dp.toPx() }
+    val emboss = remember(drop) { androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.75f), Offset(0f, drop), 0f) }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -1908,7 +1911,8 @@ private fun DepthTabLabelRow(
             ) {
                 Text(
                     text = label,
-                    style = if (labels.items.size > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                    style = (if (labels.items.size > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge)
+                        .copy(shadow = emboss),
                     fontWeight = FontWeight.Bold,
                     color = color,
                     // Batch 435: di font besar label membungkus, bukan terpotong.
@@ -1996,8 +2000,8 @@ internal fun SkeuTabBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            // Batch 464: ruang bawah untuk ekstrusi cembung 7 dp.
-            .padding(bottom = 2.dp)
+            // Batch 465: ruang bawah untuk dinding + bayangan kontak cembung.
+            .padding(bottom = 5.dp)
             .reliefConvex(relief, trough)
             .clip(trough)
             // Batch 389: butiran palung (alur ukir hanya di pil, agar tak bersilangan).

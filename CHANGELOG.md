@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 465: bilah tab jauh lebih timbul
+
+- Tepi atas bilah berkilau, permukaannya melengkung mengilap, dan dindingnya gelap tebal dengan bayangan di bawah.
+- Tab terpilih lebih dalam dan label tampak terangkat.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 464: bilah tab lebih cembung dan realistis
 
 - Bilah tab mendapat permukaan bergradasi, kilau tepi atas, dan dinding lebih tebal.

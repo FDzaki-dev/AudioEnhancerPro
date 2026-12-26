@@ -198,10 +198,11 @@ class ReliefEngineTest {
             val t = reliefTokensFor(style)
             val convex = reliefConvexStops(t).map { lightnessOf(it.second) }
             val concave = reliefConcaveStops(t).map { lightnessOf(it.second) }
-            assertTrue("$style cembung", convex == convex.sortedDescending())
+            assertTrue("$style cembung", convex[0] > convex[1] && convex[1] > convex[2] && convex[2] > convex[3])
+            val walls = reliefWallColors(t).map { lightnessOf(it) }
+            assertTrue("$style dinding", walls == walls.sortedDescending() && walls[0] < convex[3])
             assertTrue("$style cekung", concave == concave.sorted())
         }
-        assertEquals(7, reliefDeepLayers(ReliefNeutralDark).size)
     }
 
     // ---- Batch 460: elemen timbul tanpa sudut tidak digambari bingkai ----

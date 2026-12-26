@@ -217,27 +217,33 @@ internal fun reliefTactileLayers(t: ReliefTokens): List<Color> = listOf(t.extrud
 /** Aksen: dinding sewarna aksen, ujung tetap dikunci rim terang. */
 internal fun reliefAccentLayers(t: ReliefTokens, depth: Int): List<Color> = List(depth - 1) { t.accentWall } + t.rimLight
 
-/** `.z-raised-deep`: 7 lapis untuk elemen utama. */
-internal fun reliefDeepLayers(t: ReliefTokens): List<Color> =
-    listOf(t.extrude1, t.extrude1, t.extrude2, t.extrude2, t.extrude3, t.extrude3, t.rimLight)
-
-/** Permukaan cembung: terang di bahu atas, melandai gelap ke bawah (cahaya dari atas). */
+/** Permukaan cembung: bahu atas terang, perut gelap, sedikit pantulan balik di tepi bawah. */
 internal fun reliefConvexStops(t: ReliefTokens): List<Pair<Float, Color>> = listOf(
-    0f to lerp(t.raisedBg, t.rimLight, 0.65f),
-    0.14f to lerp(t.raisedBg, t.rimLight, 0.30f),
+    0f to lerp(t.raisedBg, Color.White, 0.20f),
+    0.18f to lerp(t.raisedBg, Color.White, 0.07f),
     0.55f to t.raisedBg,
-    1f to t.extrude2
+    0.85f to lerp(t.raisedBg, Color.Black, 0.18f),
+    1f to lerp(t.raisedBg, Color.Black, 0.06f)
 )
+
+/** Dinding tebal bilah, dari yang menempel permukaan ke dasar: makin ke bawah makin gelap. */
+internal fun reliefWallColors(t: ReliefTokens): List<Color> =
+    List(CONVEX_WALL_DP) { lerp(t.raisedBg, Color.Black, 0.40f + 0.28f * it / (CONVEX_WALL_DP - 1)) }
 
 /** Rongga cekung: gelap di bawah bibir atas, memantul terang ke dasar. */
 internal fun reliefConcaveStops(t: ReliefTokens): List<Pair<Float, Color>> = listOf(
     0f to t.rimDark,
     0.45f to t.recessedBg,
-    1f to lerp(t.recessedBg, t.raisedBg, 0.70f)
+    1f to lerp(t.recessedBg, t.raisedBg, 0.60f)
 )
 
-/** Bayangan dalam bertangga (geser dp ke alpha), lebar dan samar dulu: tampak lunak tanpa blur. */
-private val CAVITY_STEPS = listOf(6 to 0.28f, 4 to 0.52f, 2 to 1f)
+private const val CONVEX_WALL_DP = 7
+
+/** Bayangan kontak di bawah dinding (geser dp ke alpha hitam), terjauh dan tersamar dulu: tampak lunak tanpa blur. */
+private val CONTACT_STEPS = listOf(12f to 0.16f, 11f to 0.22f, 9.5f to 0.34f, 8f to 0.48f)
+
+/** Bayangan dalam bertangga rongga (geser dp ke alpha hitam), lebar dan samar dulu. */
+private val CAVITY_STEPS = listOf(8f to 0.25f, 5f to 0.50f, 2.5f to 0.95f)
 
 private const val ACCENT_RAISED_DEPTH = 4
 private const val ACCENT_TACTILE_DEPTH = 3
@@ -443,63 +449,69 @@ private fun CacheDrawScope.buildWell(
 private fun verticalStops(stops: List<Pair<Float, Color>>, heightPx: Float): Brush =
     Brush.verticalGradient(colorStops = stops.toTypedArray(), startY = 0f, endY = heightPx)
 
-/** Lempeng CEMBUNG (bilah tab): ekstrusi dalam 7 lapis + permukaan bergradasi + kilau tepi atas. Dipanggang sekali; aturan bingkai
- *  bentuk tanpa sudut (Batch 460) tetap berlaku. Ekstrusi menggambar 7 dp di bawah elemen. */
+/** Lempeng CEMBUNG (bilah tab): bayangan kontak + dinding tebal + muka melengkung (gradasi, kilap, sisi meredup) + kilau tepi atas
+ *  dan bawah. Kilau hanya di atas/bawah (sisi kiri-kanan kosong), jadi bukan bingkai (aturan Batch 460). Dipanggang sekali.
+ *  Menggambar 12 dp di bawah elemen. */
 internal fun Modifier.reliefConvex(tokens: ReliefTokens, shape: Shape): Modifier =
     reliefDraw("convex", tokens, shape) {
-        val outline = reliefOutline(shape)
-        val path = outline.toReliefPath()
-        val layers = reliefDeepLayers(tokens)
+        val path = reliefPath(shape)
+        val walls = reliefWallColors(tokens)
         val step = 1.dp.toPx()
-        val edge = EDGE_DP.dp.toPx()
+        val extent = CONTACT_STEPS.first().first.dp.toPx()
         val face = verticalStops(reliefConvexStops(tokens), size.height)
-        val sheen = if (reliefFramed(outline)) {
-            verticalStops(
-                listOf(
-                    0f to lerp(tokens.rimLight, Color.White, 0.35f),
-                    0.5f to tokens.rimLight.copy(alpha = 0.35f),
-                    1f to tokens.rimLight.copy(alpha = 0.50f)
-                ),
-                size.height
-            )
-        } else {
-            null
-        }
+        val gloss = verticalStops(
+            listOf(
+                0f to Color.White.copy(alpha = 0.09f),
+                0.46f to Color.White.copy(alpha = 0.035f),
+                0.47f to Color.Transparent,
+                1f to Color.Transparent
+            ),
+            size.height
+        )
+        val sides = Brush.horizontalGradient(
+            0f to Color.Black.copy(alpha = 0.34f),
+            0.07f to Color.Transparent,
+            0.93f to Color.Transparent,
+            1f to Color.Black.copy(alpha = 0.34f),
+            startX = 0f,
+            endX = size.width
+        )
+        val rimWidth = 1.5.dp.toPx()
+        val topLight = reliefBand(path, rimWidth, lerp(tokens.rimLight, Color.White, 0.55f).copy(alpha = 0.95f))
+        val bottomLight = reliefBand(path, -rimWidth, lerp(tokens.rimLight, Color.White, 0.15f).copy(alpha = 0.55f))
+        val contact = CONTACT_STEPS.map { (depthDp, alpha) -> depthDp.dp.toPx() to Color.Black.copy(alpha = alpha) }
         val ops: DrawScope.() -> Unit = {
-            for (i in layers.size downTo 1) translate(0f, i * step) { drawPath(path, layers[i - 1]) }
+            for ((dy, color) in contact) translate(0f, dy) { drawPath(path, color) }
+            for (i in walls.size downTo 1) translate(0f, i * step) { drawPath(path, walls[i - 1]) }
             drawPath(path, face)
-            if (sheen != null) clipPath(path) { drawPath(path, sheen, style = Stroke(width = edge * 2f)) }
+            drawPath(path, gloss)
+            drawPath(path, sides)
+            drawPath(topLight.path, topLight.color)
+            drawPath(bottomLight.path, bottomLight.color)
         }
         val image = bakeRelief(
             RELIEF_KIND_CONVEX, shape, tokens, false, 0, density, layoutDirection,
-            size.width + 1f, size.height + layers.size * step + 1f
+            size.width + 1f, size.height + extent + 1f
         ) { bw, bh -> renderReliefBitmap(bw, bh, ops) }
         if (image != null) onDrawBehind { drawImage(image) } else onDrawBehind(ops)
     }
 
-/** Rongga CEKUNG dalam (tab terpilih): lantai bergradasi + bayangan atas bertangga + bibir bawah memantul. */
+/** Rongga CEKUNG dalam (tab terpilih): bibir luar menyala di bawah + lantai bergradasi + bayangan atas bertangga. */
 internal fun Modifier.reliefConcave(tokens: ReliefTokens, shape: Shape): Modifier =
     reliefDraw("concave", tokens, shape) {
         val path = reliefPath(shape)
-        val edge = EDGE_DP.dp.toPx()
         val floor = verticalStops(reliefConcaveStops(tokens), size.height)
-        val bands = CAVITY_STEPS.map { (depthDp, alpha) -> reliefBand(path, depthDp.dp.toPx(), tokens.rimDark.copy(alpha = alpha)) } +
-            reliefBand(path, -(edge * 2f), tokens.rimLight)
-        val lip = verticalStops(
-            listOf(
-                0f to tokens.rimDark,
-                0.5f to tokens.rimLight.copy(alpha = 0.45f),
-                1f to lerp(tokens.rimLight, Color.White, 0.20f)
-            ),
-            size.height
-        )
+        val bands = CAVITY_STEPS.map { (depthDp, alpha) -> reliefBand(path, depthDp.dp.toPx(), Color.Black.copy(alpha = alpha)) } +
+            reliefBand(path, -(EDGE_DP.dp.toPx()), lerp(tokens.rimLight, Color.White, 0.20f).copy(alpha = 0.80f))
+        val lipDrop = 1.2.dp.toPx()
+        val lipColor = lerp(tokens.raisedBg, Color.White, 0.30f)
         val ops: DrawScope.() -> Unit = {
+            translate(0f, lipDrop) { drawPath(path, lipColor) }
             drawPath(path, floor)
             for (band in bands) drawPath(band.path, band.color)
-            clipPath(path) { drawPath(path, lip, style = Stroke(width = edge * 2f)) }
         }
         val image = bakeRelief(
-            RELIEF_KIND_CONCAVE, shape, tokens, false, 0, density, layoutDirection, size.width, size.height
+            RELIEF_KIND_CONCAVE, shape, tokens, false, 0, density, layoutDirection, size.width, size.height + lipDrop + 1f
         ) { bw, bh -> renderReliefBitmap(bw, bh, ops) }
         if (image != null) onDrawBehind { drawImage(image) } else onDrawBehind(ops)
     }
