@@ -493,6 +493,11 @@ class MainActivity : ComponentActivity() {
  *  Layer tak berisi konten layar, jadi scroll/geser slider tidak merendernya ulang. Tampilan identik; tanpa animasi. NOT VERIFIED di device (fps). */
 @androidx.compose.runtime.Composable
 private fun FlatBackdropLayer(screenBrush: Brush, grainAlpha: Float) {
+    // Batch 488: Aurora Glass punya latar sendiri (jendela kipas + tirai aurora), tetap satu layer luring.
+    if (screenBrush === AuroraScreenBackgroundBrush) {
+        AuroraGlassBackdropLayer(screenBrush, grainAlpha)
+        return
+    }
     Box(
         Modifier
             .fillMaxSize()

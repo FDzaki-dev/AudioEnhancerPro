@@ -1456,6 +1456,8 @@ private fun SectionFlourish(spec: DepthOrnament, modifier: Modifier = Modifier) 
                 }
             } else if (spec.kind == DepthOrnamentKind.VERNIER) {
                 buildVernierRule(spec, midY, d)
+            } else if (spec.kind == DepthOrnamentKind.LANCET) {
+                buildLancetRule(spec, midY, d)
             } else {
                 val line = Brush.horizontalGradient(
                     colors = listOf(spec.ring.copy(alpha = 0.9f), spec.ring.copy(alpha = 0f)),
@@ -1472,6 +1474,79 @@ private fun SectionFlourish(spec: DepthOrnament, modifier: Modifier = Modifier) 
             }
         }
     )
+}
+
+/** Ornamen Aurora Glass: busur prisma (dua lapis, seperti dispersi kaca) + batu kunci belah ketupat di puncak. */
+private class LancetOrnament(val arch: Path, val echo: Path, val keystone: Path, val prism: Brush, val gem: Color, val line: Stroke, val hair: Stroke)
+
+/** Busur sejajar pojok besar pelat, berjarak [inset]; [flip] = kartu cermin (lengkung di bawah). */
+private fun lancetArch(w: Float, h: Float, radius: Float, inset: Float, flip: Boolean): Path {
+    val r = max(radius - inset, 1f)
+    fun y(v: Float) = if (flip) h - v else v
+    val turn = if (flip) -90f else 90f
+    return Path().apply {
+        moveTo(inset, y(min(inset + r * 1.6f, h - inset)))
+        lineTo(inset, y(inset + r))
+        arcTo(Rect(inset, min(y(inset), y(inset + 2f * r)), inset + 2f * r, max(y(inset), y(inset + 2f * r))), 180f, turn, false)
+        lineTo(w - inset - r, y(inset))
+        arcTo(Rect(w - inset - 2f * r, min(y(inset), y(inset + 2f * r)), w - inset, max(y(inset), y(inset + 2f * r))), if (flip) 90f else 270f, turn, false)
+        lineTo(w - inset, y(min(inset + r * 1.6f, h - inset)))
+    }
+}
+
+private fun buildLancetOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float, radius: Float, flip: Boolean): LancetOrnament? {
+    if (w < 150f * d || h < 64f * d) return null
+    val cy = if (flip) h - 6f * d else 6f * d
+    val keystone = Path().apply {
+        moveTo(w / 2f, cy - 4f * d)
+        lineTo(w / 2f + 7f * d, cy)
+        lineTo(w / 2f, cy + 4f * d)
+        lineTo(w / 2f - 7f * d, cy)
+        close()
+    }
+    return LancetOrnament(
+        arch = lancetArch(w, h, radius, 6f * d, flip),
+        echo = lancetArch(w, h, radius, 10f * d, flip),
+        keystone = keystone,
+        prism = Brush.horizontalGradient(
+            listOf(
+                spec.ring.copy(alpha = spec.ringAlpha),
+                spec.limb.copy(alpha = spec.limbAlpha),
+                spec.star.copy(alpha = spec.starAlpha)
+            ),
+            startX = 0f,
+            endX = w
+        ),
+        gem = spec.limb.copy(alpha = spec.limbAlpha),
+        line = Stroke(width = 1.4f * d),
+        hair = Stroke(width = 0.8f * d)
+    )
+}
+
+private fun DrawScope.drawLancetOrnament(o: LancetOrnament) {
+    drawPath(o.arch, o.prism, style = o.line)
+    drawPath(o.echo, o.prism, alpha = 0.35f, style = o.hair)
+    drawPath(o.keystone, o.gem)
+}
+
+/** Garis label seksi Aurora Glass: benang prisma memudar dengan permata kecil di pangkal. */
+private fun CacheDrawScope.buildLancetRule(spec: DepthOrnament, midY: Float, d: Float): DrawResult {
+    val line = Brush.horizontalGradient(
+        listOf(spec.ring, spec.limb, spec.star.copy(alpha = 0f)),
+        startX = 0f,
+        endX = size.width
+    )
+    val gem = Path().apply {
+        moveTo(5f * d, midY - 4f * d)
+        lineTo(9f * d, midY)
+        lineTo(5f * d, midY + 4f * d)
+        lineTo(1f * d, midY)
+        close()
+    }
+    return onDrawBehind {
+        drawLine(brush = line, start = Offset(13f * d, midY), end = Offset(size.width, midY), strokeWidth = 1f * d)
+        drawPath(gem, spec.limb)
+    }
 }
 
 /** Dekorasi pelat timbul: permukaan ter-bake + grain + alur ukir + bevel FACET 8 sisi (bentuk
@@ -1575,6 +1650,13 @@ private fun Modifier.depthPlateSurface(
         } else {
             null
         }
+    val lancet: LancetOrnament? =
+        if (parts.ornament && ornamentSpec != null && ornamentSpec.kind == DepthOrnamentKind.LANCET) {
+            val flip = corners != null && corners == style.tintedCardCorners
+            buildLancetOrnament(ornamentSpec, w, h, density, cornerPx?.get(if (flip) 2 else 0) ?: c, flip)
+        } else {
+            null
+        }
     val wi = w.roundToInt()
     val hi = h.roundToInt()
     val ops: DrawScope.() -> Unit = {
@@ -1582,6 +1664,7 @@ private fun Modifier.depthPlateSurface(
         if (parts.grain) drawRect(brush = DepthGrainBrush, alpha = style.grainAlpha)
         if (ornament != null) drawCardOrnament(ornament)
         if (hud != null) drawHudOrnament(hud)
+        if (lancet != null) drawLancetOrnament(lancet)
         if (framePath != null) {
             drawPath(framePath, style.rimShade.copy(alpha = 0.40f), style = Stroke(width = frameStroke))
             translate(left = frameShiftX, top = frameShiftY) {
@@ -1594,7 +1677,7 @@ private fun Modifier.depthPlateSurface(
     // dirender SEKALI ke bitmap seukuran pelat lewat `ops` yang sama (urutan lapis identik), dipakai ulang lintas rekomposisi/tab lewat cache
     // global; per frame hanya 1 `drawImage`. Ukuran nol/terlalu besar = gambar langsung (fallback). Overlay depan (`front`) tak dipanggang.
     // Butiran saja = 1 operasi gambar (kotak ber-shader) -> tak ada yang dihemat dari bitmap; dipanggang hanya bila ada ornamen/alur ukir/facet/permukaan.
-    val worthBaking = ornament != null || hud != null || framePath != null || facets.isNotEmpty() || face != null
+    val worthBaking = ornament != null || hud != null || lancet != null || framePath != null || facets.isNotEmpty() || face != null
     val bakedWidth = ceil(w).toInt()
     val bakedHeight = ceil(h).toInt()
     val baked: ImageBitmap? =

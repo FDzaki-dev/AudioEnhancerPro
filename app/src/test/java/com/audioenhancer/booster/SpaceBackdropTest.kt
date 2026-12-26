@@ -87,10 +87,11 @@ class SpaceBackdropTest {
     }
 
     @Test
-    fun `only cosmic orange aurora borealis synthwave and subzero enable the card ornament`() {
+    fun `only cosmic orange aurora borealis aurora glass synthwave and subzero enable the card ornament`() {
         val theme = code(themeSource)
         val assignments = Regex("""\bornament\s*=\s*""").findAll(theme).count()
-        assertEquals("SpaceDepth, BorealDepth, SynthwaveDepth, SubzeroDepth, dan salinan fase Boreal (B420) yang memberi ornamen", 5, assignments)
+        assertEquals("SpaceDepth, BorealDepth, SynthwaveDepth, SubzeroDepth, dan salinan fase Boreal (B420) yang memberi ornamen, plus AuroraDepth (kaca patri)", 6, assignments)
+        assertTrue(theme.substringAfter("val AuroraDepth = DepthStyle(").substringBefore("\n)\n").contains("ornament = AuroraCardOrnament"))
         assertTrue("salinan fase memakai BorealDepth.copy", theme.contains("BorealDepth.copy(ornament = phasedOrnament"))
         val spaceDepth = theme.substringAfter("val SpaceDepth = DepthStyle(").substringBefore("\n)\n")
         assertTrue(spaceDepth.contains("ornament = SpaceCardOrnament"))

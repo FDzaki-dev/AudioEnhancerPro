@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 488: Aurora Glass jadi jendela katedral
+
+- Latar baru: kaca kipas di puncak layar dengan tirai aurora bernada mint, periwinkle, dan mawar mutiara.
+- Kartu bertepi lengkung prisma dengan batu kunci, label seksi berpermata, palet lebih dalam dan kalem. Tema lain tidak berubah.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 487: paket dirampingkan
 
 - Dua arsip riwayat raksasa dikeluarkan dan catatan proyek diringkas; ZIP jauh lebih kecil.

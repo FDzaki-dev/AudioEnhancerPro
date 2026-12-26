@@ -1,5 +1,7 @@
 package com.audioenhancer.booster
 
+import kotlin.math.sin
+import kotlin.math.cos
 import android.os.Build
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.PathOperation
@@ -244,10 +246,10 @@ val SkeuIconBoxRadius = 16.dp
 // switch "Gaya Tampilan" di Settings, dipersist `PrefsHelper.getAppThemeStyle`.
 // ============================================================================
 
-val RadicalBackground = Color(0xFF05070F)
-val RadicalSurface = Color(0xFF141C3E)
-val RadicalSurfaceRaised = Color(0xFF212C5C)
-val RadicalSurfaceRecessed = Color(0xFF090C1C)
+val RadicalBackground = Color(0xFF04060F)
+val RadicalSurface = Color(0xFF131A36)
+val RadicalSurfaceRaised = Color(0xFF1F2A52)
+val RadicalSurfaceRecessed = Color(0xFF080B19)
 
 val RadicalEdgeHighlight = Color.White.copy(alpha = 0.26f)
 val RadicalEdgeShadow = Color.Black.copy(alpha = 0.62f)
@@ -256,7 +258,7 @@ val RadicalTextPrimary = Color(0xFFF6F8FF)
 val RadicalTextSecondary = Color(0xFFCCD3EA)
 val RadicalTextMuted = Color(0xFF9AA2C0)
 
-val RadicalAccent = Color(0xFF7C93FF)
+val RadicalAccent = Color(0xFFA9B8FF)
 
 val RadicalBevelBrush: Brush = Brush.linearGradient(
     listOf(lerp(RadicalSurfaceRaised, Color.White, 0.09f), RadicalSurfaceRaised, RadicalSurface)
@@ -847,7 +849,7 @@ data class DepthOrnament(
 )
 
 /** Batch 393: jenis ornamen pelat kartu. ORBIT = cincin orbit + satelit + rasi (Cosmic Orange); HUD = siku instrumen + strip atas (Aurora Borealis). */
-enum class DepthOrnamentKind { ORBIT, HUD, SUNSET, VERNIER }
+enum class DepthOrnamentKind { ORBIT, HUD, SUNSET, VERNIER, LANCET }
 
 /** Batch 405: motif ukiran knob per tema (tombol daya 64 dp penuh; thumb slider 22 dp versi ringkas; thumb switch 16 dp polos).
  *  BEAD = manik kaca (cincin cekung + kilau sabit), ARCH = lengkung dalam + batu kunci, VEIN = tulang daun, GRIP = alur genggam tutup fader,
@@ -900,12 +902,27 @@ val GlassDepth = DepthStyle(
 /** Batch 405: knob Aurora Glass = jendela lengkung — lengkung dalam + batu kunci beraksen. */
 val AuroraKnobDecor = DepthKnobDecor(DepthKnobMotif.ARCH, tint = RadicalAccent, tintAlpha = 0.98f)
 
+/** Nada opal Aurora Glass: mint -> periwinkle (aksen) -> mawar mutiara, dipakai tepi prisma kartu dan tirai latar. */
+internal val AuroraGlassMint = Color(0xFF8FE6D2)
+internal val AuroraGlassRose = Color(0xFFF2B5CB)
+
+/** Ornamen "kaca patri": garis lengkung prisma mengikuti pojok besar kartu + batu kunci di puncak. Wajib di atas [AuroraDepth]. */
+val AuroraCardOrnament = DepthOrnament(
+    ring = AuroraGlassMint,
+    ringAlpha = 0.80f,
+    limb = RadicalAccent,
+    limbAlpha = 0.90f,
+    star = AuroraGlassRose,
+    starAlpha = 0.85f,
+    kind = DepthOrnamentKind.LANCET
+)
+
 /** Aurora Glass: sama dgn Midnight tapi lebih vivid & sorot sedikit lebih kuat. */
 val AuroraDepth = DepthStyle(
     lightX = -0.5522f,
     lightY = -0.8337f,
-    faceTop = Color(0xFF2A3978),
-    faceBottom = Color(0xFF1A2558),
+    faceTop = Color(0xFF26346B),
+    faceBottom = Color(0xFF161E45),
     rimLight = Color(0xFFF6F8FF),
     rimLightAlpha = 0.46f,
     rimShade = Color(0xFF03040C),
@@ -925,7 +942,8 @@ val AuroraDepth = DepthStyle(
     knobShape = AuroraKnobShape,
     knobDecor = AuroraKnobDecor,
     chipShape = AuroraChipShape,
-    trackShape = AuroraTrackShape
+    trackShape = AuroraTrackShape,
+    ornament = AuroraCardOrnament
 )
 
 /** Batch 217: pojok "leaf" Neumorphism — kartu biasa besar di kiri-atas & kanan-bawah, kecil di dua pojok lain;
@@ -2217,8 +2235,78 @@ val ScreenBackgroundBrush: Brush = Brush.verticalGradient(
 /** Varian Aurora Glass — background sedikit lebih vivid, konsisten sama sheen &
  *  elevation yang lebih kuat di varian ini. */
 val AuroraScreenBackgroundBrush: Brush = Brush.verticalGradient(
-    listOf(Color(0xFF161F4C), RadicalBackground, AmoledBlack)
+    listOf(Color(0xFF101A3C), RadicalBackground, AmoledBlack)
 )
+
+/** Latar "jendela katedral": kipas kaca (lengkung bertingkat + jari-jari timah) di puncak layar, dari sana tirai aurora opal jatuh.
+ *  Statis, path dan kuas dibangun sekali di cache gambar, satu layer luring. Alpha rendah supaya teks tetap terbaca. */
+@Composable
+internal fun AuroraGlassBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .background(screenBrush)
+            .drawWithCache {
+                val dp = 1.dp.toPx()
+                val w = size.width
+                val h = size.height
+                val tones = listOf(AuroraGlassMint, RadicalAccent, AuroraGlassRose, RadicalAccent, AuroraGlassMint)
+                val curtains = tones.mapIndexed { i, tone ->
+                    val left = w * (0.02f + i * 0.20f)
+                    val width = w * 0.15f
+                    val top = h * (0.04f + (i % 3) * 0.035f)
+                    val bottom = h * (0.46f + (i % 2) * 0.12f)
+                    val sway = w * (if (i % 2 == 0) 0.09f else -0.07f)
+                    val path = Path().apply {
+                        moveTo(left, top)
+                        cubicTo(left, top - 18f * dp, left + width, top - 18f * dp, left + width, top)
+                        cubicTo(left + width + sway, h * 0.22f, left + width - sway, h * 0.36f, left + width, bottom)
+                        lineTo(left, bottom)
+                        cubicTo(left - sway, h * 0.36f, left + sway, h * 0.22f, left, top)
+                        close()
+                    }
+                    path to Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.22f to tone.copy(alpha = 0.13f),
+                        1f to Color.Transparent,
+                        startY = top - 18f * dp,
+                        endY = bottom
+                    )
+                }
+                val hub = Offset(w / 2f, h * 0.17f)
+                val outer = w * 0.47f
+                val tracery = Path().apply {
+                    listOf(1f, 0.93f, 0.62f, 0.30f).forEach { k ->
+                        val r = outer * k
+                        addArc(Rect(hub.x - r, hub.y - r, hub.x + r, hub.y + r), 180f, 180f)
+                    }
+                    for (i in 0..6) {
+                        val a = Math.PI * (1.0 + i / 6.0)
+                        val cosA = cos(a).toFloat()
+                        val sinA = sin(a).toFloat()
+                        moveTo(hub.x + cosA * outer * 0.30f, hub.y + sinA * outer * 0.30f)
+                        lineTo(hub.x + cosA * outer * 0.93f, hub.y + sinA * outer * 0.93f)
+                    }
+                }
+                val lead = Brush.horizontalGradient(
+                    listOf(
+                        AuroraGlassMint.copy(alpha = 0.24f),
+                        RadicalAccent.copy(alpha = 0.30f),
+                        AuroraGlassRose.copy(alpha = 0.24f)
+                    ),
+                    startX = hub.x - outer,
+                    endX = hub.x + outer
+                )
+                val stroke = Stroke(width = 1.2f * dp)
+                onDrawBehind {
+                    curtains.forEach { drawPath(it.first, it.second) }
+                    drawPath(tracery, lead, style = stroke)
+                }
+            }
+            .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)
+    )
+}
 
 private val RadicalDarkColors = darkColorScheme(
     primary = RadicalAccent,
