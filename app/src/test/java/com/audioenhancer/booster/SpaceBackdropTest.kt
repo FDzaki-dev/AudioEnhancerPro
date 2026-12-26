@@ -398,7 +398,7 @@ class SpaceBackdropTest {
         val power = bodyOf(src, "internal fun SkeuPowerButton(")
         assertTrue("dekorasi tombol daya SETELAH reliefPush", power.indexOf("reliefPush(") in 0 until power.indexOf("depthPlateSurface("))
         val tab = bodyOf(src, "internal fun SkeuTabBar(")
-        assertTrue(tab.contains("depthPlateSurface(depth, depth.keyCorner, DepthPartsRelief)"))
+        assertTrue(tab.contains("depthPlateSurface(depth, keyCorner, DepthPartsRelief)"))
         assertTrue(tab.contains("depthPlateSurface(depth, depth.panelCorner, DepthPartsGrain)"))
         assertTrue("butiran saja tanpa alur ukir/ornamen", code(componentsSource).contains("DepthPartsGrain = DepthParts(face = false, grain = true, frame = false, front = false, ornament = false, bevel = false)"))
         assertTrue(bodyOf(src, "private object DepthBitmapStore {").contains("MAX_ENTRIES = 192"))

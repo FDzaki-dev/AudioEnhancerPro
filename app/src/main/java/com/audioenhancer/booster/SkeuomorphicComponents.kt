@@ -1968,7 +1968,9 @@ internal fun SkeuTabBar(
         return
     }
     val trough = depthCornerShape(depth, depth.panelCorner)
-    val keyShape = depthCornerShape(depth, depth.keyCorner)
+    // Batch 467: sudut pil sepusat dengan bilah (radius bilah dikurangi jarak 5 dp).
+    val keyCorner = minOf(depth.keyCorner, depth.panelCorner - 5.dp).coerceAtLeast(2.dp)
+    val keyShape = depthCornerShape(depth, keyCorner)
     val count = labels.items.size.coerceAtLeast(1)
     val scope = rememberCoroutineScope()
     val haptics = rememberAppHaptics()
@@ -2001,7 +2003,7 @@ internal fun SkeuTabBar(
         modifier = Modifier
             .fillMaxWidth()
             // Batch 465: ruang bawah untuk dinding + bayangan kontak cembung.
-            .padding(bottom = 5.dp)
+            .padding(bottom = 6.dp)
             .reliefConvex(relief, trough)
             .clip(trough)
             // Batch 389: butiran palung (alur ukir hanya di pil, agar tak bersilangan).
@@ -2092,13 +2094,14 @@ internal fun SkeuTabBar(
                         .reliefConcave(relief, keyShape)
                         // Batch 389: butiran + alur ukir pil ikut meluncur bersama layer pil; dipanggang sekali per ukuran.
                         .clip(keyShape)
-                        .depthPlateSurface(depth, depth.keyCorner, DepthPartsRelief)
+                        .depthPlateSurface(depth, keyCorner, DepthPartsRelief)
                 )
             }
             // 2) label redup, digambar HANYA di luar pill.
             DepthTabLabelRow(
                 labels = labels,
-                color = tokens.mutedText,
+                // Batch 467: diterangkan agar terbaca di bahu bilah yang berkilap.
+                color = lerp(tokens.mutedText, Color.White, 0.22f),
                 selectedIndex = selectedIndex,
                 interactive = true,
                 onSelect = { latestOnSelect(it) },

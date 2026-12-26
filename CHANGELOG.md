@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 467: penyempurnaan bilah tab
+
+- Tab terpilih mendapat bibir atas-bawah, bayangan lebih halus, dan sudut yang serasi dengan bilah.
+- Kilau tepi dilunakkan, dinding dan bayangan bawah diperhalus, label tidak aktif lebih terang.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 466: bilah tab dirapikan
 
 - Kilap bilah kini memudar halus tanpa garis belah di tengah.
