@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 472: Pengaturan lebih ringkas
+
+- Deskripsi pada kartu bersakelar di Pengaturan kini selebar kartu.
+- Label sudut Aurora tidak lagi terpotong di huruf besar.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 471: kartu, sakelar, dan bilah tab dirapikan
 
 - Deskripsi pada ubin sakelar kini selebar kartu, jadi jauh lebih pendek.

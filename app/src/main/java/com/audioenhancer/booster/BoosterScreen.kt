@@ -758,6 +758,9 @@ internal fun AuroraGlyphDivider(modifier: Modifier = Modifier) {
 // Probe tofu TERPISAH: `「 」` (kurung sudut CJK) tak ada di probe kit lama; bila hilang, pengganti ASCII `[ * ... ]`.
 private val AURORA_BADGE_PROBE = listOf("「", "」", "✦")
 private const val AURORA_BADGE_TEXT = "「 ✦ POLAR-DARK \u002F\u002F v2.0 」"
+// Batch 472: bentuk pendek bila teks penuh tak muat (terpotong di HP pada fontScale besar).
+private const val AURORA_BADGE_SHORT = "「 ✦ POLAR-DARK 」"
+private const val AURORA_BADGE_SHORT_ASCII = "[ * POLAR-DARK ]"
 private const val AURORA_BADGE_TEXT_ASCII = "[ * POLAR-DARK \u002F\u002F v2.0 ]"
 
 @Composable
@@ -772,8 +775,12 @@ internal fun AuroraGlyphBadge(modifier: Modifier = Modifier) {
     val spec = LocalSkeuTokens.current.depth?.ornament
     if (spec == null || spec.kind != DepthOrnamentKind.HUD) return
     val supported = rememberAuroraBadgeSupported()
+    var short by remember { mutableStateOf(false) }
+    val full = if (supported) AURORA_BADGE_TEXT else AURORA_BADGE_TEXT_ASCII
+    val brief = if (supported) AURORA_BADGE_SHORT else AURORA_BADGE_SHORT_ASCII
     Text(
-        if (supported) AURORA_BADGE_TEXT else AURORA_BADGE_TEXT_ASCII,
+        if (short) brief else full,
+        onTextLayout = { if (it.hasVisualOverflow) short = true },
         color = spec.ring.copy(alpha = spec.ringAlpha),
         style = MaterialTheme.typography.labelSmall,
         textAlign = TextAlign.End,

@@ -260,19 +260,7 @@ fun SettingsScreen(
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.settings_hide_recents_title),
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        stringResource(R.string.settings_hide_recents_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalSkeuTokens.current.mutedText
-                    )
-                }
-                SkeuSwitch(checked = hideFromRecents, onCheckedChange = null)
+                SettingsSwitchText(R.string.settings_hide_recents_title, R.string.settings_hide_recents_desc, checked = hideFromRecents)
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -480,19 +468,7 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.settings_horizontal_layout_title),
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        stringResource(R.string.settings_horizontal_layout_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalSkeuTokens.current.mutedText
-                    )
-                }
-                SkeuSwitch(checked = useHorizontalLayout, onCheckedChange = null)
+                SettingsSwitchText(R.string.settings_horizontal_layout_title, R.string.settings_horizontal_layout_desc, checked = useHorizontalLayout)
             }
         }
         }
@@ -615,19 +591,7 @@ fun SettingsScreen(
                         ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.settings_schedule_title),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            stringResource(R.string.settings_schedule_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = LocalSkeuTokens.current.mutedText
-                        )
-                    }
-                    SkeuSwitch(checked = scheduleEnabled, onCheckedChange = null)
+                    SettingsSwitchText(R.string.settings_schedule_title, R.string.settings_schedule_desc, checked = scheduleEnabled)
                 }
                 if (scheduleEnabled) {
                     Spacer(modifier = Modifier.height(12.dp))
@@ -747,19 +711,7 @@ fun SettingsScreen(
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.settings_idle_bypass_title),
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        stringResource(R.string.settings_idle_bypass_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalSkeuTokens.current.mutedText
-                    )
-                }
-                SkeuSwitch(checked = idleBypassEnabled, onCheckedChange = null)
+                SettingsSwitchText(R.string.settings_idle_bypass_title, R.string.settings_idle_bypass_desc, checked = idleBypassEnabled)
             }
         }
 
@@ -791,19 +743,7 @@ fun SettingsScreen(
                         ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.settings_auto_profile_title),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            stringResource(R.string.settings_auto_profile_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = LocalSkeuTokens.current.mutedText
-                        )
-                    }
-                    SkeuSwitch(checked = autoProfileEnabled, onCheckedChange = null)
+                    SettingsSwitchText(R.string.settings_auto_profile_title, R.string.settings_auto_profile_desc, checked = autoProfileEnabled)
                 }
                 if (autoProfileEnabled) {
                     Spacer(modifier = Modifier.height(12.dp))
@@ -1376,4 +1316,22 @@ private fun formatSleepRemaining(ms: Long): String {
     val sec = totalSec % 60L
     return if (h > 0L) String.format(java.util.Locale.ROOT, "%d:%02d:%02d", h, m, sec)
     else String.format(java.util.Locale.ROOT, "%02d:%02d", m, sec)
+}
+
+/** Batch 472: judul + sakelar di satu baris, deskripsi selebar kartu di bawahnya (pola ubin sakelar B471). Aksi ketuk tetap milik baris induk. */
+@Composable
+private fun SettingsSwitchText(titleRes: Int, descRes: Int, checked: Boolean) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(titleRes),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f).padding(end = 12.dp)
+            )
+            SkeuSwitch(checked = checked, onCheckedChange = null)
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(stringResource(descRes), style = MaterialTheme.typography.bodySmall, color = LocalSkeuTokens.current.mutedText)
+    }
 }
