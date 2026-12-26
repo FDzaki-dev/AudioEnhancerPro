@@ -41,7 +41,11 @@ class ReliefEngineTest {
     @Test
     fun `lapisan ekstrusi berurutan dan ujungnya dikunci rim terang`() {
         val t = ReliefNeutralDark
-        assertEquals(listOf(t.extrude1, t.extrude2, t.extrude3, t.extrude3, t.rimLight), reliefRaisedLayers(t))
+        assertEquals(5, reliefRaisedLayers(t).size)
+        val walls = reliefRaisedLayers(t).dropLast(1).map { lightnessOf(it) }
+        assertTrue(walls == walls.sortedDescending() && walls[0] < lightnessOf(t.raisedBg))
+        val face = reliefCardStops(t).map { lightnessOf(it.second) }
+        assertTrue(face == face.sortedDescending())
         assertEquals(listOf(t.extrude1, t.extrude2, t.rimLight), reliefTactileLayers(t))
         assertEquals(listOf(t.accentWall, t.accentWall, t.rimLight), reliefAccentLayers(t, 3))
     }
@@ -203,6 +207,16 @@ class ReliefEngineTest {
             assertTrue("$style dinding", walls == walls.sortedDescending() && walls[0] < convex[3])
             assertTrue("$style cekung", concave == concave.sorted())
         }
+    }
+
+    @Test
+    fun `sudut thumb sakelar berikut ekstrusinya tetap di dalam lintasan kapsul`() {
+        val radius = 26f / 2f
+        val left = RELIEF_SWITCH_PAD.value
+        val bottom = (26f + RELIEF_SWITCH_THUMB.value) / 2f + reliefTactileLayers(ReliefNeutralDark).size
+        val dx = radius - left
+        val dy = bottom - radius
+        assertTrue(dx * dx + dy * dy <= radius * radius)
     }
 
     // ---- Batch 460: elemen timbul tanpa sudut tidak digambari bingkai ----

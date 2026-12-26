@@ -210,7 +210,18 @@ internal fun rememberReliefTokens(style: AppThemeStyle, auroraPhase: Int = 0): R
 // ---------------------------------------------------------------------------------------------
 
 /** Dinding ekstrusi dari yang paling dekat permukaan ke yang terjauh (urutan `box-shadow` spesifikasi); tiap lapis = (1, 1) dp. */
-internal fun reliefRaisedLayers(t: ReliefTokens): List<Color> = listOf(t.extrude1, t.extrude2, t.extrude3, t.extrude3, t.rimLight)
+internal fun reliefRaisedLayers(t: ReliefTokens): List<Color> =
+    List(CARD_WALL_DP) { lerp(t.raisedBg, Color.Black, 0.24f + 0.30f * it / (CARD_WALL_DP - 1)) } + lerp(t.extrude3, t.rimLight, 0.5f)
+
+/** Muka kartu cembung landai (Batch 470): bahu atas sedikit terang, kaki sedikit gelap. */
+internal fun reliefCardStops(t: ReliefTokens): List<Pair<Float, Color>> = listOf(
+    0f to lerp(t.raisedBg, Color.White, 0.10f),
+    0.18f to lerp(t.raisedBg, Color.White, 0.03f),
+    0.60f to t.raisedBg,
+    1f to lerp(t.raisedBg, Color.Black, 0.14f)
+)
+
+private const val CARD_WALL_DP = 4
 
 internal fun reliefTactileLayers(t: ReliefTokens): List<Color> = listOf(t.extrude1, t.extrude2, t.rimLight)
 
@@ -285,7 +296,9 @@ private class ReliefSlab(
     val border: Color?,
     val layers: List<Color>,
     val stepPx: Float,
-    val edgePx: Float
+    val edgePx: Float,
+    val face: Brush? = null,
+    val lights: List<ReliefBand> = emptyList()
 ) {
     val extentPx: Float get() = layers.size * stepPx
 }
@@ -300,7 +313,9 @@ private fun DrawScope.drawSlab(s: ReliefSlab) {
     for (i in s.layers.size downTo 1) {
         translate(0f, i * s.stepPx) { drawPath(s.path, s.layers[i - 1]) }
     }
-    drawPath(s.path, s.fill)
+    val face = s.face
+    if (face != null) drawPath(s.path, face) else drawPath(s.path, s.fill)
+    for (light in s.lights) drawPath(light.path, light.color)
     val border = s.border
     if (border != null) drawRim(s.path, border, s.edgePx)
 }
@@ -428,6 +443,19 @@ private fun CacheDrawScope.buildSlab(
     outline.toReliefPath(), fill, border.takeIf { reliefFramed(outline) }, layers, 1.dp.toPx(), EDGE_DP.dp.toPx()
 )
 
+/** Lempeng kartu: muka bergradasi + kilau atas dan bawah saja (tanpa bingkai samping, aturan Batch 460) + dinding menggelap. */
+private fun CacheDrawScope.buildCardSlab(path: Path, t: ReliefTokens): ReliefSlab {
+    val rim = 1.2.dp.toPx()
+    return ReliefSlab(
+        path, t.raisedBg, null, reliefRaisedLayers(t), 1.dp.toPx(), EDGE_DP.dp.toPx(),
+        face = verticalStops(reliefCardStops(t), size.height),
+        lights = listOf(
+            reliefBand(path, rim, lerp(t.rimLight, Color.White, 0.35f).copy(alpha = 0.75f)),
+            reliefBand(path, -rim, t.rimLight.copy(alpha = 0.60f))
+        )
+    )
+}
+
 /** [deepColor] non-null = lapis bayangan kedua 1 dp lebih dalam dari [insetDp] (`.z-recessed`); null = keadaan tekan (`.z-tactile:active`).
  *  Geseran ditambah [EDGE_DP] karena rim menutup 1 dp terluar, seperti `inset box-shadow` CSS yang mulai di dalam border. */
 private fun CacheDrawScope.buildWell(
@@ -535,7 +563,7 @@ internal fun Modifier.reliefRaised(tokens: ReliefTokens, shape: Shape, accent: B
         val slab = if (accent) {
             buildSlab(reliefOutline(shape), tokens.accent, tokens.accentRim, reliefAccentLayers(tokens, ACCENT_RAISED_DEPTH))
         } else {
-            buildSlab(reliefOutline(shape), tokens.raisedBg, tokens.rimLight, reliefRaisedLayers(tokens))
+            buildCardSlab(reliefPath(shape), tokens)
         }
         // Batch 378: dipanggang ke 1 bitmap (+ ruang ekstrusi di bawah); fallback = gambar path langsung.
         val image = bakeRelief(

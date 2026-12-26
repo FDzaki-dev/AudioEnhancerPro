@@ -1,5 +1,16 @@
 # Changelog
 
+## Batch 470: kartu lebih timbul, teks lebih terbaca
+
+- Kartu kini melengkung dengan kilau tepi atas-bawah dan dinding yang menggelap.
+- Teks deskripsi di tema Aurora Borealis lebih terang.
+- NOT VERIFIED (CI/HP).
+
+## Batch 469: sakelar tidak lagi menyembul
+
+- Tombol geser sakelar kini seluruhnya berada di dalam lintasannya.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 468: garis ganda pada tab terpilih dihapus
 
 - Tepi bawah tab terpilih kini hanya satu garis.

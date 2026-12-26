@@ -1703,7 +1703,8 @@ val SpaceSkeuTokens = SkeuTokens(
 /** Varian 8: "Aurora Borealis" (Batch 390) — pelat biru-malam timbul dgn tepi zamrud/sian statis (`BorealBorderBrush`), kartu 12 dp seragam, kilau knob =
  *  teks utama, glow aktif/tekan = zamrud. Dual-shadow lama Transparent (mesin `depth` menggantikannya). */
 val BorealSkeuTokens = SkeuTokens(
-    mutedText = BorealTextMuted,
+    // Batch 470: teks deskripsi memakai slate-400 palet (dulu slate-500, sulit dibaca di atas kartu).
+    mutedText = BorealTextSecondary,
     bevelBrush = BorealCardBrush,
     bevelBorderBrush = BorealBorderBrush,
     primaryGlow = BorealAccent,

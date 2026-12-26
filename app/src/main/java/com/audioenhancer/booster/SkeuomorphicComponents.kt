@@ -3303,7 +3303,7 @@ private fun ReliefSwitch(
                     )
                 } else Modifier
             )
-            .padding(3.dp),
+            .padding(RELIEF_SWITCH_PAD),
         contentAlignment = Alignment.CenterStart
     ) {
         Box(
@@ -3317,7 +3317,9 @@ private fun ReliefSwitch(
     }
 }
 
-private val RELIEF_SWITCH_THUMB = 16.dp
+// Batch 469: thumb 14 dp + jarak 5 dp supaya sudut bersiku thumb tema BESERTA ekstrusi 3 dp tetap di dalam lintasan kapsul 46x26 dp.
+internal val RELIEF_SWITCH_THUMB = 14.dp
+internal val RELIEF_SWITCH_PAD = 5.dp
 private val RELIEF_SWITCH_TRACK_SHAPE = RoundedCornerShape(50)
-private val RELIEF_SWITCH_TRAVEL = 23.dp
+private val RELIEF_SWITCH_TRAVEL = 22.dp
 private const val RELIEF_SWITCH_INSET_DP = 3
