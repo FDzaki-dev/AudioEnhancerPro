@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 484: saklar perekam log di latar belakang
+
+- Pengaturan > Data > Log Debug: saklar "Rekam log di latar belakang", bawaan mati.
+- NOT VERIFIED (CI/HP).
+
+**Rincian**: lebih dari 2 berkas karena kontrak pengaturan baru (prefs, layanan, UI, teks 2 bahasa).
+
 ## Batch 483: prioritas audio dikembalikan
 
 - Prioritas CPU `URGENT_AUDIO` yang dicabut di Batch 482 dipasang lagi agar pemindahan efek tidak melambat saat HP sibuk.

@@ -580,7 +580,9 @@ class AudioEnhancerService : Service() {
 
     // Batch 482: proses `logcat` tak lagi hidup sepanjang layanan. Hidup selama jendela awal + selama UI terlihat; saat dibuka lagi,
     // [DebugLogRing.start] menyambung dari baris terakhir. Di `sleepHandler` karena ACTION_STOP mengosongkan `guardHandler`.
-    private val logRingStop = Runnable { if (!uiVisible) DebugLogRing.stop() }
+    private val logRingStop = Runnable {
+        if (!uiVisible && !PrefsHelper.getLogRingBackground(this@AudioEnhancerService)) DebugLogRing.stop() // Batch 484: saklar user
+    }
     private val sleepTick = object : Runnable {
         override fun run() {
             val endAt = PrefsHelper.getSleepTimerEndAt(this@AudioEnhancerService)

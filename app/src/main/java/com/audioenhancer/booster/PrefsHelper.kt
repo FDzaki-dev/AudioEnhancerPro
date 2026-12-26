@@ -176,6 +176,14 @@ object PrefsHelper {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_HIDE_FROM_RECENTS, enabled).apply()
     }
 
+    // Batch 484: perekam log debug tetap hidup di latar belakang (opt-in, bawaan mati demi baterai).
+    fun getLogRingBackground(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean("log_ring_background", false)
+
+    fun setLogRingBackground(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean("log_ring_background", enabled).apply()
+    }
+
     fun getIdleBypass(context: Context): Boolean =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(IDLE_BYPASS_KEY, false)
 

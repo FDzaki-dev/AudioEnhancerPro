@@ -935,6 +935,24 @@ fun SettingsScreen(
                         color = LocalSkeuTokens.current.mutedText
                     )
                     Spacer(modifier = Modifier.height(12.dp))
+                    // Batch 484: berlaku saat UI ditutup berikutnya (layanan membaca pilihan ini sebelum menghentikan perekam).
+                    var logBackground by remember { mutableStateOf(PrefsHelper.getLogRingBackground(context)) }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = logBackground,
+                                onValueChange = {
+                                    logBackground = it
+                                    PrefsHelper.setLogRingBackground(context, it)
+                                },
+                                role = Role.Switch
+                            )
+                            .padding(vertical = 4.dp)
+                    ) {
+                        SettingsSwitchText(R.string.settings_debuglog_background_title, R.string.settings_debuglog_background_desc, logBackground)
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
                     SkeuOutlinedButton(
                         onClick = {
                             debugLogBusy = true
