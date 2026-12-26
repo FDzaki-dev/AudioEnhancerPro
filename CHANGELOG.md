@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 475: identitas Synthwave Noir diperkuat
+
+- Matahari senja terbelah dan cakrawala neon pindah ke header, tidak lagi tertutup kartu.
+- Kartu mendapat garis senja di tepi atas dan tiga irisan matahari di pojok bawah.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 474: build tema Synthwave Noir diperbaiki
 
 - Kesalahan kompilasi pada latar Synthwave Noir (CI run 505) diperbaiki.

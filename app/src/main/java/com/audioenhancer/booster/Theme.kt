@@ -840,7 +840,7 @@ data class DepthOrnament(
 )
 
 /** Batch 393: jenis ornamen pelat kartu. ORBIT = cincin orbit + satelit + rasi (Cosmic Orange); HUD = siku instrumen + strip atas (Aurora Borealis). */
-enum class DepthOrnamentKind { ORBIT, HUD }
+enum class DepthOrnamentKind { ORBIT, HUD, SUNSET }
 
 /** Batch 405: motif ukiran knob per tema (tombol daya 64 dp penuh; thumb slider 22 dp versi ringkas; thumb switch 16 dp polos).
  *  BEAD = manik kaca (cincin cekung + kilau sabit), ARCH = lengkung dalam + batu kunci, VEIN = tulang daun, GRIP = alur genggam tutup fader,
@@ -1492,6 +1492,17 @@ val SynthwaveCardCorners = DepthCorners(2.dp, 2.dp, 2.dp, 2.dp)
 private val SynthControlShape: Shape = RoundedCornerShape(2.dp)
 val SynthwaveKnobDecor = DepthKnobDecor(DepthKnobMotif.SUNSET, tint = SynthAccentHi, tintAlpha = 0.95f, tint2 = SynthAccent)
 
+/** Batch 475: tanda khas kartu = garis senja di tepi atas + tiga irisan matahari di pojok kanan-bawah. */
+val SynthwaveCardOrnament = DepthOrnament(
+    ring = SynthAccentHi,
+    ringAlpha = 0.95f,
+    limb = SynthAccent,
+    limbAlpha = 0.95f,
+    star = SynthAccentHi,
+    starAlpha = 0.90f,
+    kind = DepthOrnamentKind.SUNSET
+)
+
 val SynthwaveDepth = DepthStyle(
     lightX = -0.5522f,
     lightY = -0.8337f,
@@ -1516,7 +1527,8 @@ val SynthwaveDepth = DepthStyle(
     knobShape = CircleShape,
     knobDecor = SynthwaveKnobDecor,
     chipShape = SynthControlShape,
-    trackShape = SynthControlShape
+    trackShape = SynthControlShape,
+    ornament = SynthwaveCardOrnament
 )
 
 val SynthwaveSkeuTokens = SkeuTokens(
@@ -1573,7 +1585,8 @@ private val SynthwaveShapes = Shapes(
     extraLarge = RoundedCornerShape(2.dp)
 )
 
-/** Latar Synthwave: kisi cakrawala terpahat (garis gelap + bibir terang 1 dp) dan cakram matahari terbelah. Statis, satu layer luring. */
+/** Batch 475: adegan senja di HEADER (area tanpa kartu): matahari terbelah terbenam di cakrawala setinggi tepi atas kartu pertama,
+ *  kisi neon di bawahnya tampak di sela kartu. Cakrawala dalam dp (bukan persen) agar tidak tenggelam di balik kartu. Statis, satu layer luring. */
 @Composable
 internal fun SynthwaveBackdropLayer(screenBrush: Brush, modifier: Modifier = Modifier) {
     Box(
@@ -1583,40 +1596,53 @@ internal fun SynthwaveBackdropLayer(screenBrush: Brush, modifier: Modifier = Mod
             .background(screenBrush)
             .drawWithCache {
                 val dp = 1.dp.toPx()
-                // Batch 474: ditangkap di luar `buildList` (di dalamnya `size` = ukuran daftar).
+                // Ditangkap di luar `buildList` (di dalamnya `size` = ukuran daftar).
                 val canvasW = size.width
                 val canvasH = size.height
-                val horizon = canvasH * 0.62f
+                val horizon = 168.dp.toPx()
                 val depthPx = canvasH - horizon
                 val center = canvasW / 2f
-                val radius = canvasW * 0.30f
-                val disc = Path().apply { addOval(Rect(Offset(center, horizon - radius * 0.35f), radius)) }
+                val radius = minOf(canvasW * 0.18f, 72.dp.toPx())
+                val sunCenter = Offset(canvasW * 0.79f, horizon - radius * 0.35f)
+                val disc = Path().apply { addOval(Rect(sunCenter, radius)) }
                 val visible = Path().apply { addRect(Rect(0f, 0f, canvasW, horizon)) }
                 for (i in 0 until 5) {
-                    val top = horizon - radius * 0.62f + i * radius * 0.13f
-                    val gap = Path().apply { addRect(Rect(0f, top, canvasW, top + (2f + i) * dp)) }
+                    val top = sunCenter.y - radius * 0.20f + i * radius * 0.13f
+                    val gap = Path().apply { addRect(Rect(0f, top, canvasW, top + (1.5f + i) * dp)) }
                     visible.op(visible, gap, PathOperation.Difference)
                 }
                 val sun = Path().apply { op(disc, visible, PathOperation.Intersect) }
+                val sunBrush = Brush.verticalGradient(
+                    listOf(SynthAccentHi, SynthAccent),
+                    startY = sunCenter.y - radius,
+                    endY = horizon
+                )
+                val sky = Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    1f to SynthAccentLo.copy(alpha = 0.55f),
+                    startY = 0f,
+                    endY = horizon
+                )
                 val lines = buildList {
-                    for (i in 0..8) {
-                        val f = i / 8f
+                    for (i in 1..12) {
+                        val f = i / 12f
                         val y = horizon + depthPx * f * f
                         add(Offset(0f, y) to Offset(canvasW, y))
                     }
                     for (i in -7..7) {
-                        add(Offset(center + i * canvasW * 0.07f, horizon) to Offset(center + i * canvasW * 0.28f, canvasH))
+                        add(Offset(center + i * canvasW * 0.08f, horizon) to Offset(center + i * canvasW * 0.34f, canvasH))
                     }
                 }
-                val sunColor = SynthAccent.copy(alpha = 0.34f)
                 val cut = SynthRimDark
-                val lip = SynthRimLight.copy(alpha = 0.55f)
+                val lip = SynthAccentHi.copy(alpha = 0.38f)
                 onDrawBehind {
-                    drawPath(sun, sunColor)
+                    drawRect(sky, size = Size(canvasW, horizon))
+                    drawPath(sun, sunBrush, alpha = 0.90f)
                     for ((a, b) in lines) {
-                        drawLine(cut, a, b, strokeWidth = dp)
+                        drawLine(cut, a, b, strokeWidth = dp * 2f)
                         drawLine(lip, a.copy(y = a.y + dp), b.copy(y = b.y + dp), strokeWidth = dp)
                     }
+                    drawLine(SynthAccentHi, Offset(0f, horizon), Offset(canvasW, horizon), strokeWidth = dp * 1.5f)
                 }
             }
     )

@@ -1026,6 +1026,33 @@ private fun buildHudOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float, 
     )
 }
 
+/** Batch 475: ornamen Synthwave (wadah gambar sama dgn HUD): strip senja di tepi atas + tiga irisan memendek di pojok kanan-bawah. */
+private fun buildSunsetOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float): HudOrnament? {
+    if (w < 150f * d || h < 64f * d) return null
+    val slices = Path().apply {
+        for (i in 0..2) {
+            val y = h - (8f + i * 5f) * d
+            moveTo(w - 8f * d, y)
+            lineTo(w - (16f + (2 - i) * 9f) * d, y)
+        }
+    }
+    return HudOrnament(
+        strip = Brush.horizontalGradient(
+            colors = listOf(Color.Transparent, spec.ring.copy(alpha = spec.ringAlpha), spec.limb.copy(alpha = spec.limbAlpha)),
+            startX = 0f,
+            endX = w
+        ),
+        stripOffset = Offset.Zero,
+        stripSize = Size(w, 2.5f * d),
+        brackets = slices,
+        bracketColor = spec.ring.copy(alpha = spec.ringAlpha),
+        bracketStyle = Stroke(width = 2f * d),
+        cross = Path(),
+        crossColor = Color.Transparent,
+        crossStyle = Stroke(width = d)
+    )
+}
+
 /** Batch 393: gambar ornamen HUD — 3 panggilan gambar TETAP (strip, siku, silang); tanpa loop, animasi, layer, atau blur. Dipanggil dari
  *  `depthPlateSurface` tepat sesudah ornamen orbit (tema HUD tidak punya orbit), di belakang konten. */
 private fun DrawScope.drawHudOrnament(o: HudOrnament) {
@@ -1459,6 +1486,8 @@ private fun Modifier.depthPlateSurface(
     val hud: HudOrnament? =
         if (parts.ornament && ornamentSpec != null && ornamentSpec.kind == DepthOrnamentKind.HUD) {
             buildHudOrnament(ornamentSpec, w, h, density, cornerPx?.get(0) ?: c, cornerPx?.get(2) ?: c)
+        } else if (parts.ornament && ornamentSpec != null && ornamentSpec.kind == DepthOrnamentKind.SUNSET) {
+            buildSunsetOrnament(ornamentSpec, w, h, density)
         } else {
             null
         }
