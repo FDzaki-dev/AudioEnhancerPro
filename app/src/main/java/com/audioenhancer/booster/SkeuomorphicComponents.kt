@@ -1996,7 +1996,9 @@ internal fun SkeuTabBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .reliefRaised(relief, trough)
+            // Batch 464: ruang bawah untuk ekstrusi cembung 7 dp.
+            .padding(bottom = 2.dp)
+            .reliefConvex(relief, trough)
             .clip(trough)
             // Batch 389: butiran palung (alur ukir hanya di pil, agar tak bersilangan).
             .depthPlateSurface(depth, depth.panelCorner, DepthPartsGrain)
@@ -2083,7 +2085,7 @@ internal fun SkeuTabBar(
                         .fillMaxWidth(1f / count)
                         .fillMaxHeight()
                         .graphicsLayer { translationX = position.value * size.width }
-                        .reliefRecessed(relief, keyShape)
+                        .reliefConcave(relief, keyShape)
                         // Batch 389: butiran + alur ukir pil ikut meluncur bersama layer pil; dipanggang sekali per ukuran.
                         .clip(keyShape)
                         .depthPlateSurface(depth, depth.keyCorner, DepthPartsRelief)

@@ -187,9 +187,21 @@ class ReliefEngineTest {
     fun `tab terpilih cekung di atas bilah timbul`() {
         val rel = "src/main/java/com/audioenhancer/booster/SkeuomorphicComponents.kt"
         val components = checkNotNull(listOf(rel, "app/$rel").map { File(it) }.firstOrNull { it.isFile }?.readText())
-        assertTrue(components.contains(".reliefRaised(relief, trough)"))
-        assertTrue(components.contains(".reliefRecessed(relief, keyShape)"))
+        assertTrue(components.contains(".reliefConvex(relief, trough)"))
+        assertTrue(components.contains(".reliefConcave(relief, keyShape)"))
         assertFalse(components.contains(".reliefRaised(relief, keyShape)"))
+    }
+
+    @Test
+    fun `gradasi cembung menggelap ke bawah dan cekung menerang ke bawah`() {
+        for (style in AppThemeStyle.values()) {
+            val t = reliefTokensFor(style)
+            val convex = reliefConvexStops(t).map { lightnessOf(it.second) }
+            val concave = reliefConcaveStops(t).map { lightnessOf(it.second) }
+            assertTrue("$style cembung", convex == convex.sortedDescending())
+            assertTrue("$style cekung", concave == concave.sorted())
+        }
+        assertEquals(7, reliefDeepLayers(ReliefNeutralDark).size)
     }
 
     // ---- Batch 460: elemen timbul tanpa sudut tidak digambari bingkai ----

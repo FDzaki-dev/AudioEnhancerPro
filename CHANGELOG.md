@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 464: bilah tab lebih cembung dan realistis
+
+- Bilah tab mendapat permukaan bergradasi, kilau tepi atas, dan dinding lebih tebal.
+- Tab terpilih kini cekung lebih dalam dengan bayangan bertangga.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 463: tab terpilih kini cekung
 
 - Bilah tab sekarang timbul, dan tab yang dipilih tampak tertekan ke dalam.

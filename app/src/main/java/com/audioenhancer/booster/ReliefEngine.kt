@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas as GfxCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
@@ -215,6 +217,28 @@ internal fun reliefTactileLayers(t: ReliefTokens): List<Color> = listOf(t.extrud
 /** Aksen: dinding sewarna aksen, ujung tetap dikunci rim terang. */
 internal fun reliefAccentLayers(t: ReliefTokens, depth: Int): List<Color> = List(depth - 1) { t.accentWall } + t.rimLight
 
+/** `.z-raised-deep`: 7 lapis untuk elemen utama. */
+internal fun reliefDeepLayers(t: ReliefTokens): List<Color> =
+    listOf(t.extrude1, t.extrude1, t.extrude2, t.extrude2, t.extrude3, t.extrude3, t.rimLight)
+
+/** Permukaan cembung: terang di bahu atas, melandai gelap ke bawah (cahaya dari atas). */
+internal fun reliefConvexStops(t: ReliefTokens): List<Pair<Float, Color>> = listOf(
+    0f to lerp(t.raisedBg, t.rimLight, 0.65f),
+    0.14f to lerp(t.raisedBg, t.rimLight, 0.30f),
+    0.55f to t.raisedBg,
+    1f to t.extrude2
+)
+
+/** Rongga cekung: gelap di bawah bibir atas, memantul terang ke dasar. */
+internal fun reliefConcaveStops(t: ReliefTokens): List<Pair<Float, Color>> = listOf(
+    0f to t.rimDark,
+    0.45f to t.recessedBg,
+    1f to lerp(t.recessedBg, t.raisedBg, 0.70f)
+)
+
+/** Bayangan dalam bertangga (geser dp ke alpha), lebar dan samar dulu: tampak lunak tanpa blur. */
+private val CAVITY_STEPS = listOf(6 to 0.28f, 4 to 0.52f, 2 to 1f)
+
 private const val ACCENT_RAISED_DEPTH = 4
 private const val ACCENT_TACTILE_DEPTH = 3
 private const val EDGE_DP = 1
@@ -309,6 +333,8 @@ private const val RELIEF_KIND_SLAB = 1
 private const val RELIEF_KIND_WELL = 2
 private const val RELIEF_KIND_PUSH_REST = 3
 private const val RELIEF_KIND_PUSH_DOWN = 4
+private const val RELIEF_KIND_CONVEX = 5
+private const val RELIEF_KIND_CONCAVE = 6
 
 private data class ReliefBitmapKey(
     val kind: Int,
@@ -413,6 +439,70 @@ private fun CacheDrawScope.buildWell(
     }
     return ReliefWell(path, floor, bands, border, edge)
 }
+
+private fun verticalStops(stops: List<Pair<Float, Color>>, heightPx: Float): Brush =
+    Brush.verticalGradient(colorStops = stops.toTypedArray(), startY = 0f, endY = heightPx)
+
+/** Lempeng CEMBUNG (bilah tab): ekstrusi dalam 7 lapis + permukaan bergradasi + kilau tepi atas. Dipanggang sekali; aturan bingkai
+ *  bentuk tanpa sudut (Batch 460) tetap berlaku. Ekstrusi menggambar 7 dp di bawah elemen. */
+internal fun Modifier.reliefConvex(tokens: ReliefTokens, shape: Shape): Modifier =
+    reliefDraw("convex", tokens, shape) {
+        val outline = reliefOutline(shape)
+        val path = outline.toReliefPath()
+        val layers = reliefDeepLayers(tokens)
+        val step = 1.dp.toPx()
+        val edge = EDGE_DP.dp.toPx()
+        val face = verticalStops(reliefConvexStops(tokens), size.height)
+        val sheen = if (reliefFramed(outline)) {
+            verticalStops(
+                listOf(
+                    0f to lerp(tokens.rimLight, Color.White, 0.35f),
+                    0.5f to tokens.rimLight.copy(alpha = 0.35f),
+                    1f to tokens.rimLight.copy(alpha = 0.50f)
+                ),
+                size.height
+            )
+        } else {
+            null
+        }
+        val ops: DrawScope.() -> Unit = {
+            for (i in layers.size downTo 1) translate(0f, i * step) { drawPath(path, layers[i - 1]) }
+            drawPath(path, face)
+            if (sheen != null) clipPath(path) { drawPath(path, sheen, style = Stroke(width = edge * 2f)) }
+        }
+        val image = bakeRelief(
+            RELIEF_KIND_CONVEX, shape, tokens, false, 0, density, layoutDirection,
+            size.width + 1f, size.height + layers.size * step + 1f
+        ) { bw, bh -> renderReliefBitmap(bw, bh, ops) }
+        if (image != null) onDrawBehind { drawImage(image) } else onDrawBehind(ops)
+    }
+
+/** Rongga CEKUNG dalam (tab terpilih): lantai bergradasi + bayangan atas bertangga + bibir bawah memantul. */
+internal fun Modifier.reliefConcave(tokens: ReliefTokens, shape: Shape): Modifier =
+    reliefDraw("concave", tokens, shape) {
+        val path = reliefPath(shape)
+        val edge = EDGE_DP.dp.toPx()
+        val floor = verticalStops(reliefConcaveStops(tokens), size.height)
+        val bands = CAVITY_STEPS.map { (depthDp, alpha) -> reliefBand(path, depthDp.dp.toPx(), tokens.rimDark.copy(alpha = alpha)) } +
+            reliefBand(path, -(edge * 2f), tokens.rimLight)
+        val lip = verticalStops(
+            listOf(
+                0f to tokens.rimDark,
+                0.5f to tokens.rimLight.copy(alpha = 0.45f),
+                1f to lerp(tokens.rimLight, Color.White, 0.20f)
+            ),
+            size.height
+        )
+        val ops: DrawScope.() -> Unit = {
+            drawPath(path, floor)
+            for (band in bands) drawPath(band.path, band.color)
+            clipPath(path) { drawPath(path, lip, style = Stroke(width = edge * 2f)) }
+        }
+        val image = bakeRelief(
+            RELIEF_KIND_CONCAVE, shape, tokens, false, 0, density, layoutDirection, size.width, size.height
+        ) { bw, bh -> renderReliefBitmap(bw, bh, ops) }
+        if (image != null) onDrawBehind { drawImage(image) } else onDrawBehind(ops)
+    }
 
 /** (1) ELEVATED SLAB (+Z) dan (2) ACCENT SLAB: permukaan timbul + rim kontur + ekstrusi padat vertikal 5 lapis (aksen: 4 lapis).
  *  Ekstrusi menggambar 4-5 dp DI LUAR batas bawah elemen — pemanggil menyediakan ruang (padding) dan tidak memotongnya (`clip`). */
