@@ -1682,7 +1682,9 @@ val SubzeroSand = Color(0xFFD2B07C)
 val SubzeroCoral = Color(0xFFD69585)
 
 /** Urutan nada kiri-ke-kanan untuk bar header dan spektrum. */
-val SubzeroTones: List<Color> = listOf(SubzeroAccentHi, SubzeroPeriwinkle, SubzeroLavender, SubzeroCoral, SubzeroSand, SubzeroSage)
+private val SubzeroTones = listOf(SubzeroAccentHi, SubzeroPeriwinkle, SubzeroLavender, SubzeroCoral, SubzeroSand, SubzeroSage)
+internal const val SUBZERO_TONE_COUNT = 6
+internal fun subzeroTone(index: Int): Color = SubzeroTones[index.mod(SubzeroTones.size)]
 
 /** Aksen fitur yang terang -> nada kalem Subzero. Hanya berlaku saat [flat] (tema Subzero); warna lain dan tema lain tidak diubah. */
 internal fun subzeroFeatureTone(accent: Color, flat: Boolean): Color = if (!flat) {

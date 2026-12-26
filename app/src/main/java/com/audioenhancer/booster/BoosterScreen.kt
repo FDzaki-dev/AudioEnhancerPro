@@ -625,7 +625,7 @@ private fun SpectrumBars(
     levels: () -> FloatArray,
     color: Color,
     modifier: Modifier = Modifier,
-    tones: List<Color>? = null
+    multiTone: Boolean = false
 ) {
     // Batch 189: `graphicsLayer()` = layer render sendiri — update ~20x/detik hanya me-rekam ulang bar,
     // bukan seluruh layer kartu pembungkus (permukaan pelat/bevel/grain ikut tergambar ulang).
@@ -639,7 +639,7 @@ private fun SpectrumBars(
             val level = raw.coerceIn(0f, 1f)
             val barHeight = (size.height * level).coerceAtLeast(2f) // Batch 120: minimal 2px biar bar diam tetap kelihatan, bukan hilang total
             drawRoundRect(
-                color = if (tones == null) color else tones[i * tones.size / current.size],
+                color = if (multiTone) subzeroTone(i * SUBZERO_TONE_COUNT / current.size) else color,
                 topLeft = androidx.compose.ui.geometry.Offset(i * (barWidth + gapWidth), size.height - barHeight),
                 size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 3f, barWidth / 3f)
@@ -879,7 +879,7 @@ private val HEADER_WAVE_HEIGHTS = listOf(0.4f, 0.7f, 1f, 0.55f, 0.85f, 0.35f, 0.
 // Batch 355 (audit anti-jank): kuas bar waveform header dibuat SEKALI (sebelumnya 8 objek `Brush` baru tiap rekomposisi layar utama); warnanya konstanta top-level.
 private val HEADER_WAVE_BRUSH = Brush.verticalGradient(listOf(DynamicColorAccent2, DynamicColorAccent))
 
-private val SUBZERO_WAVE_BRUSHES: List<Brush> = SubzeroTones.map { Brush.verticalGradient(listOf(it, it.copy(alpha = 0.55f))) }
+private val SUBZERO_WAVE_BRUSHES: List<Brush> = List(SUBZERO_TONE_COUNT) { Brush.verticalGradient(listOf(subzeroTone(it), subzeroTone(it).copy(alpha = 0.55f))) }
 
 // Batch 141: murni (tanpa state/Compose) — +1 = tab berikutnya (geser ke KIRI), -1 = tab
 // sebelumnya (geser ke KANAN), 0 = belum melewati ambang. Batas ujung (tab pertama/terakhir)
@@ -2631,7 +2631,7 @@ fun BoosterScreen(
                                 SpectrumBars(
                                     levels = spectrumLevels,
                                     color = MaterialTheme.colorScheme.primary,
-                                    tones = if (LocalReliefTokens.current.flat) SubzeroTones else null,
+                                    multiTone = LocalReliefTokens.current.flat,
                                     // Subzero: spektrum duduk di jendela sonar cekung (tinggi total tetap 64 dp).
                                     modifier = if (LocalReliefTokens.current.flat) {
                                         Modifier

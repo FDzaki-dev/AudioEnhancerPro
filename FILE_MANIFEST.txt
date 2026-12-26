@@ -130,11 +130,9 @@ docs/04_Theme_Synthwave_Noir.md
 docs/05_Theme_Subzero_Cartography.md
 docs/Core_3D_Relief_Engine_Pure.md
 docs/archive/Modular_3D_Relief_Engine_Spec.txt
-docs/archive/CHANGELOG_B1-B400.md
 docs/archive/PENDING_Batch94_SyncPreviewHTML.md
 docs/archive/PENDING_Fase0_Item6_RebuildSessionZero.md
 docs/archive/PROJECT_STATE_ANTISCROLL_B358-B365.md
-docs/archive/PROJECT_STATE_FULL_B352.md
 docs/archive/PROJECT_STATE_LOG_B1-B142.md
 docs/archive/PROJECT_STATE_LOG_B353-B372.md
 docs/archive/PROJECT_STATE_STATUS_B372-B385.md
@@ -150,6 +148,7 @@ app/src/main/res/drawable/widget_aurora_on.xml
 app/src/main/res/drawable/widget_aurora_off.xml
 docs/widget_aurora_gen.py
 docs/archive/widget_space_gen.py
+docs/archive/PENDING_UjiHP_dan_fase_B352-B421.md
 app/src/main/java/com/audioenhancer/booster/RetroHardwareSkin.kt
 docs/Retro_Hardware_Skin_Spec.md
 app/src/main/java/com/audioenhancer/booster/RetroChassisShell.kt

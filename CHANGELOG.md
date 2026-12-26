@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 487: paket dirampingkan
+
+- Dua arsip riwayat raksasa dikeluarkan dan catatan proyek diringkas; ZIP jauh lebih kecil.
+- Perbaikan 1 temuan SpotBugs dari palet Subzero. NOT VERIFIED (CI/HP).
+
 ## Batch 486: Subzero Cartography multi-nada
 
 - Nada kalem (teal, periwinkle, lavender, sage, pasir, koral) untuk ubin, slider fitur, kontur latar, penanda, bar header, dan spektrum. Permukaan gelap dan tema lain tidak berubah.
@@ -625,4 +630,4 @@ Permintaan user (lanjutan B399/B400, video HP: tab Bantuan masih kartu baterai p
 
 ---
 
-Entri Batch 400 ke bawah: [arsip changelog](docs/archive/CHANGELOG_B1-B400.md).
+Entri Batch 400 ke bawah: lihat riwayat Git.
