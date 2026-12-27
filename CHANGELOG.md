@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 491: Old Money jadi ruang klub
+
+- Latar baru: kain garis kapur dan medali bercincin ganda.
+- Kartu bersudut emas ganda dengan segel burgundy, label seksi bergaris ganda. Dua peringatan deprecated dibereskan.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 490: Studio Equalizer jadi rak konsol
 
 - Latar baru: skala dB dan penganalisis spektrum 31 pita.

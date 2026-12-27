@@ -734,6 +734,16 @@ val OldMoneyKnobDecor = DepthKnobDecor(DepthKnobMotif.PLAQUE, tint = OldMoneyTex
 /** Batch 180: profil kedalaman fisik Old Money — lihat [DepthStyle]. Cahaya dari kiri-atas
  *  (vektor ke arah sumber, ternormalisasi). Sorot = gading `F2EADB` (satu hue dgn teks utama),
  *  bayangan = hitam hangat `050302` (BUKAN hitam/putih pekat murni). */
+val OldMoneyCardOrnament = DepthOrnament(
+    ring = Color(0xFFC8A96A),
+    ringAlpha = 0.80f,
+    limb = Color(0xFFC8A96A),
+    limbAlpha = 0.40f,
+    star = OldMoneyAccent,
+    starAlpha = 0.95f,
+    kind = DepthOrnamentKind.CREST
+)
+
 val OldMoneyDepth = DepthStyle(
     lightX = -0.5522f,
     lightY = -0.8337f,
@@ -752,7 +762,8 @@ val OldMoneyDepth = DepthStyle(
     knobShape = OldMoneyKnobShape,
     knobDecor = OldMoneyKnobDecor,
     chipShape = OldMoneyChipShape,
-    trackShape = OldMoneyTrackShape
+    trackShape = OldMoneyTrackShape,
+    ornament = OldMoneyCardOrnament
 )
 
 /** Batch 180: profil kedalaman FISIK (timbul + cekung) — dibaca mesin di SkeuomorphicComponents.kt
@@ -849,7 +860,7 @@ data class DepthOrnament(
 )
 
 /** Batch 393: jenis ornamen pelat kartu. ORBIT = cincin orbit + satelit + rasi (Cosmic Orange); HUD = siku instrumen + strip atas (Aurora Borealis). */
-enum class DepthOrnamentKind { ORBIT, HUD, SUNSET, VERNIER, LANCET, SPRIG, RACK }
+enum class DepthOrnamentKind { ORBIT, HUD, SUNSET, VERNIER, LANCET, SPRIG, RACK, CREST }
 
 /** Batch 405: motif ukiran knob per tema (tombol daya 64 dp penuh; thumb slider 22 dp versi ringkas; thumb switch 16 dp polos).
  *  BEAD = manik kaca (cincin cekung + kilau sabit), ARCH = lengkung dalam + batu kunci, VEIN = tulang daun, GRIP = alur genggam tutup fader,
@@ -2422,6 +2433,50 @@ internal fun StudioRackBackdropLayer(screenBrush: Brush, grainAlpha: Float, modi
                     drawPath(grid, Color.White.copy(alpha = 0.025f), style = hair)
                     drawPath(bars, StudioEqAccent.copy(alpha = 0.07f))
                     drawPath(peaks, StudioEqAccent.copy(alpha = 0.22f))
+                }
+            }
+            .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)
+    )
+}
+
+/** Latar "ruang klub": kain garis kapur (pinstripe) dan medali lambang bercincin ganda di puncak layar. Statis, satu layer luring. */
+@Composable
+internal fun OldMoneyClubBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .background(screenBrush)
+            .drawWithCache {
+                val dp = 1.dp.toPx()
+                val w = size.width
+                val h = size.height
+                val stripes = Path().apply {
+                    var x = 14f * dp
+                    while (x < w) {
+                        moveTo(x, 0f)
+                        lineTo(x, h)
+                        x += 28f * dp
+                    }
+                }
+                val hub = Offset(w / 2f, h * 0.13f)
+                val radius = w * 0.30f
+                val ticks = Path().apply {
+                    for (i in 0 until 48) {
+                        val a = i * Math.PI / 24.0
+                        val cosA = cos(a).toFloat()
+                        val sinA = sin(a).toFloat()
+                        moveTo(hub.x + cosA * radius * 0.86f, hub.y + sinA * radius * 0.86f)
+                        lineTo(hub.x + cosA * radius * 0.94f, hub.y + sinA * radius * 0.94f)
+                    }
+                }
+                val brass = Color(0xFFC8A96A)
+                val hair = Stroke(width = 1f * dp)
+                onDrawBehind {
+                    drawPath(stripes, brass.copy(alpha = 0.04f), style = hair)
+                    drawCircle(brass.copy(alpha = 0.16f), radius = radius, center = hub, style = hair)
+                    drawCircle(brass.copy(alpha = 0.10f), radius = radius * 0.80f, center = hub, style = hair)
+                    drawPath(ticks, brass.copy(alpha = 0.12f), style = hair)
                 }
             }
             .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)

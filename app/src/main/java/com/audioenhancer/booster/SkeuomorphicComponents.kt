@@ -1462,6 +1462,8 @@ private fun SectionFlourish(spec: DepthOrnament, modifier: Modifier = Modifier) 
                 buildSprigRule(spec, midY, d)
             } else if (spec.kind == DepthOrnamentKind.RACK) {
                 buildRackRule(spec, midY, d)
+            } else if (spec.kind == DepthOrnamentKind.CREST) {
+                buildCrestRule(spec, midY, d)
             } else {
                 val line = Brush.horizontalGradient(
                     colors = listOf(spec.ring.copy(alpha = 0.9f), spec.ring.copy(alpha = 0f)),
@@ -1615,8 +1617,8 @@ private fun CacheDrawScope.buildSprigRule(spec: DepthOrnament, midY: Float, d: F
     val stem = Brush.horizontalGradient(listOf(spec.ring, spec.ring.copy(alpha = 0f)), startX = 0f, endX = size.width)
     val leaf = Path().apply {
         moveTo(1f * d, midY)
-        quadraticBezierTo(6f * d, midY - 7f * d, 13f * d, midY)
-        quadraticBezierTo(8f * d, midY + 7f * d, 1f * d, midY)
+        quadraticTo(6f * d, midY - 7f * d, 13f * d, midY)
+        quadraticTo(8f * d, midY + 7f * d, 1f * d, midY)
         close()
     }
     return onDrawBehind {
@@ -1677,6 +1679,64 @@ private fun CacheDrawScope.buildRackRule(spec: DepthOrnament, midY: Float, d: Fl
     return onDrawBehind {
         drawPath(bars, spec.limb)
         drawLine(color = spec.ring.copy(alpha = 0.45f), start = Offset(21f * d, midY), end = Offset(size.width, midY), strokeWidth = 1f * d)
+    }
+}
+
+/** Ornamen Old Money: sudut bingkai emas bergaris ganda (gaya alat tulis cetak tekan) dan segel burgundy di puncak. */
+private class CrestOrnament(val outer: Path, val inner: Path, val seal: Path, val gilt: Color, val faint: Color, val wax: Color, val line: Stroke)
+
+private fun buildCrestOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float): CrestOrnament? {
+    if (w < 150f * d || h < 64f * d) return null
+    fun corners(inset: Float, arm: Float) = Path().apply {
+        listOf(false to false, true to false, false to true, true to true).forEach { (right, bottom) ->
+            val x = if (right) w - inset else inset
+            val y = if (bottom) h - inset else inset
+            val dx = if (right) -arm else arm
+            val dy = if (bottom) -arm else arm
+            moveTo(x + dx, y)
+            lineTo(x, y)
+            lineTo(x, y + dy)
+        }
+    }
+    val seal = Path().apply {
+        moveTo(w / 2f, 5f * d)
+        lineTo(w / 2f + 5f * d, 9f * d)
+        lineTo(w / 2f, 13f * d)
+        lineTo(w / 2f - 5f * d, 9f * d)
+        close()
+    }
+    return CrestOrnament(
+        outer = corners(9f * d, 16f * d),
+        inner = corners(12f * d, 9f * d),
+        seal = seal,
+        gilt = spec.ring.copy(alpha = spec.ringAlpha),
+        faint = spec.limb.copy(alpha = spec.limbAlpha),
+        wax = spec.star.copy(alpha = spec.starAlpha),
+        line = Stroke(width = 1f * d)
+    )
+}
+
+private fun DrawScope.drawCrestOrnament(o: CrestOrnament) {
+    drawPath(o.outer, o.gilt, style = o.line)
+    drawPath(o.inner, o.faint, style = o.line)
+    drawPath(o.seal, o.wax)
+    drawPath(o.seal, o.gilt, style = o.line)
+}
+
+/** Garis label seksi Old Money: garis emas ganda dengan segel kecil di pangkal. */
+private fun CacheDrawScope.buildCrestRule(spec: DepthOrnament, midY: Float, d: Float): DrawResult {
+    val seal = Path().apply {
+        moveTo(5f * d, midY - 5f * d)
+        lineTo(10f * d, midY)
+        lineTo(5f * d, midY + 5f * d)
+        lineTo(0f, midY)
+        close()
+    }
+    return onDrawBehind {
+        drawPath(seal, spec.star)
+        listOf(-1.5f, 1.5f).forEach { off ->
+            drawLine(color = spec.ring.copy(alpha = 0.55f), start = Offset(14f * d, midY + off * d), end = Offset(size.width, midY + off * d), strokeWidth = 0.8f * d)
+        }
     }
 }
 
@@ -1801,6 +1861,12 @@ private fun Modifier.depthPlateSurface(
         } else {
             null
         }
+    val crest: CrestOrnament? =
+        if (parts.ornament && ornamentSpec != null && ornamentSpec.kind == DepthOrnamentKind.CREST) {
+            buildCrestOrnament(ornamentSpec, w, h, density)
+        } else {
+            null
+        }
     val wi = w.roundToInt()
     val hi = h.roundToInt()
     val ops: DrawScope.() -> Unit = {
@@ -1811,6 +1877,7 @@ private fun Modifier.depthPlateSurface(
         if (lancet != null) drawLancetOrnament(lancet)
         if (sprig != null) drawSprigOrnament(sprig)
         if (rack != null) drawRackOrnament(rack)
+        if (crest != null) drawCrestOrnament(crest)
         if (framePath != null) {
             drawPath(framePath, style.rimShade.copy(alpha = 0.40f), style = Stroke(width = frameStroke))
             translate(left = frameShiftX, top = frameShiftY) {
@@ -1823,7 +1890,7 @@ private fun Modifier.depthPlateSurface(
     // dirender SEKALI ke bitmap seukuran pelat lewat `ops` yang sama (urutan lapis identik), dipakai ulang lintas rekomposisi/tab lewat cache
     // global; per frame hanya 1 `drawImage`. Ukuran nol/terlalu besar = gambar langsung (fallback). Overlay depan (`front`) tak dipanggang.
     // Butiran saja = 1 operasi gambar (kotak ber-shader) -> tak ada yang dihemat dari bitmap; dipanggang hanya bila ada ornamen/alur ukir/facet/permukaan.
-    val worthBaking = ornament != null || hud != null || lancet != null || sprig != null || rack != null || framePath != null || facets.isNotEmpty() || face != null
+    val worthBaking = ornament != null || hud != null || lancet != null || sprig != null || rack != null || crest != null || framePath != null || facets.isNotEmpty() || face != null
     val bakedWidth = ceil(w).toInt()
     val bakedHeight = ceil(h).toInt()
     val baked: ImageBitmap? =
