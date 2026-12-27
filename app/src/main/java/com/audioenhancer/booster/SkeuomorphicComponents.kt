@@ -1466,6 +1466,8 @@ private fun SectionFlourish(spec: DepthOrnament, modifier: Modifier = Modifier) 
                 buildCrestRule(spec, midY, d)
             } else if (spec.kind == DepthOrnamentKind.ZEN) {
                 buildZenRule(spec, midY, d)
+            } else if (spec.kind == DepthOrnamentKind.DECK) {
+                buildDeckRule(spec, midY, d)
             } else {
                 val line = Brush.horizontalGradient(
                     colors = listOf(spec.ring.copy(alpha = 0.9f), spec.ring.copy(alpha = 0f)),
@@ -1810,6 +1812,58 @@ private fun CacheDrawScope.buildZenRule(spec: DepthOrnament, midY: Float, d: Flo
     }
 }
 
+/** Ornamen Tape Deck: garis balap tiga warna, alur terukir di sekeliling pelat, empat sekrup, dan lampu pilot berhalo. */
+private class DeckOrnament(val groove: Path, val screws: Path, val stripes: List<Pair<Path, Color>>, val lamp: Offset, val lampColor: Color, val lampRadius: Float, val line: Stroke)
+
+private fun buildDeckOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float): DeckOrnament? {
+    if (w < 150f * d || h < 64f * d) return null
+    val groove = Path().apply { addRect(Rect(5f * d, 12f * d, w - 5f * d, h - 5f * d)) }
+    val screws = Path()
+    listOf(Offset(10f * d, h - 10f * d), Offset(w - 10f * d, h - 10f * d)).forEach { c ->
+        screws.addOval(Rect(c, 3.2f * d))
+        screws.moveTo(c.x - 2f * d, c.y)
+        screws.lineTo(c.x + 2f * d, c.y)
+    }
+    val stripes = listOf(
+        spec.ring.copy(alpha = spec.ringAlpha),
+        spec.limb.copy(alpha = spec.limbAlpha),
+        spec.star.copy(alpha = spec.starAlpha)
+    ).mapIndexed { i, color ->
+        val top = (2f + i * 3f) * d
+        Path().apply { addRect(Rect(8f * d, top, w * 0.42f - i * 9f * d, top + 2f * d)) } to color
+    }
+    return DeckOrnament(
+        groove = groove,
+        screws = screws,
+        stripes = stripes,
+        lamp = Offset(w - 14f * d, 7f * d),
+        lampColor = spec.ring,
+        lampRadius = 2.6f * d,
+        line = Stroke(width = 1f * d)
+    )
+}
+
+private fun DrawScope.drawDeckOrnament(o: DeckOrnament) {
+    drawPath(o.groove, Color.Black.copy(alpha = 0.45f), style = o.line)
+    drawPath(o.screws, Color(0xFF90948E), style = o.line)
+    o.stripes.forEach { drawPath(it.first, it.second) }
+    drawCircle(o.lampColor.copy(alpha = 0.22f), radius = o.lampRadius * 2.2f, center = o.lamp)
+    drawCircle(o.lampColor, radius = o.lampRadius, center = o.lamp)
+}
+
+/** Garis label seksi Tape Deck: kaset mungil (dua reel) lalu pita. */
+private fun CacheDrawScope.buildDeckRule(spec: DepthOrnament, midY: Float, d: Float): DrawResult {
+    val hub = Stroke(width = 1.4f * d)
+    return onDrawBehind {
+        drawCircle(color = spec.ring, radius = 4f * d, center = Offset(5f * d, midY), style = hub)
+        drawCircle(color = spec.ring, radius = 4f * d, center = Offset(17f * d, midY), style = hub)
+        listOf(spec.ring, spec.limb, spec.star).forEachIndexed { i, color ->
+            val y = midY + (i - 1) * 2.5f * d
+            drawLine(color = color.copy(alpha = 0.6f), start = Offset(25f * d, y), end = Offset(size.width, y), strokeWidth = 1f * d)
+        }
+    }
+}
+
 /** Dekorasi pelat timbul: permukaan ter-bake + grain + alur ukir + bevel FACET 8 sisi (bentuk
  *  chamfer [chamfer] seragam), bagian yang aktif menurut [parts]. Tiap facet (atas, kanan, bawah,
  *  kiri, 4 diagonal) diwarnai menurut `dot(normal, arahCahaya)`: > 0 = sorot gading (alpha skala
@@ -1943,6 +1997,12 @@ private fun Modifier.depthPlateSurface(
         } else {
             null
         }
+    val deck: DeckOrnament? =
+        if (parts.ornament && ornamentSpec != null && ornamentSpec.kind == DepthOrnamentKind.DECK) {
+            buildDeckOrnament(ornamentSpec, w, h, density)
+        } else {
+            null
+        }
     val wi = w.roundToInt()
     val hi = h.roundToInt()
     val ops: DrawScope.() -> Unit = {
@@ -1955,6 +2015,7 @@ private fun Modifier.depthPlateSurface(
         if (rack != null) drawRackOrnament(rack)
         if (crest != null) drawCrestOrnament(crest)
         if (zen != null) drawZenOrnament(zen)
+        if (deck != null) drawDeckOrnament(deck)
         if (framePath != null) {
             drawPath(framePath, style.rimShade.copy(alpha = 0.40f), style = Stroke(width = frameStroke))
             translate(left = frameShiftX, top = frameShiftY) {
@@ -1967,7 +2028,7 @@ private fun Modifier.depthPlateSurface(
     // dirender SEKALI ke bitmap seukuran pelat lewat `ops` yang sama (urutan lapis identik), dipakai ulang lintas rekomposisi/tab lewat cache
     // global; per frame hanya 1 `drawImage`. Ukuran nol/terlalu besar = gambar langsung (fallback). Overlay depan (`front`) tak dipanggang.
     // Butiran saja = 1 operasi gambar (kotak ber-shader) -> tak ada yang dihemat dari bitmap; dipanggang hanya bila ada ornamen/alur ukir/facet/permukaan.
-    val worthBaking = ornament != null || hud != null || lancet != null || sprig != null || rack != null || crest != null || zen != null || framePath != null || facets.isNotEmpty() || face != null
+    val worthBaking = ornament != null || hud != null || lancet != null || sprig != null || rack != null || crest != null || zen != null || deck != null || framePath != null || facets.isNotEmpty() || face != null
     val bakedWidth = ceil(w).toInt()
     val bakedHeight = ceil(h).toInt()
     val baked: ImageBitmap? =

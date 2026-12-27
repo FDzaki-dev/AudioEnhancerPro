@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 494: Tape Deck 1978 dan ubin tema bawaan
+
+- Retro: pipi kayu, reel kaset, kisi speaker, garis balap; kartu beralur, bersekrup, berlampu pilot.
+- Tema bawaan kini tampil di pemilih. Midnight Glass menjadi Obsidian Tide, Retro Hardware menjadi Tape Deck 1978.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 493: Serene M3 dimaksimalkan
 
 - Latar lukisan taman malam: bulan ensō, gunung tinta, bambu, pasir tersisir, batu, daun gugur.

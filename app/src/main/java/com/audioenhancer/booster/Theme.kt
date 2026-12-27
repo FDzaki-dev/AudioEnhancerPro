@@ -861,7 +861,7 @@ data class DepthOrnament(
 )
 
 /** Batch 393: jenis ornamen pelat kartu. ORBIT = cincin orbit + satelit + rasi (Cosmic Orange); HUD = siku instrumen + strip atas (Aurora Borealis). */
-enum class DepthOrnamentKind { ORBIT, HUD, SUNSET, VERNIER, LANCET, SPRIG, RACK, CREST, ZEN }
+enum class DepthOrnamentKind { ORBIT, HUD, SUNSET, VERNIER, LANCET, SPRIG, RACK, CREST, ZEN, DECK }
 
 /** Batch 405: motif ukiran knob per tema (tombol daya 64 dp penuh; thumb slider 22 dp versi ringkas; thumb switch 16 dp polos).
  *  BEAD = manik kaca (cincin cekung + kilau sabit), ARCH = lengkung dalam + batu kunci, VEIN = tulang daun, GRIP = alur genggam tutup fader,

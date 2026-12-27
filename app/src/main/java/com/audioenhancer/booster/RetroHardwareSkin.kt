@@ -38,6 +38,12 @@ internal val RetroShapes = Shapes(
     large = RetroCardShape, extraLarge = RoundedCornerShape(10.dp)
 )
 
+/** Ornamen pelat muka tape deck: garis balap tiga warna, alur terukir, sekrup, dan lampu pilot. */
+private val RetroCardOrnament = DepthOrnament(
+    ring = RetroAmber, ringAlpha = 0.95f, limb = RetroTerracotta, limbAlpha = 0.90f,
+    star = RetroSage, starAlpha = 0.90f, kind = DepthOrnamentKind.DECK
+)
+
 internal val RetroSkeuTokens = BorealSkeuTokens.copy(
     mutedText = RetroInkSecondary, bevelBrush = RetroFaceBrush, bevelBorderBrush = RetroBevelBrush,
     primaryGlow = RetroAmber, baseSurface = RetroChassis, elevatedSurface = RetroPanel,
@@ -46,6 +52,6 @@ internal val RetroSkeuTokens = BorealSkeuTokens.copy(
     depth = BorealDepth.copy(
         faceTop = RetroPanel, faceBottom = RetroChassis, rimLight = RetroInk, rimShade = Color.Black,
         castShadow = Color.Black, wellFloor = RetroSlot, knobShade = RetroSlot, knobShape = CircleShape,
-        ornament = null
+        ornament = RetroCardOrnament
     )
 )

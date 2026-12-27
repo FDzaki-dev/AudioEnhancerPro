@@ -92,14 +92,66 @@ internal object RetroScreen {
 /** Sasis: hiasan perangkat keras (pemilihan preset ada di hub Tampilan). Tema lain ([enabled] = false) hanya Box biasa. */
 @Composable
 internal fun RetroChassisShell(enabled: Boolean, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val chassis = if (enabled) Modifier.retroHardwareDecor(RetroScreen.preset.scanlineAlpha) else Modifier
+    val chassis = if (enabled) Modifier.retroHardwareDecor(RetroScreen.preset) else Modifier
     Column(modifier.then(chassis)) {
         Box(Modifier.weight(1f).fillMaxWidth(), content = content)
     }
 }
 
-/** Dipanggang per ukuran: scanline, garis sikat, vignette, 8 sekrup Phillips, kisi ventilasi. Tanpa baca state saat menggambar. */
-private fun Modifier.retroHardwareDecor(scanlineAlpha: Float): Modifier = drawWithCache {
+/** Dipanggang per ukuran: pipi kayu, reel kaset, kisi speaker, garis balap, scanline, vignette, 8 sekrup Phillips, kisi ventilasi. Tanpa baca state saat menggambar. */
+private fun Modifier.retroHardwareDecor(preset: RetroScreenPreset): Modifier = drawWithCache {
+    val scanlineAlpha = preset.scanlineAlpha
+    val w = size.width
+    val h = size.height
+    val unit = 1.dp.toPx()
+    val cheek = 11.dp.toPx()
+    val woodLeft = Brush.horizontalGradient(listOf(Color(0xFF5A3A26), Color(0xFF2E1C12)), startX = 0f, endX = cheek)
+    val woodRight = Brush.horizontalGradient(listOf(Color(0xFF2E1C12), Color(0xFF5A3A26)), startX = w - cheek, endX = w)
+    val grain = Path().apply {
+        listOf(3f, 7f).forEach { x ->
+            listOf(x * unit, w - x * unit).forEach { gx ->
+                moveTo(gx, 0f)
+                cubicTo(gx + 2f * unit, h * 0.3f, gx - 2f * unit, h * 0.6f, gx + unit, h)
+            }
+        }
+    }
+    val reels = listOf(Offset(w * 0.27f, h * 0.30f), Offset(w * 0.73f, h * 0.30f))
+    val reelRadius = w * 0.17f
+    val spokes = Path().apply {
+        reels.forEach { c ->
+            for (i in 0 until 6) {
+                val a = i * (Math.PI / 3.0)
+                val cosA = cos(a).toFloat()
+                val sinA = sin(a).toFloat()
+                moveTo(c.x + cosA * reelRadius * 0.30f, c.y + sinA * reelRadius * 0.30f)
+                lineTo(c.x + cosA * reelRadius * 0.82f, c.y + sinA * reelRadius * 0.82f)
+            }
+        }
+        moveTo(reels[0].x, reels[0].y + reelRadius)
+        lineTo(reels[1].x, reels[1].y + reelRadius)
+    }
+    val grille = Path().apply {
+        var gy = h * 0.82f
+        while (gy < h - 14f * unit) {
+            var gx = cheek + 8f * unit
+            while (gx < w - cheek - 8f * unit) {
+                addOval(androidx.compose.ui.geometry.Rect(Offset(gx, gy), 1.8f * unit))
+                gx += 9f * unit
+            }
+            gy += 9f * unit
+        }
+    }
+    val bands = listOf(preset.ink2, preset.ink, RETRO_LED).mapIndexed { i, color ->
+        val y = h * 0.60f + i * 9f * unit
+        Path().apply {
+            moveTo(0f, y)
+            lineTo(w * 0.55f, y)
+            lineTo(w * 0.72f, y - h * 0.07f)
+            lineTo(w, y - h * 0.07f)
+        } to color.copy(alpha = 0.22f)
+    }
+    val hairStroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2f * unit)
+    val bandStroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f * unit)
     val step = 3.dp.toPx()
     val hair = 1.dp.toPx()
     val edge = 7.dp.toPx()
@@ -110,6 +162,17 @@ private fun Modifier.retroHardwareDecor(scanlineAlpha: Float): Modifier = drawWi
     val xs = listOf(edge, size.width - edge)
     val ys = listOf(edge, size.height * 0.34f, size.height * 0.66f, size.height - edge)
     onDrawBehind {
+        bands.forEach { drawPath(it.first, it.second, style = bandStroke) }
+        reels.forEach { c ->
+            drawCircle(preset.ink.copy(alpha = 0.14f), reelRadius, c, style = hairStroke)
+            drawCircle(preset.ink.copy(alpha = 0.10f), reelRadius * 0.86f, c, style = hairStroke)
+            drawCircle(preset.ink2.copy(alpha = 0.18f), reelRadius * 0.24f, c, style = hairStroke)
+        }
+        drawPath(spokes, preset.ink.copy(alpha = 0.10f), style = hairStroke)
+        drawPath(grille, Color(0x99000000))
+        drawRect(woodLeft, Offset.Zero, Size(cheek, size.height))
+        drawRect(woodRight, Offset(size.width - cheek, 0f), Size(cheek, size.height))
+        drawPath(grain, Color(0x55000000), style = hairStroke)
         var y = 0f
         while (y < size.height) {
             drawRect(scan, Offset(0f, y), Size(size.width, hair))

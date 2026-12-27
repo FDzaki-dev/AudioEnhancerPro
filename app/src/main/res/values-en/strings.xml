@@ -105,29 +105,31 @@
     <string name="dynamic_color_on_message">Wallpaper colors turned on</string>
     <string name="dynamic_color_off_message">Wallpaper colors turned off, back to the default palette</string>
     <string name="theme_style_applied_message">%1$s style applied</string>
-    <string name="theme_style_default_message">Back to the Midnight Glass style (default)</string>
+    <string name="theme_style_default_message">Back to the Obsidian Tide style (default)</string>
 
     <!-- Batch 36: theme style switch -->
+    <string name="theme_style_glass_title">Obsidian Tide</string>
+    <string name="theme_style_glass_desc">The default theme: dark obsidian glass with a calm tidal-blue sheen.</string>
     <string name="theme_style_title">Aurora Cathedral Style</string>
-    <string name="theme_style_desc">Turn on Aurora Cathedral — a stained-glass window with aurora curtains and prismatic edges. Off = Midnight Glass (default, calmer).</string>
+    <string name="theme_style_desc">Turn on Aurora Cathedral — a stained-glass window with aurora curtains and prismatic edges. Off = Obsidian Tide (default, calmer).</string>
     <string name="theme_style_skeuo_title">Misty Pine</string>
-    <string name="theme_style_skeuo_desc">Turn on Misty Pine, a dewy Blade Runner-style pine forest — near-flat HUD panels (not rounded), tracked-out typography, plus a misty pine forest green accent and matched dual shadows that stay immersive without a glass look. Off = Midnight Glass (default).</string>
+    <string name="theme_style_skeuo_desc">Turn on Misty Pine, a dewy Blade Runner-style pine forest — near-flat HUD panels (not rounded), tracked-out typography, plus a misty pine forest green accent and matched dual shadows that stay immersive without a glass look. Off = Obsidian Tide (default).</string>
     <string name="theme_style_studioeq_title">Studio Equalizer</string>
-    <string name="theme_style_studioeq_desc">Turn on Studio Equalizer — a studio mixer-board neumorphism look, dark grey panels with a neon-green indicator-light accent. Off = Midnight Glass (default).</string>
+    <string name="theme_style_studioeq_desc">Turn on Studio Equalizer — a studio mixer-board neumorphism look, dark grey panels with a neon-green indicator-light accent. Off = Obsidian Tide (default).</string>
     <string name="theme_style_serene_title">Serene M3</string>
-    <string name="theme_style_serene_desc">Turn on Serene M3 — genuine Material 3, flat with no glass or bevel, roomy typography and organic-asymmetric corners, with calm sage and lavender accents easy on the eyes. Off = Midnight Glass (default).</string>
+    <string name="theme_style_serene_desc">Turn on Serene M3 — genuine Material 3, flat with no glass or bevel, roomy typography and organic-asymmetric corners, with calm sage and lavender accents easy on the eyes. Off = Obsidian Tide (default).</string>
     <string name="theme_style_oldmoney_title">Old Money</string>
-    <string name="theme_style_oldmoney_desc">Turn on Old Money — classic serif typography, softly chamfered corners like a gilded frame, with a deep burgundy accent paired with antique gold and warm ivory. Off = Midnight Glass (default).</string>
+    <string name="theme_style_oldmoney_desc">Turn on Old Money — classic serif typography, softly chamfered corners like a gilded frame, with a deep burgundy accent paired with antique gold and warm ivory. Off = Obsidian Tide (default).</string>
     <string name="theme_style_space_title">Cosmic Orange</string>
-    <string name="theme_style_space_desc">Turn on Cosmic Orange — a grand blazing-orange cosmos: amber and ember nebulae, a tilted galactic band, an eclipsed planet with a glowing corona on the horizon, an ember starfield and orbit rings with a golden satellite; cards with a sweeping orbit curve (one large rounded corner, three sharp ones), orange and gold glowing edges, wide-tracked typography. Ornaments are drawn once into small bitmaps with no animation: easy on GPU, CPU and battery. Off = Midnight Glass (default).</string>
+    <string name="theme_style_space_desc">Turn on Cosmic Orange — a grand blazing-orange cosmos: amber and ember nebulae, a tilted galactic band, an eclipsed planet with a glowing corona on the horizon, an ember starfield and orbit rings with a golden satellite; cards with a sweeping orbit curve (one large rounded corner, three sharp ones), orange and gold glowing edges, wide-tracked typography. Ornaments are drawn once into small bitmaps with no animation: easy on GPU, CPU and battery. Off = Obsidian Tide (default).</string>
     <string name="theme_style_boreal_title">Aurora Borealis</string>
-    <string name="theme_style_boreal_desc">Turn on Aurora Borealis — a night-blue polar sky with neon emerald and polar cyan accents, raised cards with thin instrument-style edges, and high text contrast. Off = Midnight Glass (default).</string>
+    <string name="theme_style_boreal_desc">Turn on Aurora Borealis — a night-blue polar sky with neon emerald and polar cyan accents, raised cards with thin instrument-style edges, and high text contrast. Off = Obsidian Tide (default).</string>
     <string name="theme_style_synth_title">Synthwave Noir</string>
-    <string name="theme_style_synth_desc">Turn on Synthwave Noir: calm night neon with muted magenta-violet, sharp corners, an engraved horizon grid and a sliced sun. Off = Midnight Glass (default).</string>
+    <string name="theme_style_synth_desc">Turn on Synthwave Noir: calm night neon with muted magenta-violet, sharp corners, an engraved horizon grid and a sliced sun. Off = Obsidian Tide (default).</string>
     <string name="theme_style_subzero_title">Subzero Cartography</string>
-    <string name="theme_style_subzero_desc">Turn on Subzero Cartography: a deep-sea mapping instrument in dark slate and muted teal, square corners, depth contours, vernier scales and a brass datum pin. Off = Midnight Glass (default).</string>
-    <string name="theme_style_retro_title">Retro Hardware</string>
-    <string name="theme_style_retro_desc">Charcoal metal chassis with studio amber accents.</string>
+    <string name="theme_style_subzero_desc">Turn on Subzero Cartography: a deep-sea mapping instrument in dark slate and muted teal, square corners, depth contours, vernier scales and a brass datum pin. Off = Obsidian Tide (default).</string>
+    <string name="theme_style_retro_title">Tape Deck 1978</string>
+    <string name="theme_style_retro_desc">Turn on Tape Deck 1978: wooden cheeks, cassette reels, a speaker grille and three-colour racing stripes.</string>
 
     <!-- Battery card -->
     <string name="battery_card_title">Why does it need battery permission &amp; autostart?</string>
@@ -418,7 +420,7 @@
     <string name="kontrol_nav_controls_summary">Bass %1$s · Virtualizer %2$s</string>
     <string name="tampilan_style_title">Display Style</string>
     <string name="tampilan_nav_style_active">Active: %1$s</string>
-    <string name="tampilan_nav_style_default">Midnight Glass (default)</string>
+    <string name="tampilan_nav_style_default">Obsidian Tide (default)</string>
     <string name="aurora_phase_title">Aurora color phase</string>
     <string name="aurora_phase_hint">Pick 1 phase to lock the color. Pick more than 1 so the color switches between the picked phases each time Boomly is opened again. At least 1 phase stays on.</string>
     <string name="aurora_phase_nav_all">Cycling through 4 phases</string>

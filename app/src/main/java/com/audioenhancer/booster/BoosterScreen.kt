@@ -851,13 +851,14 @@ private const val CONTROL_SHEET_VOCAL = 5
 private const val CONTROL_SHEET_CLARITY = 6
 private const val CONTROL_SHEET_EQ = 7
 
-// Batch 365: gaya tampilan (urutan = urutan ubin; indeks = id sheet, -1 = tertutup). Bawaan Midnight Glass = semua mati (tanpa ubin).
+// Batch 365: gaya tampilan (urutan = urutan ubin; indeks = id sheet, -1 = tertutup). Batch 494: tema bawaan (Obsidian Tide) juga punya ubin.
 private const val THEME_SHEET_NONE = -1
 
 @Immutable
 private class ThemeOption(val key: String, val titleRes: Int, val descRes: Int, val icon: ImageVector)
 
 private val THEME_OPTIONS = listOf(
+    ThemeOption(PrefsHelper.APP_THEME_AMOLED_GLASS, R.string.theme_style_glass_title, R.string.theme_style_glass_desc, Icons.Filled.Stars),
     ThemeOption(PrefsHelper.APP_THEME_RADICAL_SKEUO, R.string.theme_style_title, R.string.theme_style_desc, Icons.Filled.Settings),
     ThemeOption(PrefsHelper.APP_THEME_SKEUOMORPHISM, R.string.theme_style_skeuo_title, R.string.theme_style_skeuo_desc, Icons.Filled.Build),
     ThemeOption(PrefsHelper.APP_THEME_STUDIO_EQ, R.string.theme_style_studioeq_title, R.string.theme_style_studioeq_desc, Icons.Filled.Equalizer),
@@ -2107,6 +2108,8 @@ fun BoosterScreen(
                             .fillMaxWidth()
                             .toggleable(
                                 value = appThemeStyleKey == option.key,
+                                // Tema bawaan yang sedang aktif tak bisa "dimatikan" (tak ada tujuan lain).
+                                enabled = !(option.key == PrefsHelper.APP_THEME_AMOLED_GLASS && appThemeStyleKey == option.key),
                                 onValueChange = { isOn ->
                                     onThemeStyleChange(if (isOn) option.key else PrefsHelper.APP_THEME_AMOLED_GLASS)
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
