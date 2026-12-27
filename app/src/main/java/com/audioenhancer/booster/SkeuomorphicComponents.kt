@@ -1742,18 +1742,49 @@ private fun CacheDrawScope.buildCrestRule(spec: DepthOrnament, midY: Float, d: F
     }
 }
 
-/** Ornamen Serene M3: riak seperempat lingkaran di pojok kanan atas dan sebutir batu di kiri bawah. */
-private class ZenOrnament(val ripples: Path, val echo: Path, val stone: Path, val sage: Color, val lilac: Color, val pebble: Color, val line: Stroke)
+/** Ornamen Serene M3: sapuan kuas di tepi atas, daun bambu menjuntai di kanan atas, riak air, dan tumpukan batu di kanan bawah. */
+private class ZenOrnament(val brush: Path, val leaves: Path, val twig: Path, val ripples: Path, val cairn: Path, val sage: Color, val lilac: Color, val pebble: Color, val line: Stroke)
+
+/** Sapuan kuas: tebal di pangkal, meruncing di ujung. */
+private fun zenBrushStroke(from: Float, to: Float, y: Float, d: Float) = Path().apply {
+    moveTo(from, y)
+    quadraticTo((from + to) / 2f, y - 3f * d, to, y)
+    quadraticTo((from + to) / 2f, y + 1f * d, from + 2f * d, y + 3f * d)
+    close()
+}
+
+private fun Path.addZenLeaf(x: Float, y: Float, dx: Float, dy: Float) {
+    moveTo(x, y)
+    quadraticTo(x + dx / 2f - dy * 0.25f, y + dy / 2f + dx * 0.25f, x + dx, y + dy)
+    quadraticTo(x + dx / 2f + dy * 0.25f, y + dy / 2f - dx * 0.25f, x, y)
+    close()
+}
 
 private fun buildZenOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float): ZenOrnament? {
     if (w < 150f * d || h < 64f * d) return null
-    fun arcs(vararg radii: Float) = Path().apply {
-        radii.forEach { r -> addArc(Rect(Offset(w, 0f), r * d), 90f, 90f) }
+    val twig = Path().apply {
+        moveTo(w - 14f * d, 6f * d)
+        quadraticTo(w - 34f * d, 8f * d, w - 52f * d, 5f * d)
+    }
+    val leaves = Path().apply {
+        addZenLeaf(w - 24f * d, 7f * d, -10f * d, 13f * d)
+        addZenLeaf(w - 34f * d, 7f * d, -3f * d, 15f * d)
+        addZenLeaf(w - 44f * d, 6f * d, -14f * d, 8f * d)
+    }
+    val ripples = Path().apply {
+        listOf(26f, 36f, 46f).forEach { addArc(Rect(Offset(w, 0f), it * d), 90f, 90f) }
+    }
+    val cairn = Path().apply {
+        addOval(Rect(w - 34f * d, h - 11f * d, w - 16f * d, h - 5f * d))
+        addOval(Rect(w - 31f * d, h - 15f * d, w - 19f * d, h - 11f * d))
+        addOval(Rect(w - 28f * d, h - 18f * d, w - 22f * d, h - 15f * d))
     }
     return ZenOrnament(
-        ripples = arcs(22f, 38f),
-        echo = arcs(30f, 46f),
-        stone = Path().apply { addOval(Rect(12f * d, h - 12f * d, 22f * d, h - 6f * d)) },
+        brush = zenBrushStroke(16f * d, w * 0.46f, 4f * d, d),
+        leaves = leaves,
+        twig = twig,
+        ripples = ripples,
+        cairn = cairn,
         sage = spec.ring.copy(alpha = spec.ringAlpha),
         lilac = spec.limb.copy(alpha = spec.limbAlpha),
         pebble = spec.star.copy(alpha = spec.starAlpha),
@@ -1762,16 +1793,20 @@ private fun buildZenOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float):
 }
 
 private fun DrawScope.drawZenOrnament(o: ZenOrnament) {
-    drawPath(o.ripples, o.sage, style = o.line)
-    drawPath(o.echo, o.lilac, style = o.line)
-    drawPath(o.stone, o.pebble)
+    drawPath(o.ripples, o.lilac, alpha = 0.6f, style = o.line)
+    drawPath(o.brush, o.sage)
+    drawPath(o.twig, o.sage, style = o.line)
+    drawPath(o.leaves, o.pebble)
+    drawPath(o.cairn, o.sage)
 }
 
-/** Garis label seksi Serene M3: batu kecil lalu garis pasir tersisir. */
-private fun CacheDrawScope.buildZenRule(spec: DepthOrnament, midY: Float, d: Float): DrawResult = onDrawBehind {
-    drawCircle(color = spec.star, radius = 4f * d, center = Offset(5f * d, midY))
-    listOf(-2f, 2f).forEach { off ->
-        drawLine(color = spec.ring.copy(alpha = 0.40f), start = Offset(14f * d, midY + off * d), end = Offset(size.width, midY + off * d), strokeWidth = 1f * d)
+/** Garis label seksi Serene M3: ensō mungil lalu sapuan kuas. */
+private fun CacheDrawScope.buildZenRule(spec: DepthOrnament, midY: Float, d: Float): DrawResult {
+    val stroke = zenBrushStroke(16f * d, size.width, midY, d)
+    val ring = Stroke(width = 1.8f * d, cap = StrokeCap.Round)
+    return onDrawBehind {
+        drawArc(spec.star, -50f, 310f, false, topLeft = Offset(1f * d, midY - 5f * d), size = Size(10f * d, 10f * d), style = ring)
+        drawPath(stroke, spec.ring.copy(alpha = 0.55f))
     }
 }
 

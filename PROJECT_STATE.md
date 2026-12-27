@@ -35,7 +35,7 @@ Prioritas sumber: ZIP/sumber terbaru dari user > file ini > README > CHANGELOG. 
 
 ## 🧭 Status Terkini (state akhir — BUKAN histori)
 
-- **Batch terakhir**: 492 — Serene M3 + rename label (NOT VERIFIED). Sebelumnya 491 — refactor identitas Old Money (NOT VERIFIED). B490 lolos CI run-281 (480 tes, lint/detekt/SpotBugs bersih). Sebelumnya 490 — refactor identitas Studio Equalizer (NOT VERIFIED). Sebelumnya 489 — refactor identitas Neumorphism (NOT VERIFIED). Sebelumnya 488 — refactor identitas Aurora Glass (NOT VERIFIED). Sebelumnya 487 — ZIP dirampingkan (2 arsip raksasa dibuang, file ini diringkas) + perbaikan SpotBugs `MS_EXPOSE_REP`; NOT VERIFIED. B486 (palet Subzero): laporan CI run 277 = tes 480/480, lint/detekt/ArchUnit hijau, SpotBugs 1 temuan; tampilan HP belum dinilai.
+- **Batch terakhir**: 493 — Serene M3 diperkaya (NOT VERIFIED). Sebelumnya 492 — Serene M3 + rename label (NOT VERIFIED). Sebelumnya 491 — refactor identitas Old Money (NOT VERIFIED). B490 lolos CI run-281 (480 tes, lint/detekt/SpotBugs bersih). Sebelumnya 490 — refactor identitas Studio Equalizer (NOT VERIFIED). Sebelumnya 489 — refactor identitas Neumorphism (NOT VERIFIED). Sebelumnya 488 — refactor identitas Aurora Glass (NOT VERIFIED). Sebelumnya 487 — ZIP dirampingkan (2 arsip raksasa dibuang, file ini diringkas) + perbaikan SpotBugs `MS_EXPOSE_REP`; NOT VERIFIED. B486 (palet Subzero): laporan CI run 277 = tes 480/480, lint/detekt/ArchUnit hijau, SpotBugs 1 temuan; tampilan HP belum dinilai.
 - **Proyek**: aplikasi Android Kotlin + Jetpack Compose, tampil "Boomly"; repo/`applicationId` `com.audioenhancer.booster`/`rootProject.name`/folder Termux tetap `AudioEnhancerPro`.
 - **Toolchain (terverifikasi dari berkas)**: AGP 8.7.3, Gradle 8.9 (di-bootstrap workflow, retry 3x), Kotlin 1.9.25 + compose compiler 1.5.15, Compose BOM 2024.09.00 (Compose 1.7.0/M3 1.3.0), compileSdk 34, targetSdk 34, minSdk 24, JDK 17, detekt 1.23.6, `profileinstaller` 1.4.1, Shizuku API/provider 13.1.5. CI: `ubuntu-24.04`, action versi Node 24 (checkout@v7, setup-java@v6, upload-artifact@v7).
 - **Isi repo**: 29 berkas Kotlin utama, 33 berkas tes (±477 tes diharapkan), 11 tema, 9 preset bawaan.
@@ -235,3 +235,7 @@ Belum diuji di HP: saklar rekam log latar belakang (B484); tren RAM di X6855/SM-
 - Label: Aurora Glass -> Aurora Cathedral, Neumorphism -> Misty Pine (hanya strings.xml; kunci prefs/enum tetap). Midnight Glass (bawaan) tidak diubah.
 - Log debug 27-12 08:23: tidak ditemukan FATAL/exception pada pemindaian kata kunci.
 - NEXT: CI; screenshot HP (B488-492). Tema tersisa tanpa ornamen: Midnight Glass.
+
+## [RESUME POINT] Batch 493
+- FEAT Serene M3 "taman zen malam" diperkaya (latar + ornamen kartu + label seksi) -> SELESAI di kode, NOT VERIFIED.
+- NEXT: CI, lalu screenshot HP: cek daun/riak pojok kanan atas vs switch, dan kekuatan latar.

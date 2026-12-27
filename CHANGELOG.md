@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 493: Serene M3 dimaksimalkan
+
+- Latar lukisan taman malam: bulan ensō, gunung tinta, bambu, pasir tersisir, batu, daun gugur.
+- Kartu bersapuan kuas, daun bambu, riak, dan tumpukan batu; label seksi ensō.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 492: Serene M3 jadi taman zen, label tema baru
 
 - Latar riak pasir dan batu; kartu berriak di pojok dengan batu kecil.

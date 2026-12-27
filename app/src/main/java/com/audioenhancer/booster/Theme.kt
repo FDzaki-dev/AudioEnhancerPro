@@ -1,5 +1,6 @@
 package com.audioenhancer.booster
 
+import androidx.compose.ui.graphics.StrokeCap
 import kotlin.math.sin
 import kotlin.math.cos
 import android.os.Build
@@ -1066,8 +1067,8 @@ val SereneCardOrnament = DepthOrnament(
 val SereneDepth = DepthStyle(
     lightX = -0.5522f,
     lightY = -0.8337f,
-    faceTop = Color(0xFF2F362D),
-    faceBottom = Color(0xFF262C25),
+    faceTop = Color(0xFF303A30),
+    faceBottom = Color(0xFF232A24),
     rimLight = Color(0xFFE7ECE6),
     rimLightAlpha = 0.30f,
     rimShade = Color(0xFF070905),
@@ -2494,7 +2495,20 @@ internal fun OldMoneyClubBackdropLayer(screenBrush: Brush, grainAlpha: Float, mo
     )
 }
 
-/** Latar "taman zen": riak pasir tersisir mengelilingi dua batu. Statis, satu layer luring. */
+/** Daun meruncing dari pangkal (x, y) sepanjang [length] ke arah [angle] (radian). */
+private fun Path.addSereneLeaf(x: Float, y: Float, length: Float, angle: Float) {
+    val tx = x + cos(angle) * length
+    val ty = y + sin(angle) * length
+    val nx = -sin(angle) * length * 0.18f
+    val ny = cos(angle) * length * 0.18f
+    moveTo(x, y)
+    quadraticTo((x + tx) / 2f + nx, (y + ty) / 2f + ny, tx, ty)
+    quadraticTo((x + tx) / 2f - nx, (y + ty) / 2f - ny, x, y)
+    close()
+}
+
+/** Latar "taman zen malam": bulan ensō sapuan kuas, tiga lapis gunung tinta, bambu di tepi kiri, pasir tersisir
+ *  bergelombang, batu berlumut, dan daun gugur. Statis: semua path dibangun sekali di cache gambar, satu layer luring. */
 @Composable
 internal fun SereneGardenBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
     Box(
@@ -2506,20 +2520,79 @@ internal fun SereneGardenBackdropLayer(screenBrush: Brush, grainAlpha: Float, mo
                 val dp = 1.dp.toPx()
                 val w = size.width
                 val h = size.height
-                val stones = listOf(Offset(w * 0.86f, h * 0.12f) to 18f * dp, Offset(w * 0.14f, h * 0.86f) to 28f * dp)
-                val ripples = Path().apply {
-                    stones.forEach { (c, r) ->
-                        for (i in 1..6) {
-                            val ring = r + i * 13f * dp
-                            addOval(Rect(c.x - ring, c.y - ring * 0.72f, c.x + ring, c.y + ring * 0.72f))
+                val moon = Offset(w * 0.72f, h * 0.14f)
+                val radius = w * 0.20f
+                // Ensō: busur pendek berurutan, tebalnya menipis seperti kuas kehabisan tinta.
+                val enso = (0 until 30).map { i ->
+                    val arc = Path().apply {
+                        addArc(Rect(moon, radius), -60f + i * 10.5f, 11f)
+                    }
+                    arc to Stroke(width = (11f - i * 0.32f) * dp, cap = StrokeCap.Round)
+                }
+                val mountains = (0..2).map { layer ->
+                    val base = h * (0.56f + layer * 0.08f)
+                    Path().apply {
+                        moveTo(0f, h)
+                        lineTo(0f, base)
+                        cubicTo(w * 0.18f, base - h * (0.13f - layer * 0.03f), w * 0.30f, base - h * 0.02f, w * 0.46f, base)
+                        cubicTo(w * 0.62f, base - h * (0.04f + layer * 0.02f), w * 0.78f, base - h * (0.11f - layer * 0.02f), w, base - h * 0.01f)
+                        lineTo(w, h)
+                        close()
+                    } to Brush.verticalGradient(
+                        listOf(SereneSecondary.copy(alpha = 0.09f - layer * 0.02f), Color.Transparent),
+                        startY = base - h * 0.12f,
+                        endY = base + h * 0.14f
+                    )
+                }
+                val stalks = Path()
+                val joints = Path()
+                val leaves = Path()
+                listOf(10f * dp to h * 0.30f, 26f * dp to h * 0.46f).forEach { (x, top) ->
+                    stalks.moveTo(x, h)
+                    stalks.quadraticTo(x - 6f * dp, (h + top) / 2f, x + 4f * dp, top)
+                    var y = top + 40f * dp
+                    while (y < h) {
+                        joints.moveTo(x - 6f * dp, y)
+                        joints.lineTo(x + 6f * dp, y)
+                        y += 64f * dp
+                    }
+                    listOf(-0.5f, 0.15f, 0.7f).forEach { leaves.addSereneLeaf(x + 4f * dp, top, 44f * dp, it) }
+                }
+                listOf(Offset(w * 0.34f, h * 0.22f), Offset(w * 0.55f, h * 0.38f), Offset(w * 0.82f, h * 0.50f))
+                    .forEachIndexed { i, at -> leaves.addSereneLeaf(at.x, at.y, (14f + i * 3f) * dp, 0.6f + i * 0.9f) }
+                val sand = Path().apply {
+                    for (row in 0..11) {
+                        val y = h * 0.80f + row * 13f * dp
+                        moveTo(0f, y)
+                        var x = 0f
+                        while (x < w) {
+                            quadraticTo(x + 30f * dp, y - 7f * dp, x + 60f * dp, y)
+                            quadraticTo(x + 90f * dp, y + 7f * dp, x + 120f * dp, y)
+                            x += 120f * dp
                         }
                     }
                 }
+                val stones = listOf(
+                    Rect(Offset(w * 0.70f, h * 0.88f), 30f * dp),
+                    Rect(Offset(w * 0.84f, h * 0.91f), 17f * dp),
+                    Rect(Offset(w * 0.56f, h * 0.93f), 11f * dp)
+                )
                 val hair = Stroke(width = 1f * dp)
+                val cane = Stroke(width = 5f * dp, cap = StrokeCap.Round)
                 onDrawBehind {
-                    drawPath(ripples, SereneAccent.copy(alpha = 0.09f), style = hair)
-                    stones.forEach { (c, r) ->
-                        drawOval(SereneSecondary.copy(alpha = 0.14f), topLeft = Offset(c.x - r, c.y - r * 0.72f), size = Size(r * 2f, r * 1.44f))
+                    drawCircle(SereneTextPrimary.copy(alpha = 0.035f), radius = radius * 0.86f, center = moon)
+                    enso.forEach { drawPath(it.first, SereneAccent.copy(alpha = 0.17f), style = it.second) }
+                    mountains.forEach { drawPath(it.first, it.second) }
+                    drawPath(sand, SereneAccent.copy(alpha = 0.08f), style = hair)
+                    drawPath(stalks, SereneAccent.copy(alpha = 0.11f), style = cane)
+                    drawPath(joints, SereneAccent.copy(alpha = 0.22f), style = hair)
+                    drawPath(leaves, SereneAccent.copy(alpha = 0.15f))
+                    stones.forEach { r ->
+                        val top = r.center.y - r.height * 0.32f
+                        val body = Size(r.width, r.height * 0.64f)
+                        drawOval(Color.Black.copy(alpha = 0.22f), topLeft = Offset(r.left + 3f * dp, top + 4f * dp), size = body)
+                        drawOval(SereneSurfaceRaised, topLeft = Offset(r.left, top), size = body)
+                        drawArc(SereneAccent.copy(alpha = 0.35f), 200f, 110f, false, topLeft = Offset(r.left, top), size = body, style = hair)
                     }
                 }
             }
