@@ -1111,31 +1111,32 @@ val SereneDepth = DepthStyle(
 // dan tes teks-sumber tidak pecah. Palet: void cokelat-hitam hangat, jingga plasma (primary), emas bintang (secondary), merah bara (tepi).
 // Kontras dihitung (WCAG) di permukaan kartu paling terang: teks utama 14.75:1, sekunder 10.42:1, muted 5.84:1, aksen jingga 6.93:1, emas 10.61:1.
 // WAJIB DI ATAS `SpaceDepth`/`SpaceSkeuTokens` (inisialisasi top-level berurutan; di bawah = null saat startup).
-val SpaceVoid = Color(0xFF0A0504)
-val SpaceBackground = Color(0xFF120805)
-val SpaceSurface = Color(0xFF1A0D08)
-val SpaceSurfaceRaised = Color(0xFF26140C)
-val SpaceCardLight = Color(0xFF33190F)
-val SpaceCardDark = Color(0xFF1D0E08)
-val SpaceAccent = Color(0xFFFF8A2B) // jingga plasma, primary
-val SpaceAccentDeep = Color(0xFF5A2508)
-val SpaceSecondary = Color(0xFFFFC857) // emas bintang, secondary
-val SpaceSecondaryDeep = Color(0xFF5C3A07)
-val SpaceGold = Color(0xFFFFE08A) // emas pucat: kilau knob slider
-val SpaceTextPrimary = Color(0xFFFFF1E6)
-val SpaceTextSecondary = Color(0xFFE8C9B0)
-val SpaceTextMuted = Color(0xFFB9937A)
-val SpaceOutline = Color(0xFF6B3F2A)
-// Tepi bercahaya: jingga -> emas -> merah bara redup (kiri-atas ke kanan-bawah).
+val SpaceVoid = Color(0xFF070914)
+val SpaceBackground = Color(0xFF0D1020)
+val SpaceSurface = Color(0xFF141829)
+val SpaceSurfaceRaised = Color(0xFF1D2238)
+val SpaceCardLight = Color(0xFF252B45)
+val SpaceCardDark = Color(0xFF151929)
+val SpaceAccent = Color(0xFF7FD1C1) // B499: teal mint kalem, primary
+val SpaceAccentDeep = Color(0xFF14403D)
+val SpaceSecondary = Color(0xFFB8ACEB) // B499: lavender, secondary
+val SpaceSecondaryDeep = Color(0xFF352E63)
+val SpaceGold = Color(0xFFFFE3C2) // champagne: kilau knob slider
+val SpaceApricot = Color(0xFFF2A972) // B499: jingga lembut, HANYA aksen kecil
+val SpaceTextPrimary = Color(0xFFF1F2FA)
+val SpaceTextSecondary = Color(0xFFC9CDE3)
+val SpaceTextMuted = Color(0xFFA6ABC8)
+val SpaceOutline = Color(0xFF4C547A)
+// Tepi bercahaya: teal -> lavender -> aprikot redup (kiri-atas ke kanan-bawah).
 val SpaceBorderBrush: Brush = Brush.linearGradient(
-    0.0f to Color(0x66FF8A2B),
-    0.5f to Color(0x44FFC857),
-    1.0f to Color(0x2AFF4D3D)
+    0.0f to Color(0x667FD1C1),
+    0.5f to Color(0x44B8ACEB),
+    1.0f to Color(0x2AF2A972)
 )
 val SpaceCardBrush: Brush = Brush.linearGradient(colors = listOf(SpaceCardLight, SpaceCardDark))
 val SpaceSpecularBrush: Brush = SolidColor(Color.Transparent) // pelat tanpa kilau kaca; kilau datang dari bevel + tepi
 val SpaceScreenBackgroundBrush: Brush = Brush.verticalGradient(
-    listOf(Color(0xFF1F0C06), SpaceBackground, SpaceVoid)
+    listOf(Color(0xFF181B36), SpaceBackground, SpaceVoid)
 )
 val SpaceOrbitCorners = DepthCorners(44.dp, 6.dp, 6.dp, 6.dp)
 val SpaceOrbitMirrorCorners = DepthCorners(6.dp, 6.dp, 44.dp, 6.dp)
@@ -1144,35 +1145,35 @@ val SpaceKnobShape: Shape = AbsoluteRoundedCornerShape(topLeftPercent = 50, topR
 val SpaceChipShape: Shape = AbsoluteRoundedCornerShape(16.dp, 2.dp, 2.dp, 2.dp)
 val SpaceTrackShape: Shape = AbsoluteRoundedCornerShape(7.dp, 1.dp, 1.dp, 1.dp)
 
-/** Batch 348/349: ornamen Cosmic Orange (kartu, label seksi, knob daya) — cincin jingga plasma, busur + garis kilau tepi planet jingga muda, satelit + rasi + debu bintang emas pucat.
+/** Batch 348/349: ornamen Cosmic Orange (kartu, label seksi, knob daya) — cincin teal, busur + garis kilau tepi planet lavender, satelit + rasi + debu bintang aprikot.
  *  WAJIB di atas `SpaceDepth` (inisialisasi top-level berurutan). */
 val SpaceCardOrnament = DepthOrnament(
     ring = SpaceAccent,
     ringAlpha = 0.36f,
-    limb = Color(0xFFFFB066),
+    limb = SpaceSecondary,
     limbAlpha = 0.90f,
-    star = SpaceGold,
+    star = SpaceApricot,
     starAlpha = 0.80f
 )
 
-/** Batch 405: knob Cosmic Orange = komet — thumb: cincin orbit tipis + satelit emas (tombol daya sudah punya orbit ornamen B349). */
-val SpaceKnobDecor = DepthKnobDecor(DepthKnobMotif.ORBIT, tint = SpaceAccent, tintAlpha = 0.90f, tint2 = SpaceGold)
+/** Batch 405: knob Cosmic Orange = komet — thumb: cincin orbit tipis + satelit aprikot (tombol daya sudah punya orbit ornamen B349). */
+val SpaceKnobDecor = DepthKnobDecor(DepthKnobMotif.ORBIT, tint = SpaceAccent, tintAlpha = 0.90f, tint2 = SpaceApricot)
 
-/** Batch 324: profil kedalaman fisik Space — mesin SAMA dgn tema lain (lihat [DepthStyle]). Batch 347: sorot = krem hangat (cahaya bara),
- *  bayangan = hitam kecokelatan, lantai sumur nyaris void supaya cekungan terbaca dari luminansi. Sudut ROUND dgn pojok "orbit" per-pojok. */
+/** Batch 324: profil kedalaman fisik Space — mesin SAMA dgn tema lain (lihat [DepthStyle]). Batch 347: sorot = putih kebiruan (B499),
+ *  bayangan = biru-hitam, lantai sumur nyaris void supaya cekungan terbaca dari luminansi. Sudut ROUND dgn pojok "orbit" per-pojok. */
 val SpaceDepth = DepthStyle(
     lightX = -0.5522f,
     lightY = -0.8337f,
     faceTop = SpaceCardLight,
     faceBottom = SpaceCardDark,
-    rimLight = Color(0xFFFFE2C2),
+    rimLight = Color(0xFFDCE3FF),
     rimLightAlpha = 0.44f,
-    rimShade = Color(0xFF060201),
+    rimShade = Color(0xFF03040A),
     rimShadeAlpha = 0.66f,
     bevelWidth = 1.7.dp,
-    castShadow = Color(0xFF050201),
-    wellFloor = Color(0xFF080302),
-    knobShade = Color(0xFF8F4318),
+    castShadow = Color(0xFF03040A),
+    wellFloor = Color(0xFF060810),
+    knobShade = Color(0xFF3D6B72),
     grainAlpha = 0.03f,
     frameInset = 0.dp,
     corner = DepthCorner.ROUND,
@@ -1298,39 +1299,39 @@ private val SpaceStars: List<SpaceStar> = run {
     }
 }
 
-/** Batch 347: warna bintang — bara jingga (bintang "warm", 40%) dan krem hangat (sisanya). */
-private val SpaceStarEmber = Color(0xFFFFB066)
-private val SpaceStarCream = Color(0xFFFFEBD2)
+/** Batch 347: warna bintang — lavender (bintang "warm", 40%) dan putih kebiruan (sisanya). */
+private val SpaceStarEmber = Color(0xFFC7BFF5)
+private val SpaceStarCream = Color(0xFFEEF1FF)
 
-/** Nebula Cosmic Orange (Batch 347): amber kanan-atas, merah bara kiri-tengah, emas kanan-bawah, ungu-cokelat gelap kiri-atas (kedalaman), pita galaksi
+/** Nebula Cosmic Orange (B499): aprikot kecil kanan-atas, teal kiri-tengah, lavender kanan-bawah, biru nila kiri-atas (kedalaman), pita galaksi
  *  miring di tengah, dan kilau bintang raksasa di pusat orbit. Seluruhnya dirender SEKALI ke bitmap kecil (lihat [renderLowRes]) = nol biaya per frame. */
 private fun DrawScope.drawSpaceNebulae() {
     val w = size.width
     val h = size.height
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x66FF7A1A), Color(0x00FF7A1A)),
+            colors = listOf(Color(0x3DF2A972), Color(0x00F2A972)),
             center = Offset(w * 0.86f, h * 0.12f),
-            radius = w * 0.85f
+            radius = w * 0.6f
         )
     )
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x40FF3D2E), Color(0x00FF3D2E)),
+            colors = listOf(Color(0x333FA79B), Color(0x003FA79B)),
             center = Offset(w * 0.08f, h * 0.46f),
             radius = w * 0.8f
         )
     )
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x33FFB347), Color(0x00FFB347)),
+            colors = listOf(Color(0x338F7FE0), Color(0x008F7FE0)),
             center = Offset(w * 0.7f, h * 0.78f),
             radius = w * 0.7f
         )
     )
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x2E6A2A8C), Color(0x006A2A8C)),
+            colors = listOf(Color(0x3D3B4A9C), Color(0x003B4A9C)),
             center = Offset(w * 0.1f, h * 0.05f),
             radius = w * 0.6f
         )
@@ -1338,9 +1339,9 @@ private fun DrawScope.drawSpaceNebulae() {
     rotate(degrees = -24f, pivot = Offset(w * 0.5f, h * 0.5f)) {
         drawRect(
             brush = Brush.linearGradient(
-                0.0f to Color(0x00FFB066),
-                0.5f to Color(0x2CFFB066),
-                1.0f to Color(0x00FFB066),
+                0.0f to Color(0x00B8ACEB),
+                0.5f to Color(0x22B8ACEB),
+                1.0f to Color(0x00B8ACEB),
                 start = Offset(0f, h * 0.40f),
                 end = Offset(0f, h * 0.60f)
             ),
@@ -1350,7 +1351,7 @@ private fun DrawScope.drawSpaceNebulae() {
     }
     drawCircle(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x66FFE0A0), Color(0x00FFE0A0)),
+            colors = listOf(Color(0x55FFE3C2), Color(0x00FFE3C2)),
             center = Offset(w * 0.86f, h * 0.12f),
             radius = w * 0.14f
         ),
@@ -1377,7 +1378,7 @@ private fun DrawScope.drawSpaceStars() {
     }
 }
 
-/** Gerhana planet raksasa di dasar layar: badan gelap dengan tepi jingga menyala + korona (halo lebar) di luar tepinya. Batch 330: dipisah dari orbit
+/** Gerhana planet raksasa di dasar layar: badan gelap dengan tepi lavender dengan semburat aprikot + korona (halo lebar) di luar tepinya. Batch 330: dipisah dari orbit
  *  supaya planet bisa dirender ke bitmap (frekuensi rendah). Batch 347: korona ditambahkan di bitmap yang SAMA (tanpa tekstur/panggilan gambar baru per frame). */
 private fun DrawScope.drawSpacePlanet() {
     val w = size.width
@@ -1387,11 +1388,11 @@ private fun DrawScope.drawSpacePlanet() {
     val coronaRadius = planetRadius * 1.34f
     drawCircle(
         brush = Brush.radialGradient(
-            0.0f to Color(0x00FF9A3C),
-            0.76f to Color(0x00FF9A3C),
-            0.80f to Color(0x66FF9A3C),
-            0.88f to Color(0x33FF5A1F),
-            1.0f to Color(0x00FF5A1F),
+            0.0f to Color(0x007FD1C1),
+            0.76f to Color(0x007FD1C1),
+            0.80f to Color(0x557FD1C1),
+            0.88f to Color(0x2E8F7FE0),
+            1.0f to Color(0x008F7FE0),
             center = planetCenter,
             radius = coronaRadius
         ),
@@ -1400,11 +1401,11 @@ private fun DrawScope.drawSpacePlanet() {
     )
     drawCircle(
         brush = Brush.radialGradient(
-            0.0f to Color(0xFF050201),
-            0.9f to Color(0xFF050201),
-            0.955f to Color(0x99FF9A3C),
-            0.975f to Color(0x66FF5A1F),
-            1.0f to Color(0x00FF5A1F),
+            0.0f to Color(0xFF03040A),
+            0.9f to Color(0xFF03040A),
+            0.955f to Color(0x66F2A972),
+            0.975f to Color(0x668F7FE0),
+            1.0f to Color(0x008F7FE0),
             center = planetCenter,
             radius = planetRadius * 1.06f
         ),
@@ -1413,7 +1414,7 @@ private fun DrawScope.drawSpacePlanet() {
     )
 }
 
-/** Dua cincin orbit miring tipis di atas nebula amber + satu satelit emas di cincin dalam. Batch 330: SELALU digambar langsung (garis 1dp tipis akan
+/** Dua cincin orbit miring tipis di atas nebula + satu satelit aprikot di cincin dalam. Batch 330: SELALU digambar langsung (garis 1dp tipis akan
  *  kabur bila dirender ke bitmap beresolusi rendah). Batch 347: cincin kedua + satelit = empat panggilan gambar (batas dijaga `SpaceBackdropTest`). */
 private fun DrawScope.drawSpaceOrbit() {
     val w = size.width
@@ -1421,21 +1422,21 @@ private fun DrawScope.drawSpaceOrbit() {
     val orbitCenter = Offset(w * 0.86f, h * 0.12f)
     rotate(degrees = -24f, pivot = orbitCenter) {
         drawOval(
-            color = Color(0x24FF9A3C),
+            color = Color(0x2E7FD1C1),
             topLeft = Offset(orbitCenter.x - w * 0.62f, orbitCenter.y - h * 0.045f),
             size = Size(w * 1.24f, h * 0.09f),
             style = Stroke(width = 1.dp.toPx())
         )
         drawOval(
-            color = Color(0x1AFFC857),
+            color = Color(0x22B8ACEB),
             topLeft = Offset(orbitCenter.x - w * 0.46f, orbitCenter.y - h * 0.032f),
             size = Size(w * 0.92f, h * 0.064f),
             style = Stroke(width = 1.dp.toPx())
         )
         // Satelit di sudut 200 derajat cincin dalam (cos = -0,9397; sin = -0,3420), tampak di sisi kiri pusat orbit.
         val satellite = Offset(orbitCenter.x - w * 0.46f * 0.9397f, orbitCenter.y - h * 0.032f * 0.3420f)
-        drawCircle(color = Color(0x33FFC857), radius = 5.dp.toPx(), center = satellite)
-        drawCircle(color = Color(0xFFFFE08A), radius = 1.8.dp.toPx(), center = satellite)
+        drawCircle(color = Color(0x33F2A972), radius = 5.dp.toPx(), center = satellite)
+        drawCircle(color = Color(0xFFF2A972), radius = 1.8.dp.toPx(), center = satellite)
     }
 }
 
@@ -2909,13 +2910,17 @@ private val OldMoneyDarkColors = darkColorScheme(
  *  dihitung WCAG di blok palet; error dibuat merah muda-mawar supaya tak tertukar dengan aksen jingga). */
 private val SpaceDarkColors = darkColorScheme(
     primary = SpaceAccent,
-    onPrimary = Color(0xFF1A0A02),
+    onPrimary = Color(0xFF04201C),
     primaryContainer = SpaceAccentDeep,
-    onPrimaryContainer = Color(0xFFFFE2CC),
+    onPrimaryContainer = Color(0xFFD3F5EE),
     secondary = SpaceSecondary,
-    onSecondary = Color(0xFF2A1800),
+    onSecondary = Color(0xFF1B1540),
     secondaryContainer = SpaceSecondaryDeep,
-    onSecondaryContainer = Color(0xFFFFEBC2),
+    onSecondaryContainer = Color(0xFFE7E2FF),
+    tertiary = SpaceApricot,
+    onTertiary = Color(0xFF2E1505),
+    tertiaryContainer = Color(0xFF5A3418),
+    onTertiaryContainer = Color(0xFFFFDFC6),
     background = SpaceBackground,
     onBackground = SpaceTextPrimary,
     surface = SpaceSurface,

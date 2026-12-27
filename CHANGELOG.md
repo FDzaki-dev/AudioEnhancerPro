@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 499: Cosmic Orange berpalet senja kosmos
+
+- Dasar indigo malam dengan teal mint dan lavender; jingga aprikot hanya sebagai aksen kecil.
+- Nebula, planet, orbit, kartu, dan knob mengikuti palet baru.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 498: sapuan aurora dihaluskan, teks lebih kontras
 
 - Sapuan kuas Aurora Borealis kini bertepi lembut, jauh lebih tipis, dan memudar ke kiri.
