@@ -1468,6 +1468,8 @@ private fun SectionFlourish(spec: DepthOrnament, modifier: Modifier = Modifier) 
                 buildZenRule(spec, midY, d)
             } else if (spec.kind == DepthOrnamentKind.DECK) {
                 buildDeckRule(spec, midY, d)
+            } else if (spec.kind == DepthOrnamentKind.TIDE) {
+                buildTideRule(spec, midY, d)
             } else {
                 val line = Brush.horizontalGradient(
                     colors = listOf(spec.ring.copy(alpha = 0.9f), spec.ring.copy(alpha = 0f)),
@@ -1864,6 +1866,79 @@ private fun CacheDrawScope.buildDeckRule(spec: DepthOrnament, midY: Float, d: Fl
     }
 }
 
+/** Ornamen Obsidian Tide: kilap pecahan kaca di pojok kanan atas, serpih obsidian, dan dua garis pasang di tepi bawah. */
+private class TideOrnament(val glint: Path, val shard: Path, val facet: Path, val crest: Path, val swell: Path, val tide: Brush, val foam: Color, val pearl: Color, val line: Stroke, val bold: Stroke)
+
+private fun tideLine(from: Float, to: Float, y: Float, amp: Float, length: Float) = Path().apply {
+    moveTo(from, y)
+    var x = from
+    var up = true
+    while (x < to) {
+        val next = min(x + length / 2f, to)
+        quadraticTo((x + next) / 2f, if (up) y - amp else y + amp, next, y)
+        x = next
+        up = !up
+    }
+}
+
+private fun buildTideOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float, radius: Float): TideOrnament? {
+    if (w < 150f * d || h < 64f * d) return null
+    val inset = 5f * d
+    val r = max(min(radius, h / 2f) - inset, 1f)
+    val glint = Path().apply {
+        moveTo(w - inset - r - 34f * d, inset)
+        lineTo(w - inset - r, inset)
+        arcTo(Rect(w - inset - 2f * r, inset, w - inset, inset + 2f * r), 270f, 90f, false)
+    }
+    val left = w - inset - r - 58f * d
+    val shard = Path().apply {
+        moveTo(left, 1f * d)
+        lineTo(left + 18f * d, 1f * d)
+        lineTo(left + 7f * d, 11f * d)
+        close()
+    }
+    val facet = Path().apply {
+        moveTo(left + 7f * d, 11f * d)
+        lineTo(left + 9f * d, 1f * d)
+    }
+    return TideOrnament(
+        glint = glint,
+        shard = shard,
+        facet = facet,
+        crest = tideLine(r, w - r, h - 8f * d, 2.5f * d, 34f * d),
+        swell = tideLine(r + 14f * d, w - r - 14f * d, h - 5f * d, 2f * d, 46f * d),
+        tide = Brush.horizontalGradient(
+            listOf(spec.limb.copy(alpha = 0f), spec.ring.copy(alpha = spec.ringAlpha), spec.limb.copy(alpha = 0f)),
+            startX = 0f,
+            endX = w
+        ),
+        foam = spec.ring.copy(alpha = spec.ringAlpha),
+        pearl = spec.star.copy(alpha = spec.starAlpha),
+        line = Stroke(width = 1f * d),
+        bold = Stroke(width = 1.6f * d, cap = StrokeCap.Round)
+    )
+}
+
+private fun DrawScope.drawTideOrnament(o: TideOrnament) {
+    drawPath(o.glint, o.pearl, style = o.bold)
+    drawPath(o.shard, o.foam, alpha = 0.35f)
+    drawPath(o.shard, o.foam, style = o.line)
+    drawPath(o.facet, o.pearl, style = o.line)
+    drawPath(o.crest, o.tide, style = o.line)
+    drawPath(o.swell, o.tide, alpha = 0.55f, style = o.line)
+}
+
+/** Garis label seksi Obsidian Tide: bulan sabit lalu ombak yang memudar. */
+private fun CacheDrawScope.buildTideRule(spec: DepthOrnament, midY: Float, d: Float): DrawResult {
+    val wave = tideLine(15f * d, size.width, midY, 3f * d, 26f * d)
+    val fade = Brush.horizontalGradient(listOf(spec.ring, spec.limb.copy(alpha = 0f)), startX = 0f, endX = size.width)
+    val arc = Stroke(width = 2.2f * d, cap = StrokeCap.Round)
+    return onDrawBehind {
+        drawArc(spec.star, 60f, 220f, false, topLeft = Offset(1f * d, midY - 5f * d), size = Size(10f * d, 10f * d), style = arc)
+        drawPath(wave, fade, style = Stroke(width = 1.2f * d))
+    }
+}
+
 /** Dekorasi pelat timbul: permukaan ter-bake + grain + alur ukir + bevel FACET 8 sisi (bentuk
  *  chamfer [chamfer] seragam), bagian yang aktif menurut [parts]. Tiap facet (atas, kanan, bawah,
  *  kiri, 4 diagonal) diwarnai menurut `dot(normal, arahCahaya)`: > 0 = sorot gading (alpha skala
@@ -2003,6 +2078,12 @@ private fun Modifier.depthPlateSurface(
         } else {
             null
         }
+    val tide: TideOrnament? =
+        if (parts.ornament && ornamentSpec != null && ornamentSpec.kind == DepthOrnamentKind.TIDE) {
+            buildTideOrnament(ornamentSpec, w, h, density, cornerPx?.get(1) ?: c)
+        } else {
+            null
+        }
     val wi = w.roundToInt()
     val hi = h.roundToInt()
     val ops: DrawScope.() -> Unit = {
@@ -2016,6 +2097,7 @@ private fun Modifier.depthPlateSurface(
         if (crest != null) drawCrestOrnament(crest)
         if (zen != null) drawZenOrnament(zen)
         if (deck != null) drawDeckOrnament(deck)
+        if (tide != null) drawTideOrnament(tide)
         if (framePath != null) {
             drawPath(framePath, style.rimShade.copy(alpha = 0.40f), style = Stroke(width = frameStroke))
             translate(left = frameShiftX, top = frameShiftY) {
@@ -2028,7 +2110,7 @@ private fun Modifier.depthPlateSurface(
     // dirender SEKALI ke bitmap seukuran pelat lewat `ops` yang sama (urutan lapis identik), dipakai ulang lintas rekomposisi/tab lewat cache
     // global; per frame hanya 1 `drawImage`. Ukuran nol/terlalu besar = gambar langsung (fallback). Overlay depan (`front`) tak dipanggang.
     // Butiran saja = 1 operasi gambar (kotak ber-shader) -> tak ada yang dihemat dari bitmap; dipanggang hanya bila ada ornamen/alur ukir/facet/permukaan.
-    val worthBaking = ornament != null || hud != null || lancet != null || sprig != null || rack != null || crest != null || zen != null || deck != null || framePath != null || facets.isNotEmpty() || face != null
+    val worthBaking = ornament != null || hud != null || lancet != null || sprig != null || rack != null || crest != null || zen != null || deck != null || tide != null || framePath != null || facets.isNotEmpty() || face != null
     val bakedWidth = ceil(w).toInt()
     val bakedHeight = ceil(h).toInt()
     val baked: ImageBitmap? =

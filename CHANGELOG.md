@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 495: Obsidian Tide
+
+- Latar bulan, jalur pantulan, pecahan obsidian, dan ombak berbuih.
+- Kartu berkilap kaca, berserpih obsidian, bergaris pasang; label seksi bulan sabit dan ombak.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 494: Tape Deck 1978 dan ubin tema bawaan
 
 - Retro: pipi kayu, reel kaset, kisi speaker, garis balap; kartu beralur, bersekrup, berlampu pilot.

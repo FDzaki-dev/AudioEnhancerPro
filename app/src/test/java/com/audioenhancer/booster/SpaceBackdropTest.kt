@@ -87,10 +87,11 @@ class SpaceBackdropTest {
     }
 
     @Test
-    fun `only cosmic orange aurora borealis aurora glass neumorphism studio equalizer old money serene synthwave and subzero enable the card ornament`() {
+    fun `only cosmic orange aurora borealis aurora glass neumorphism studio equalizer old money serene obsidian tide synthwave and subzero enable the card ornament`() {
         val theme = code(themeSource)
         val assignments = Regex("""\bornament\s*=\s*""").findAll(theme).count()
-        assertEquals("SpaceDepth, BorealDepth, SynthwaveDepth, SubzeroDepth, dan salinan fase Boreal (B420) yang memberi ornamen, plus AuroraDepth (kaca patri) dan NeumoDepth (daun pinus), StudioEqDepth (rak), OldMoneyDepth (segel), SereneDepth (zen)", 10, assignments)
+        assertEquals("SpaceDepth, BorealDepth, SynthwaveDepth, SubzeroDepth, dan salinan fase Boreal (B420) yang memberi ornamen, plus AuroraDepth (kaca patri) dan NeumoDepth (daun pinus), StudioEqDepth (rak), OldMoneyDepth (segel), SereneDepth (zen), GlassDepth (pasang)", 11, assignments)
+        assertTrue(theme.substringAfter("val GlassDepth = DepthStyle(").substringBefore("\n)\n").contains("ornament = GlassCardOrnament"))
         assertTrue(theme.substringAfter("val SereneDepth = DepthStyle(").substringBefore("\n)\n").contains("ornament = SereneCardOrnament"))
         assertTrue(theme.substringAfter("val OldMoneyDepth = DepthStyle(").substringBefore("\n)\n").contains("ornament = OldMoneyCardOrnament"))
         assertTrue(theme.substringAfter("val StudioEqDepth = DepthStyle(").substringBefore("\n)\n").contains("ornament = StudioEqCardOrnament"))

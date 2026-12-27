@@ -861,7 +861,7 @@ data class DepthOrnament(
 )
 
 /** Batch 393: jenis ornamen pelat kartu. ORBIT = cincin orbit + satelit + rasi (Cosmic Orange); HUD = siku instrumen + strip atas (Aurora Borealis). */
-enum class DepthOrnamentKind { ORBIT, HUD, SUNSET, VERNIER, LANCET, SPRIG, RACK, CREST, ZEN, DECK }
+enum class DepthOrnamentKind { ORBIT, HUD, SUNSET, VERNIER, LANCET, SPRIG, RACK, CREST, ZEN, DECK, TIDE }
 
 /** Batch 405: motif ukiran knob per tema (tombol daya 64 dp penuh; thumb slider 22 dp versi ringkas; thumb switch 16 dp polos).
  *  BEAD = manik kaca (cincin cekung + kilau sabit), ARCH = lengkung dalam + batu kunci, VEIN = tulang daun, GRIP = alur genggam tutup fader,
@@ -889,11 +889,24 @@ data class DepthKnobDecor(
 val GlassKnobDecor = DepthKnobDecor(DepthKnobMotif.BEAD, tint = Color(0xFFD7E2FF), tintAlpha = 0.90f)
 
 /** Midnight Glass: pelat navy tegas di atas latar biru-hitam, sudut membulat 32dp (B219). */
+private val ObsidianFoam = Color(0xFF7FD3E0)
+private val ObsidianPearl = Color(0xFFE4ECFF)
+
+val GlassCardOrnament = DepthOrnament(
+    ring = ObsidianFoam,
+    ringAlpha = 0.70f,
+    limb = Color(0xFF5E7BFF),
+    limbAlpha = 0.80f,
+    star = ObsidianPearl,
+    starAlpha = 0.85f,
+    kind = DepthOrnamentKind.TIDE
+)
+
 val GlassDepth = DepthStyle(
     lightX = -0.5522f,
     lightY = -0.8337f,
-    faceTop = Color(0xFF223058),
-    faceBottom = Color(0xFF16203F),
+    faceTop = Color(0xFF202B4C),
+    faceBottom = Color(0xFF10172D),
     rimLight = Color(0xFFF3F6FF),
     rimLightAlpha = 0.42f,
     rimShade = Color(0xFF02030A),
@@ -908,7 +921,8 @@ val GlassDepth = DepthStyle(
     keyCorner = 28.dp,
     panelCorner = 30.dp,
     backdropGrain = 0.03f,
-    knobDecor = GlassKnobDecor
+    knobDecor = GlassKnobDecor,
+    ornament = GlassCardOrnament
 )
 
 /** Batch 405: knob Aurora Glass = jendela lengkung — lengkung dalam + batu kunci beraksen. */
@@ -2594,6 +2608,95 @@ internal fun SereneGardenBackdropLayer(screenBrush: Brush, grainAlpha: Float, mo
                         drawOval(SereneSurfaceRaised, topLeft = Offset(r.left, top), size = body)
                         drawArc(SereneAccent.copy(alpha = 0.35f), 200f, 110f, false, topLeft = Offset(r.left, top), size = body, style = hair)
                     }
+                }
+            }
+            .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)
+    )
+}
+
+/** Latar "pasang obsidian": bulan dan jalur pantulannya, pecahan kaca vulkanik di tepi atas, lima lapis ombak berbuih di dasar.
+ *  Statis: semua path dibangun sekali di cache gambar, satu layer luring. */
+@Composable
+internal fun ObsidianTideBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .background(screenBrush)
+            .drawWithCache {
+                val dp = 1.dp.toPx()
+                val w = size.width
+                val h = size.height
+                val moon = Offset(w * 0.74f, h * 0.13f)
+                val halo = Brush.radialGradient(
+                    listOf(ObsidianPearl.copy(alpha = 0.16f), Color.Transparent),
+                    center = moon,
+                    radius = w * 0.34f
+                )
+                val reflection = Path().apply {
+                    for (i in 0 until 16) {
+                        val y = h * 0.62f + i * 13f * dp
+                        val half = (6f + i * 2.4f + (i % 3) * 5f) * dp
+                        val drift = sin(i * 1.3f) * 9f * dp
+                        moveTo(moon.x + drift - half, y)
+                        lineTo(moon.x + drift + half, y)
+                    }
+                }
+                fun shard(vararg p: Float) = Path().apply {
+                    moveTo(w * p[0], h * p[1])
+                    var i = 2
+                    while (i < p.size) {
+                        lineTo(w * p[i], h * p[i + 1])
+                        i += 2
+                    }
+                    close()
+                }
+                val shards = listOf(
+                    shard(0f, 0f, 0.30f, 0f, 0.09f, 0.17f),
+                    shard(0f, 0.02f, 0.09f, 0.17f, 0f, 0.31f),
+                    shard(1f, 0.24f, 0.88f, 0.36f, 1f, 0.50f)
+                )
+                val edge = Brush.linearGradient(
+                    listOf(ObsidianFoam.copy(alpha = 0.30f), Color(0xFF5E7BFF).copy(alpha = 0.06f)),
+                    start = Offset.Zero,
+                    end = Offset(w, h * 0.5f)
+                )
+                val waves = (0 until 5).map { layer ->
+                    val base = h * (0.74f + layer * 0.055f)
+                    val amp = (9f + layer * 2f) * dp
+                    val length = (150f + layer * 26f) * dp
+                    val crest = Path().apply {
+                        moveTo(-length + layer * 37f * dp, base)
+                        var x = -length + layer * 37f * dp
+                        while (x < w) {
+                            cubicTo(x + length * 0.30f, base - amp, x + length * 0.45f, base - amp, x + length * 0.60f, base)
+                            cubicTo(x + length * 0.72f, base + amp * 0.7f, x + length * 0.88f, base + amp * 0.7f, x + length, base)
+                            x += length
+                        }
+                    }
+                    val body = Path().apply {
+                        addPath(crest)
+                        lineTo(w + length, h)
+                        lineTo(-length, h)
+                        close()
+                    }
+                    crest to body
+                }
+                val hair = Stroke(width = 1f * dp)
+                val glint = Stroke(width = 1.6f * dp, cap = StrokeCap.Round)
+                onDrawBehind {
+                    drawRect(halo)
+                    drawCircle(ObsidianPearl.copy(alpha = 0.20f), radius = 24f * dp, center = moon)
+                    drawCircle(ObsidianPearl.copy(alpha = 0.10f), radius = 34f * dp, center = moon, style = hair)
+                    shards.forEach {
+                        drawPath(it, Color.Black.copy(alpha = 0.35f))
+                        drawPath(it, edge, style = hair)
+                    }
+                    waves.forEachIndexed { i, wave ->
+                        drawPath(wave.second, Color(0xFF24359E).copy(alpha = 0.07f + i * 0.015f))
+                        drawPath(wave.first, ObsidianFoam.copy(alpha = 0.10f + i * 0.035f), style = hair)
+                    }
+                    drawPath(reflection, ObsidianPearl.copy(alpha = 0.13f), style = glint)
                 }
             }
             .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)

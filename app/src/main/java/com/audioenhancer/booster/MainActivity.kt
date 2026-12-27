@@ -494,6 +494,11 @@ class MainActivity : ComponentActivity() {
 @androidx.compose.runtime.Composable
 private fun FlatBackdropLayer(screenBrush: Brush, grainAlpha: Float) {
     // Batch 488: Aurora Glass punya latar sendiri (jendela kipas + tirai aurora), tetap satu layer luring.
+    // Batch 495: tema bawaan = Obsidian Tide.
+    if (screenBrush === ScreenBackgroundBrush) {
+        ObsidianTideBackdropLayer(screenBrush, grainAlpha)
+        return
+    }
     // Batch 492: Serene M3 = taman zen.
     if (screenBrush === SereneScreenBackgroundBrush) {
         SereneGardenBackdropLayer(screenBrush, grainAlpha)
