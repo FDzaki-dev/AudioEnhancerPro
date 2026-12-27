@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 497: sapuan kuas Aurora Borealis
+
+- Kartu dan ubin mendapat sapuan kuas aurora dengan serat dan cipratan; warnanya mengikuti fase.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 496: tirai Aurora Borealis
 
 - Latar kini bertirai aurora tiga pita dan dua lapis pegunungan.

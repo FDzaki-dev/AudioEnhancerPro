@@ -1939,6 +1939,63 @@ private fun CacheDrawScope.buildTideRule(spec: DepthOrnament, midY: Float, d: Fl
     }
 }
 
+/** Sapuan kuas aurora (Aurora Borealis): badan kuas meruncing, serat-serat kering, dan cipratan di ujung. Warna ikut fase. */
+private class AuroraSwash(val body: Path, val bristles: Path, val fine: Path, val splatter: Path, val accent: Path, val paint: Brush, val line: Stroke, val hair: Stroke)
+
+private fun buildAuroraSwash(spec: DepthOrnament, w: Float, h: Float, d: Float): AuroraSwash? {
+    if (w < 150f * d || h < 44f * d) return null
+    val from = w * 0.38f
+    val span = w - from
+    val body = Path().apply {
+        moveTo(from, h * 0.92f)
+        cubicTo(from + span * 0.30f, h * 0.45f, from + span * 0.62f, h * 0.95f, w, h * 0.16f)
+        lineTo(w, h * 0.52f)
+        cubicTo(from + span * 0.66f, h * 1.14f, from + span * 0.32f, h * 0.70f, from, h * 0.92f)
+        close()
+    }
+    val bristles = Path()
+    val fine = Path()
+    for (i in 0 until 9) {
+        val lift = (i - 4) * 0.055f * h
+        val start = from - span * 0.08f + (i % 4) * span * 0.07f
+        val end = w - (i % 3) * span * 0.09f
+        (if (i % 2 == 0) bristles else fine).apply {
+            moveTo(start, h * 0.90f + lift * 0.4f)
+            cubicTo(from + span * 0.31f, h * 0.56f + lift, from + span * 0.64f, h * 1.02f + lift, end, h * 0.30f + lift)
+        }
+    }
+    val splatter = Path().apply {
+        listOf(Triple(0.00f, 0.74f, 1.8f), Triple(-0.06f, 0.83f, 1.1f), Triple(0.05f, 0.62f, 0.9f), Triple(0.93f, 0.08f, 1.4f)).forEach { (x, y, r) ->
+            addOval(Rect(Offset(from + span * x, h * y), r * d))
+        }
+    }
+    // Sentuhan kedua: goresan pendek di tepi atas kiri.
+    val accent = Path().apply {
+        moveTo(w * 0.07f, 7f * d)
+        quadraticTo(w * 0.20f, 2f * d, w * 0.36f, 5f * d)
+        quadraticTo(w * 0.21f, 6f * d, w * 0.08f, 10f * d)
+        close()
+    }
+    return AuroraSwash(
+        body = body,
+        bristles = bristles,
+        fine = fine,
+        splatter = splatter,
+        accent = accent,
+        paint = Brush.horizontalGradient(listOf(spec.ring, spec.limb, spec.star), startX = 0f, endX = w),
+        line = Stroke(width = 1.6f * d, cap = StrokeCap.Round),
+        hair = Stroke(width = 0.7f * d, cap = StrokeCap.Round)
+    )
+}
+
+private fun DrawScope.drawAuroraSwash(o: AuroraSwash) {
+    drawPath(o.body, o.paint, alpha = 0.20f)
+    drawPath(o.bristles, o.paint, alpha = 0.34f, style = o.line)
+    drawPath(o.fine, o.paint, alpha = 0.48f, style = o.hair)
+    drawPath(o.splatter, o.paint, alpha = 0.55f)
+    drawPath(o.accent, o.paint, alpha = 0.45f)
+}
+
 /** Dekorasi pelat timbul: permukaan ter-bake + grain + alur ukir + bevel FACET 8 sisi (bentuk
  *  chamfer [chamfer] seragam), bagian yang aktif menurut [parts]. Tiap facet (atas, kanan, bawah,
  *  kiri, 4 diagonal) diwarnai menurut `dot(normal, arahCahaya)`: > 0 = sorot gading (alpha skala
@@ -2084,12 +2141,19 @@ private fun Modifier.depthPlateSurface(
         } else {
             null
         }
+    val swash: AuroraSwash? =
+        if (parts.ornament && ornamentSpec != null && ornamentSpec.kind == DepthOrnamentKind.HUD) {
+            buildAuroraSwash(ornamentSpec, w, h, density)
+        } else {
+            null
+        }
     val wi = w.roundToInt()
     val hi = h.roundToInt()
     val ops: DrawScope.() -> Unit = {
         if (face != null) drawImage(face, dstSize = IntSize(wi, hi))
         if (parts.grain) drawRect(brush = DepthGrainBrush, alpha = style.grainAlpha)
         if (ornament != null) drawCardOrnament(ornament)
+        if (swash != null) drawAuroraSwash(swash)
         if (hud != null) drawHudOrnament(hud)
         if (lancet != null) drawLancetOrnament(lancet)
         if (sprig != null) drawSprigOrnament(sprig)
@@ -2110,7 +2174,7 @@ private fun Modifier.depthPlateSurface(
     // dirender SEKALI ke bitmap seukuran pelat lewat `ops` yang sama (urutan lapis identik), dipakai ulang lintas rekomposisi/tab lewat cache
     // global; per frame hanya 1 `drawImage`. Ukuran nol/terlalu besar = gambar langsung (fallback). Overlay depan (`front`) tak dipanggang.
     // Butiran saja = 1 operasi gambar (kotak ber-shader) -> tak ada yang dihemat dari bitmap; dipanggang hanya bila ada ornamen/alur ukir/facet/permukaan.
-    val worthBaking = ornament != null || hud != null || lancet != null || sprig != null || rack != null || crest != null || zen != null || deck != null || tide != null || framePath != null || facets.isNotEmpty() || face != null
+    val worthBaking = ornament != null || hud != null || lancet != null || sprig != null || rack != null || crest != null || zen != null || deck != null || tide != null || swash != null || framePath != null || facets.isNotEmpty() || face != null
     val bakedWidth = ceil(w).toInt()
     val bakedHeight = ceil(h).toInt()
     val baked: ImageBitmap? =
