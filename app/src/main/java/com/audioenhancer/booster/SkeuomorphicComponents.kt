@@ -823,19 +823,20 @@ private fun buildCardOrnament(
         64f * d
     )
     // Komet: ekor meruncing dari kiri-bawah ke kepala di kanan-bawah, tetap di bawah baris teks.
-    val head = Offset(px(w - 20f * d), py(h - 17f * d))
-    val hr = 3.4f * d
+    // B501: komet diturunkan ke bantalan bawah (<= 15 dp dari tepi) agar tidak menimpa baris teks terakhir.
+    val head = Offset(px(w - 20f * d), py(h - 9f * d))
+    val hr = 2.8f * d
     val tipX = w * 0.09f
-    val tipY = h - 6f * d
+    val tipY = h - 3f * d
     tail.moveTo(px(tipX), py(tipY))
-    tail.cubicTo(px(w * 0.40f), py(h - 1f * d), px(w * 0.66f), py(h - 25f * d), head.x, head.y - flip * hr)
+    tail.cubicTo(px(w * 0.40f), py(h - 1f * d), px(w * 0.66f), py(h - 14f * d), head.x, head.y - flip * hr)
     tail.lineTo(head.x, head.y + flip * hr)
-    tail.cubicTo(px(w * 0.68f), py(h - 14f * d), px(w * 0.42f), py(h + 2f * d), px(tipX), py(tipY))
+    tail.cubicTo(px(w * 0.68f), py(h - 6f * d), px(w * 0.42f), py(h), px(tipX), py(tipY))
     tail.close()
-    strands.moveTo(px(w * 0.30f), py(h - 9f * d))
-    strands.quadraticTo(px(w * 0.60f), py(h - 24f * d), px(w - 28f * d), py(h - 25f * d))
-    strands.moveTo(px(w * 0.46f), py(h - 3f * d))
-    strands.quadraticTo(px(w * 0.66f), py(h - 6f * d), px(w - 30f * d), py(h - 12f * d))
+    strands.moveTo(px(w * 0.30f), py(h - 5f * d))
+    strands.quadraticTo(px(w * 0.60f), py(h - 14f * d), px(w - 28f * d), py(h - 15f * d))
+    strands.moveTo(px(w * 0.46f), py(h - 2f * d))
+    strands.quadraticTo(px(w * 0.66f), py(h - 3f * d), px(w - 30f * d), py(h - 5f * d))
     val tailBrush = Brush.linearGradient(
         colors = listOf(spec.ring.copy(alpha = 0f), spec.ring.copy(alpha = 0.40f), spec.limb.copy(alpha = 0.75f)),
         start = Offset(px(tipX), py(tipY)),
@@ -865,7 +866,7 @@ private fun buildCardOrnament(
     }
     // Kilau kecil di sekitar planet dan kepala komet.
     stars.addSparkle(px(w * 0.47f), py(14f * d), 4.5f * d, 1f * d)
-    stars.addSparkle(px(w - 9f * d), py(h - 30f * d), 3.5f * d, 0.8f * d)
+    stars.addSparkle(px(w - 9f * d), py(h - 22f * d), 3f * d, 0.8f * d)
     // Tengah pelat tinggi: aksen langka, motif/sisi/ukuran acak (tidak berulang seragam).
     val midCount = (((h / d) - 260f) / 340f).toInt().coerceIn(0, 6)
     var prevMotif = -1

@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 501: tombol Cek Update menonjol
+
+- Tombol "Cek Update Sekarang" kini berisi warna aksen di dalam soket cekung.
+- Ekor komet di kartu diturunkan agar tidak menimpa teks.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 500: Cosmic Dusk, planet bercincin dan komet
 
 - "Cosmic Orange" kini bernama "Cosmic Dusk". Pilihan tema tersimpan tidak berubah.
