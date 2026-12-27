@@ -1460,6 +1460,8 @@ private fun SectionFlourish(spec: DepthOrnament, modifier: Modifier = Modifier) 
                 buildLancetRule(spec, midY, d)
             } else if (spec.kind == DepthOrnamentKind.SPRIG) {
                 buildSprigRule(spec, midY, d)
+            } else if (spec.kind == DepthOrnamentKind.RACK) {
+                buildRackRule(spec, midY, d)
             } else {
                 val line = Brush.horizontalGradient(
                     colors = listOf(spec.ring.copy(alpha = 0.9f), spec.ring.copy(alpha = 0f)),
@@ -1623,6 +1625,61 @@ private fun CacheDrawScope.buildSprigRule(spec: DepthOrnament, midY: Float, d: F
     }
 }
 
+/** Ornamen Studio Equalizer: dua baut rak di sisi rata kartu "peluru" (sisi bulat 32dp akan memotong baut) dan tangga LED meter di tepi atas. */
+private class RackOrnament(val heads: Path, val slots: Path, val low: Path, val high: Path, val metal: Color, val lowColor: Color, val highColor: Color, val line: Stroke)
+
+private fun buildRackOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float, flip: Boolean): RackOrnament? {
+    if (w < 150f * d || h < 64f * d) return null
+    val inset = 10f * d
+    val head = 3.5f * d
+    val cut = 2.2f * d
+    val heads = Path()
+    val slots = Path()
+    val side = if (flip) w - inset else inset
+    listOf(Offset(side, inset), Offset(side, h - inset)).forEach { c ->
+        heads.addOval(Rect(c, head))
+        slots.moveTo(c.x - cut, c.y + cut)
+        slots.lineTo(c.x + cut, c.y - cut)
+    }
+    val low = Path()
+    val high = Path()
+    val start = w - inset - 12f * d - 10f * 6f * d
+    for (i in 0 until 10) {
+        val left = start + i * 6f * d
+        (if (i < 7) low else high).addRect(Rect(left, 5f * d, left + 4f * d, 8f * d))
+    }
+    return RackOrnament(
+        heads = heads,
+        slots = slots,
+        low = low,
+        high = high,
+        metal = spec.ring.copy(alpha = spec.ringAlpha),
+        lowColor = spec.limb.copy(alpha = spec.limbAlpha),
+        highColor = spec.star.copy(alpha = spec.starAlpha),
+        line = Stroke(width = 1f * d)
+    )
+}
+
+private fun DrawScope.drawRackOrnament(o: RackOrnament) {
+    drawPath(o.heads, o.metal, style = o.line)
+    drawPath(o.slots, o.metal, style = o.line)
+    drawPath(o.low, o.lowColor)
+    drawPath(o.high, o.highColor)
+}
+
+/** Garis label seksi Studio Equalizer: lima batang level kecil lalu rel fader. */
+private fun CacheDrawScope.buildRackRule(spec: DepthOrnament, midY: Float, d: Float): DrawResult {
+    val bars = Path().apply {
+        listOf(5f, 9f, 13f, 8f, 4f).forEachIndexed { i, tall ->
+            addRect(Rect(i * 3.5f * d, midY - tall * d / 2f, (i * 3.5f + 2f) * d, midY + tall * d / 2f))
+        }
+    }
+    return onDrawBehind {
+        drawPath(bars, spec.limb)
+        drawLine(color = spec.ring.copy(alpha = 0.45f), start = Offset(21f * d, midY), end = Offset(size.width, midY), strokeWidth = 1f * d)
+    }
+}
+
 /** Dekorasi pelat timbul: permukaan ter-bake + grain + alur ukir + bevel FACET 8 sisi (bentuk
  *  chamfer [chamfer] seragam), bagian yang aktif menurut [parts]. Tiap facet (atas, kanan, bawah,
  *  kiri, 4 diagonal) diwarnai menurut `dot(normal, arahCahaya)`: > 0 = sorot gading (alpha skala
@@ -1738,6 +1795,12 @@ private fun Modifier.depthPlateSurface(
         } else {
             null
         }
+    val rack: RackOrnament? =
+        if (parts.ornament && ornamentSpec != null && ornamentSpec.kind == DepthOrnamentKind.RACK) {
+            buildRackOrnament(ornamentSpec, w, h, density, corners != null && corners == style.tintedCardCorners)
+        } else {
+            null
+        }
     val wi = w.roundToInt()
     val hi = h.roundToInt()
     val ops: DrawScope.() -> Unit = {
@@ -1747,6 +1810,7 @@ private fun Modifier.depthPlateSurface(
         if (hud != null) drawHudOrnament(hud)
         if (lancet != null) drawLancetOrnament(lancet)
         if (sprig != null) drawSprigOrnament(sprig)
+        if (rack != null) drawRackOrnament(rack)
         if (framePath != null) {
             drawPath(framePath, style.rimShade.copy(alpha = 0.40f), style = Stroke(width = frameStroke))
             translate(left = frameShiftX, top = frameShiftY) {
@@ -1759,7 +1823,7 @@ private fun Modifier.depthPlateSurface(
     // dirender SEKALI ke bitmap seukuran pelat lewat `ops` yang sama (urutan lapis identik), dipakai ulang lintas rekomposisi/tab lewat cache
     // global; per frame hanya 1 `drawImage`. Ukuran nol/terlalu besar = gambar langsung (fallback). Overlay depan (`front`) tak dipanggang.
     // Butiran saja = 1 operasi gambar (kotak ber-shader) -> tak ada yang dihemat dari bitmap; dipanggang hanya bila ada ornamen/alur ukir/facet/permukaan.
-    val worthBaking = ornament != null || hud != null || lancet != null || sprig != null || framePath != null || facets.isNotEmpty() || face != null
+    val worthBaking = ornament != null || hud != null || lancet != null || sprig != null || rack != null || framePath != null || facets.isNotEmpty() || face != null
     val bakedWidth = ceil(w).toInt()
     val bakedHeight = ceil(h).toInt()
     val baked: ImageBitmap? =

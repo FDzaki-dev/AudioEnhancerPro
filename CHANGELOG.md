@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 490: Studio Equalizer jadi rak konsol
+
+- Latar baru: skala dB dan penganalisis spektrum 31 pita.
+- Kartu berbaut rak dengan tangga LED, label seksi berbatang level. Tema lain tidak berubah.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 489: Neumorphism jadi hutan pinus berembun
 
 - Latar baru: punggung pinus berlapis, kabut, dan bulan bercincin.

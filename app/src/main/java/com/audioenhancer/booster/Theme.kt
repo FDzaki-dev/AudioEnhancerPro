@@ -849,7 +849,7 @@ data class DepthOrnament(
 )
 
 /** Batch 393: jenis ornamen pelat kartu. ORBIT = cincin orbit + satelit + rasi (Cosmic Orange); HUD = siku instrumen + strip atas (Aurora Borealis). */
-enum class DepthOrnamentKind { ORBIT, HUD, SUNSET, VERNIER, LANCET, SPRIG }
+enum class DepthOrnamentKind { ORBIT, HUD, SUNSET, VERNIER, LANCET, SPRIG, RACK }
 
 /** Batch 405: motif ukiran knob per tema (tombol daya 64 dp penuh; thumb slider 22 dp versi ringkas; thumb switch 16 dp polos).
  *  BEAD = manik kaca (cincin cekung + kilau sabit), ARCH = lengkung dalam + batu kunci, VEIN = tulang daun, GRIP = alur genggam tutup fader,
@@ -1000,6 +1000,16 @@ val NeumoDepth = DepthStyle(
 val StudioKnobDecor = DepthKnobDecor(DepthKnobMotif.GRIP, tint = StudioEqAccent, tintAlpha = 0.90f)
 
 /** Studio Equalizer: abu-abu studio, sudut membulat 20dp, sorot netral. */
+val StudioEqCardOrnament = DepthOrnament(
+    ring = Color(0xFF9AA1AC),
+    ringAlpha = 0.70f,
+    limb = StudioEqAccent,
+    limbAlpha = 0.90f,
+    star = Color(0xFFFFB020),
+    starAlpha = 0.90f,
+    kind = DepthOrnamentKind.RACK
+)
+
 val StudioEqDepth = DepthStyle(
     lightX = -0.5522f,
     lightY = -0.8337f,
@@ -1024,7 +1034,8 @@ val StudioEqDepth = DepthStyle(
     knobShape = StudioKnobShape,
     knobDecor = StudioKnobDecor,
     chipShape = StudioChipShape,
-    trackShape = StudioTrackShape
+    trackShape = StudioTrackShape,
+    ornament = StudioEqCardOrnament
 )
 
 /** Batch 405: knob Serene M3 = bezel oktagon — oktagon dalam + empat paku mata angin sage. */
@@ -2366,6 +2377,51 @@ internal fun NeumoGroveBackdropLayer(screenBrush: Brush, grainAlpha: Float, modi
                     drawCircle(NeumoMistyPine.copy(alpha = 0.14f), radius = 40f * dp, center = moon, style = halo)
                     ridges.forEach { drawPath(it.first, it.second) }
                     drawRect(brush = fog)
+                }
+            }
+            .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)
+    )
+}
+
+/** Latar "rak konsol": garis skala dB dan penganalisis spektrum 31 pita di dasar layar. Statis, satu layer luring. */
+@Composable
+internal fun StudioRackBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .background(screenBrush)
+            .drawWithCache {
+                val dp = 1.dp.toPx()
+                val w = size.width
+                val h = size.height
+                val slot = w / 31f
+                val segment = 6f * dp
+                val bars = Path()
+                val peaks = Path()
+                for (band in 0 until 31) {
+                    val level = 5 + ((sin(band * 0.55f) * 4f + sin(band * 1.7f) * 2f + 6f).toInt())
+                    val left = band * slot + slot * 0.2f
+                    val right = band * slot + slot * 0.8f
+                    for (step in 0 until level) {
+                        val bottom = h - step * segment
+                        bars.addRect(Rect(left, bottom - segment * 0.6f, right, bottom))
+                    }
+                    val top = h - (level + 1) * segment
+                    peaks.addRect(Rect(left, top - 2f * dp, right, top))
+                }
+                val grid = Path().apply {
+                    for (line in 1..7) {
+                        val y = h * line / 8f
+                        moveTo(0f, y)
+                        lineTo(w, y)
+                    }
+                }
+                val hair = Stroke(width = 1f * dp)
+                onDrawBehind {
+                    drawPath(grid, Color.White.copy(alpha = 0.025f), style = hair)
+                    drawPath(bars, StudioEqAccent.copy(alpha = 0.07f))
+                    drawPath(peaks, StudioEqAccent.copy(alpha = 0.22f))
                 }
             }
             .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)
