@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 502: elevasi tombol garis di komponen bersama
+
+- Semua tombol sekunder (garis) kini bermuka dan bersisi semburat warna aksen di setiap tema.
+- Tombol Cek Update kembali ke bentuk semula; soket hitam B501 dibuang.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 501: tombol Cek Update menonjol
 
 - Tombol "Cek Update Sekarang" kini berisi warna aksen di dalam soket cekung.

@@ -2250,6 +2250,7 @@ private fun DepthKeyBox(
     contentPadding: PaddingValues,
     touchPad: PaddingValues,
     spacing: Dp,
+    liftTint: Color? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val depth = LocalSkeuTokens.current.depth ?: return
@@ -2259,7 +2260,8 @@ private fun DepthKeyBox(
         DepthKeyShape.Pill -> depth.chipShape ?: RoundedCornerShape(50)
         DepthKeyShape.Circle -> depth.iconShape ?: CircleShape
     }
-    val relief = LocalReliefTokens.current
+    val baseRelief = LocalReliefTokens.current
+    val relief = remember(baseRelief, liftTint) { if (liftTint == null) baseRelief else baseRelief.liftedBy(liftTint) }
     val interactionSource = remember { MutableInteractionSource() }
     // State TIDAK didelegasikan: `pressedState.value` dibaca HANYA di fase gambar (`reliefPush`), jadi menekan tak merekomposisi.
     val pressedState = interactionSource.collectIsPressedAsState()
@@ -2349,7 +2351,16 @@ internal fun SkeuButton(
     )
 }
 
-/** Tombol sekunder (kunci timbul, label burgundy diterangkan agar terbaca di permukaan pelat). */
+/** B502: kunci yang harus menonjol di atas kartu sewarna: muka, rim, dan dinding ekstrusi diberi semburat [tint]. */
+private fun ReliefTokens.liftedBy(tint: Color): ReliefTokens = copy(
+    raisedBg = lerp(raisedBg, tint, 0.20f),
+    rimLight = lerp(rimLight, tint, 0.55f),
+    extrude1 = lerp(extrude1, tint, 0.45f),
+    extrude2 = lerp(extrude2, tint, 0.32f),
+    extrude3 = lerp(extrude3, tint, 0.20f)
+)
+
+/** Tombol sekunder (kunci timbul bersemburat aksen; label diterangkan agar terbaca di permukaan pelat). */
 @Composable
 internal fun SkeuOutlinedButton(
     onClick: () -> Unit,
@@ -2387,6 +2398,7 @@ internal fun SkeuOutlinedButton(
         contentPadding = contentPadding,
         touchPad = PaddingValues(vertical = 4.dp),
         spacing = 0.dp,
+        liftTint = MaterialTheme.colorScheme.primary,
         content = content
     )
 }

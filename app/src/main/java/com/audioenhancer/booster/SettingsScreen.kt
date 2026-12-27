@@ -13,8 +13,6 @@ package com.audioenhancer.booster
 // UpdateBanner — UpdateBanner tetap muncul juga kalau user balik ke layar utama
 // (state `updateInfo` dibagi bareng), cuma sekarang bukan satu-satunya jalan lagi.
 
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.foundation.layout.Box
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -341,32 +339,18 @@ fun SettingsScreen(
                 SkeuGroupDivider(startIndent = 0.dp)
 
                 val isChecking = manualUpdateCheckState == BoosterViewModel.ManualUpdateCheckState.CHECKING
-                // B501: tombol isian aksen di dalam soket cekung supaya elevasinya terbaca di atas kartu.
-                val socket = if (LocalSkeuTokens.current.depth != null) {
-                    Modifier
-                        .reliefRecessed(LocalReliefTokens.current, RoundedCornerShape(22.dp))
-                        .padding(horizontal = 8.dp, vertical = 5.dp)
-                } else {
-                    Modifier
-                }
-                Box(modifier = Modifier.fillMaxWidth().then(socket)) {
-                    SkeuButton(
-                        onClick = onCheckUpdate,
-                        enabled = !isChecking,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (isChecking) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                color = LocalContentColor.current,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(Icons.Filled.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.settings_check_update_button))
+                SkeuOutlinedButton(
+                    onClick = onCheckUpdate,
+                    enabled = !isChecking,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (isChecking) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Filled.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.settings_check_update_button))
                 }
 
                 val statusText = when (manualUpdateCheckState) {
