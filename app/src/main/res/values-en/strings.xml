@@ -108,10 +108,10 @@
     <string name="theme_style_default_message">Back to the Midnight Glass style (default)</string>
 
     <!-- Batch 36: theme style switch -->
-    <string name="theme_style_title">Aurora Glass Style</string>
-    <string name="theme_style_desc">Turn on Aurora Glass — more vivid glass, stronger sheen and midnight-blue glow. Off = Midnight Glass (default, calmer).</string>
-    <string name="theme_style_skeuo_title">Neumorphism</string>
-    <string name="theme_style_skeuo_desc">Turn on Blade Runner-style Neumorphism — near-flat HUD panels (not rounded), tracked-out typography, plus a misty pine forest green accent and matched dual shadows that stay immersive without a glass look. Off = Midnight Glass (default).</string>
+    <string name="theme_style_title">Aurora Cathedral Style</string>
+    <string name="theme_style_desc">Turn on Aurora Cathedral — a stained-glass window with aurora curtains and prismatic edges. Off = Midnight Glass (default, calmer).</string>
+    <string name="theme_style_skeuo_title">Misty Pine</string>
+    <string name="theme_style_skeuo_desc">Turn on Misty Pine, a dewy Blade Runner-style pine forest — near-flat HUD panels (not rounded), tracked-out typography, plus a misty pine forest green accent and matched dual shadows that stay immersive without a glass look. Off = Midnight Glass (default).</string>
     <string name="theme_style_studioeq_title">Studio Equalizer</string>
     <string name="theme_style_studioeq_desc">Turn on Studio Equalizer — a studio mixer-board neumorphism look, dark grey panels with a neon-green indicator-light accent. Off = Midnight Glass (default).</string>
     <string name="theme_style_serene_title">Serene M3</string>

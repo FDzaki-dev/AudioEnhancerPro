@@ -860,7 +860,7 @@ data class DepthOrnament(
 )
 
 /** Batch 393: jenis ornamen pelat kartu. ORBIT = cincin orbit + satelit + rasi (Cosmic Orange); HUD = siku instrumen + strip atas (Aurora Borealis). */
-enum class DepthOrnamentKind { ORBIT, HUD, SUNSET, VERNIER, LANCET, SPRIG, RACK, CREST }
+enum class DepthOrnamentKind { ORBIT, HUD, SUNSET, VERNIER, LANCET, SPRIG, RACK, CREST, ZEN }
 
 /** Batch 405: motif ukiran knob per tema (tombol daya 64 dp penuh; thumb slider 22 dp versi ringkas; thumb switch 16 dp polos).
  *  BEAD = manik kaca (cincin cekung + kilau sabit), ARCH = lengkung dalam + batu kunci, VEIN = tulang daun, GRIP = alur genggam tutup fader,
@@ -1053,6 +1053,16 @@ val StudioEqDepth = DepthStyle(
 val SereneKnobDecor = DepthKnobDecor(DepthKnobMotif.BEZEL, tint = SereneAccent, tintAlpha = 0.98f)
 
 /** Serene M3: hijau-abu sage, sudut cut-corner (chamfer) seperti bentuk aslinya, efek paling halus. */
+val SereneCardOrnament = DepthOrnament(
+    ring = SereneAccent,
+    ringAlpha = 0.45f,
+    limb = SereneSecondary,
+    limbAlpha = 0.45f,
+    star = SereneAccent,
+    starAlpha = 0.70f,
+    kind = DepthOrnamentKind.ZEN
+)
+
 val SereneDepth = DepthStyle(
     lightX = -0.5522f,
     lightY = -0.8337f,
@@ -1075,7 +1085,8 @@ val SereneDepth = DepthStyle(
     knobShape = SereneKnobShape,
     knobDecor = SereneKnobDecor,
     chipShape = SereneChipShape,
-    trackShape = SereneTrackShape
+    trackShape = SereneTrackShape,
+    ornament = SereneCardOrnament
 )
 
 // ===== Batch 324: varian ke-7 "Space" (request user: skin bertema luar angkasa, shape megah). Bahasa bentuk = "orbit":
@@ -2477,6 +2488,39 @@ internal fun OldMoneyClubBackdropLayer(screenBrush: Brush, grainAlpha: Float, mo
                     drawCircle(brass.copy(alpha = 0.16f), radius = radius, center = hub, style = hair)
                     drawCircle(brass.copy(alpha = 0.10f), radius = radius * 0.80f, center = hub, style = hair)
                     drawPath(ticks, brass.copy(alpha = 0.12f), style = hair)
+                }
+            }
+            .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)
+    )
+}
+
+/** Latar "taman zen": riak pasir tersisir mengelilingi dua batu. Statis, satu layer luring. */
+@Composable
+internal fun SereneGardenBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .background(screenBrush)
+            .drawWithCache {
+                val dp = 1.dp.toPx()
+                val w = size.width
+                val h = size.height
+                val stones = listOf(Offset(w * 0.86f, h * 0.12f) to 18f * dp, Offset(w * 0.14f, h * 0.86f) to 28f * dp)
+                val ripples = Path().apply {
+                    stones.forEach { (c, r) ->
+                        for (i in 1..6) {
+                            val ring = r + i * 13f * dp
+                            addOval(Rect(c.x - ring, c.y - ring * 0.72f, c.x + ring, c.y + ring * 0.72f))
+                        }
+                    }
+                }
+                val hair = Stroke(width = 1f * dp)
+                onDrawBehind {
+                    drawPath(ripples, SereneAccent.copy(alpha = 0.09f), style = hair)
+                    stones.forEach { (c, r) ->
+                        drawOval(SereneSecondary.copy(alpha = 0.14f), topLeft = Offset(c.x - r, c.y - r * 0.72f), size = Size(r * 2f, r * 1.44f))
+                    }
                 }
             }
             .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)

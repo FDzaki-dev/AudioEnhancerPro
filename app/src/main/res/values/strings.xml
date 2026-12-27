@@ -108,10 +108,10 @@
     <string name="theme_style_default_message">Kembali ke gaya Midnight Glass (bawaan)</string>
 
     <!-- Batch 36: switch sistem desain -->
-    <string name="theme_style_title">Gaya Aurora Glass</string>
-    <string name="theme_style_desc">Aktifkan Aurora Glass — kaca lebih vivid, sheen &amp; cahaya midnight-blue lebih terasa. Nonaktif = Midnight Glass (bawaan, lebih tenang).</string>
-    <string name="theme_style_skeuo_title">Neumorphism</string>
-    <string name="theme_style_skeuo_desc">Aktifkan tampilan Neumorphism ala Blade Runner — panel HUD nyaris tegas (bukan bulat), tipografi tracked-out, plus aksen hijau pinus berkabut Misty Pine Forest dan bayangan ganda senada yang tetap immersive tanpa kesan kaca. Nonaktif = Midnight Glass (bawaan).</string>
+    <string name="theme_style_title">Gaya Aurora Cathedral</string>
+    <string name="theme_style_desc">Aktifkan Aurora Cathedral — jendela kaca patri dengan tirai aurora dan tepi prisma. Nonaktif = Midnight Glass (bawaan, lebih tenang).</string>
+    <string name="theme_style_skeuo_title">Misty Pine</string>
+    <string name="theme_style_skeuo_desc">Aktifkan Misty Pine, hutan pinus berembun ala Blade Runner — panel HUD nyaris tegas (bukan bulat), tipografi tracked-out, plus aksen hijau pinus berkabut dan bayangan ganda senada yang tetap immersive tanpa kesan kaca. Nonaktif = Midnight Glass (bawaan).</string>
     <string name="theme_style_studioeq_title">Studio Equalizer</string>
     <string name="theme_style_studioeq_desc">Aktifkan Studio Equalizer — neumorphism papan mixer studio, abu-abu gelap dengan aksen lampu indikator hijau neon. Nonaktif = Midnight Glass (bawaan).</string>
     <string name="theme_style_serene_title">Serene M3</string>

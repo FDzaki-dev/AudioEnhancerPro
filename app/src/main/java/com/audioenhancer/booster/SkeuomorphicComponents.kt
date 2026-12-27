@@ -1464,6 +1464,8 @@ private fun SectionFlourish(spec: DepthOrnament, modifier: Modifier = Modifier) 
                 buildRackRule(spec, midY, d)
             } else if (spec.kind == DepthOrnamentKind.CREST) {
                 buildCrestRule(spec, midY, d)
+            } else if (spec.kind == DepthOrnamentKind.ZEN) {
+                buildZenRule(spec, midY, d)
             } else {
                 val line = Brush.horizontalGradient(
                     colors = listOf(spec.ring.copy(alpha = 0.9f), spec.ring.copy(alpha = 0f)),
@@ -1740,6 +1742,39 @@ private fun CacheDrawScope.buildCrestRule(spec: DepthOrnament, midY: Float, d: F
     }
 }
 
+/** Ornamen Serene M3: riak seperempat lingkaran di pojok kanan atas dan sebutir batu di kiri bawah. */
+private class ZenOrnament(val ripples: Path, val echo: Path, val stone: Path, val sage: Color, val lilac: Color, val pebble: Color, val line: Stroke)
+
+private fun buildZenOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float): ZenOrnament? {
+    if (w < 150f * d || h < 64f * d) return null
+    fun arcs(vararg radii: Float) = Path().apply {
+        radii.forEach { r -> addArc(Rect(Offset(w, 0f), r * d), 90f, 90f) }
+    }
+    return ZenOrnament(
+        ripples = arcs(22f, 38f),
+        echo = arcs(30f, 46f),
+        stone = Path().apply { addOval(Rect(12f * d, h - 12f * d, 22f * d, h - 6f * d)) },
+        sage = spec.ring.copy(alpha = spec.ringAlpha),
+        lilac = spec.limb.copy(alpha = spec.limbAlpha),
+        pebble = spec.star.copy(alpha = spec.starAlpha),
+        line = Stroke(width = 1f * d)
+    )
+}
+
+private fun DrawScope.drawZenOrnament(o: ZenOrnament) {
+    drawPath(o.ripples, o.sage, style = o.line)
+    drawPath(o.echo, o.lilac, style = o.line)
+    drawPath(o.stone, o.pebble)
+}
+
+/** Garis label seksi Serene M3: batu kecil lalu garis pasir tersisir. */
+private fun CacheDrawScope.buildZenRule(spec: DepthOrnament, midY: Float, d: Float): DrawResult = onDrawBehind {
+    drawCircle(color = spec.star, radius = 4f * d, center = Offset(5f * d, midY))
+    listOf(-2f, 2f).forEach { off ->
+        drawLine(color = spec.ring.copy(alpha = 0.40f), start = Offset(14f * d, midY + off * d), end = Offset(size.width, midY + off * d), strokeWidth = 1f * d)
+    }
+}
+
 /** Dekorasi pelat timbul: permukaan ter-bake + grain + alur ukir + bevel FACET 8 sisi (bentuk
  *  chamfer [chamfer] seragam), bagian yang aktif menurut [parts]. Tiap facet (atas, kanan, bawah,
  *  kiri, 4 diagonal) diwarnai menurut `dot(normal, arahCahaya)`: > 0 = sorot gading (alpha skala
@@ -1867,6 +1902,12 @@ private fun Modifier.depthPlateSurface(
         } else {
             null
         }
+    val zen: ZenOrnament? =
+        if (parts.ornament && ornamentSpec != null && ornamentSpec.kind == DepthOrnamentKind.ZEN) {
+            buildZenOrnament(ornamentSpec, w, h, density)
+        } else {
+            null
+        }
     val wi = w.roundToInt()
     val hi = h.roundToInt()
     val ops: DrawScope.() -> Unit = {
@@ -1878,6 +1919,7 @@ private fun Modifier.depthPlateSurface(
         if (sprig != null) drawSprigOrnament(sprig)
         if (rack != null) drawRackOrnament(rack)
         if (crest != null) drawCrestOrnament(crest)
+        if (zen != null) drawZenOrnament(zen)
         if (framePath != null) {
             drawPath(framePath, style.rimShade.copy(alpha = 0.40f), style = Stroke(width = frameStroke))
             translate(left = frameShiftX, top = frameShiftY) {
@@ -1890,7 +1932,7 @@ private fun Modifier.depthPlateSurface(
     // dirender SEKALI ke bitmap seukuran pelat lewat `ops` yang sama (urutan lapis identik), dipakai ulang lintas rekomposisi/tab lewat cache
     // global; per frame hanya 1 `drawImage`. Ukuran nol/terlalu besar = gambar langsung (fallback). Overlay depan (`front`) tak dipanggang.
     // Butiran saja = 1 operasi gambar (kotak ber-shader) -> tak ada yang dihemat dari bitmap; dipanggang hanya bila ada ornamen/alur ukir/facet/permukaan.
-    val worthBaking = ornament != null || hud != null || lancet != null || sprig != null || rack != null || crest != null || framePath != null || facets.isNotEmpty() || face != null
+    val worthBaking = ornament != null || hud != null || lancet != null || sprig != null || rack != null || crest != null || zen != null || framePath != null || facets.isNotEmpty() || face != null
     val bakedWidth = ceil(w).toInt()
     val bakedHeight = ceil(h).toInt()
     val baked: ImageBitmap? =

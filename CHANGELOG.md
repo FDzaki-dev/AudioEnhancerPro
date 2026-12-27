@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 492: Serene M3 jadi taman zen, label tema baru
+
+- Latar riak pasir dan batu; kartu berriak di pojok dengan batu kecil.
+- Aurora Glass kini bernama Aurora Cathedral, Neumorphism kini Misty Pine. Pilihan tema tersimpan tidak berubah.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 491: Old Money jadi ruang klub
 
 - Latar baru: kain garis kapur dan medali bercincin ganda.
