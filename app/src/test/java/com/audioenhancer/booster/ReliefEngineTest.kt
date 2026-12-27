@@ -138,7 +138,7 @@ class ReliefEngineTest {
         val block = themeSource.substring(start, end).lines().filterNot { it.trim().startsWith("//") || it.trim().startsWith("*") || it.trim().startsWith("/*") }.joinToString("\n")
         for (hex in listOf(
             "0xFF050811", "0xFF090E1A", "0xFF0F172A", "0xFF16213A", "0xFF060A14", "0xFF1E2C4D",
-            "0xFF00F5A0", "0xFF00D9F5", "0xFF0ABFBC", "0xFFE6F1FF", "0xFF94A3B8", "0xFF64748B",
+            "0xFF00F5A0", "0xFF00D9F5", "0xFF0ABFBC", "0xFFE6F1FF", "0xFFC3D0E3", "0xFF64748B",
             "0xFF041019", "0xFF1E293B", "0xFF2D3B55", "0xFFF43F5E"
         )) {
             assertTrue("warna spesifikasi $hex hilang", block.contains(hex))

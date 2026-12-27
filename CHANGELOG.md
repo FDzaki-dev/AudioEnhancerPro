@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 498: sapuan aurora dihaluskan, teks lebih kontras
+
+- Sapuan kuas Aurora Borealis kini bertepi lembut, jauh lebih tipis, dan memudar ke kiri.
+- Teks deskripsi tema Aurora Borealis lebih terang.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 497: sapuan kuas Aurora Borealis
 
 - Kartu dan ubin mendapat sapuan kuas aurora dengan serat dan cipratan; warnanya mengikuti fase.

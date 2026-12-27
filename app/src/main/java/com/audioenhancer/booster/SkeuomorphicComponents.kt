@@ -118,6 +118,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
@@ -1939,8 +1940,9 @@ private fun CacheDrawScope.buildTideRule(spec: DepthOrnament, midY: Float, d: Fl
     }
 }
 
-/** Sapuan kuas aurora (Aurora Borealis): badan kuas meruncing, serat-serat kering, dan cipratan di ujung. Warna ikut fase. */
-private class AuroraSwash(val body: Path, val bristles: Path, val fine: Path, val splatter: Path, val accent: Path, val paint: Brush, val line: Stroke, val hair: Stroke)
+/** Sapuan kuas aurora (Aurora Borealis): badan kuas meruncing bertepi lembut, serat halus, dan cipratan di ujung. Warna ikut fase.
+ *  B498: memudar dari kiri dan alpha diturunkan supaya teks di atasnya tidak tersamar. */
+private class AuroraSwash(val body: Path, val bristles: Path, val fine: Path, val splatter: Path, val accent: Path, val paint: Brush, val soft: Stroke, val line: Stroke, val hair: Stroke)
 
 private fun buildAuroraSwash(spec: DepthOrnament, w: Float, h: Float, d: Float): AuroraSwash? {
     if (w < 150f * d || h < 44f * d) return null
@@ -1982,18 +1984,27 @@ private fun buildAuroraSwash(spec: DepthOrnament, w: Float, h: Float, d: Float):
         fine = fine,
         splatter = splatter,
         accent = accent,
-        paint = Brush.horizontalGradient(listOf(spec.ring, spec.limb, spec.star), startX = 0f, endX = w),
-        line = Stroke(width = 1.6f * d, cap = StrokeCap.Round),
+        paint = Brush.horizontalGradient(
+            0f to spec.ring.copy(alpha = 0.70f),
+            0.36f to spec.ring.copy(alpha = 0.20f),
+            0.70f to spec.limb.copy(alpha = 0.75f),
+            1f to spec.star,
+            startX = 0f,
+            endX = w
+        ),
+        soft = Stroke(width = 6f * d, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        line = Stroke(width = 1.4f * d, cap = StrokeCap.Round),
         hair = Stroke(width = 0.7f * d, cap = StrokeCap.Round)
     )
 }
 
 private fun DrawScope.drawAuroraSwash(o: AuroraSwash) {
-    drawPath(o.body, o.paint, alpha = 0.20f)
-    drawPath(o.bristles, o.paint, alpha = 0.34f, style = o.line)
-    drawPath(o.fine, o.paint, alpha = 0.48f, style = o.hair)
-    drawPath(o.splatter, o.paint, alpha = 0.55f)
-    drawPath(o.accent, o.paint, alpha = 0.45f)
+    drawPath(o.body, o.paint, alpha = 0.05f, style = o.soft)
+    drawPath(o.body, o.paint, alpha = 0.10f)
+    drawPath(o.bristles, o.paint, alpha = 0.14f, style = o.line)
+    drawPath(o.fine, o.paint, alpha = 0.18f, style = o.hair)
+    drawPath(o.splatter, o.paint, alpha = 0.25f)
+    drawPath(o.accent, o.paint, alpha = 0.35f)
 }
 
 /** Dekorasi pelat timbul: permukaan ter-bake + grain + alur ukir + bevel FACET 8 sisi (bentuk

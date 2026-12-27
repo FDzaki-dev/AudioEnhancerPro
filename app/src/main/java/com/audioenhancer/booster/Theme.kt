@@ -1192,7 +1192,7 @@ val SpaceDepth = DepthStyle(
 // Id internal `AURORA_BOREALIS` / "aurora_borealis" (PrefsHelper.APP_THEME_AURORA_BOREALIS); simbol berawalan `Boreal*` karena `Aurora*` sudah milik
 // "Aurora Glass" (`RADICAL_SKEUO`). FASE 1 = palet statis Fase-0 "Boreal Emerald" (nilai hex PERSIS spesifikasi bagian 2) + permukaan + bentuk instrumen;
 // kanvas ramai (Fase 2), ornamen siku HUD/pita 3 dp/divider (Fase 3), glyph (Fase 4), siklus 4 fase warna (Fase 5) BELUM ada. Dark-only.
-// Kontras (WCAG, dihitung): teks utama #E6F1FF di #16213A 12,9:1; sekunder #94A3B8 5,9:1; zamrud #00F5A0 di #0F172A 11,4:1; teks-di-aksen #041019 di #00F5A0 12,7:1.
+// Kontras (WCAG, dihitung): teks utama #E6F1FF di #16213A 12,9:1; sekunder #C3D0E3 (B498); zamrud #00F5A0 di #0F172A 11,4:1; teks-di-aksen #041019 di #00F5A0 12,7:1.
 // WAJIB DI ATAS `BorealDepth`/`BorealSkeuTokens` (inisialisasi top-level berurutan; di bawah = null saat startup).
 val BorealVoid = Color(0xFF050811)
 val BorealBackground = Color(0xFF090E1A)
@@ -1207,7 +1207,7 @@ val BorealAccentDeep = Color(0xFF053D2E)
 val BorealSecondaryDeep = Color(0xFF05384A)
 val BorealOnAccent = Color(0xFF041019)
 val BorealTextPrimary = Color(0xFFE6F1FF)
-val BorealTextSecondary = Color(0xFF94A3B8)
+val BorealTextSecondary = Color(0xFFC3D0E3) // B498: dinaikkan dari #94A3B8 supaya tidak tersamar di atas sapuan/latar
 val BorealTextMuted = Color(0xFF64748B)
 val BorealBorderSubtle = Color(0xFF1E293B)
 val BorealBorderDefault = Color(0xFF2D3B55)
