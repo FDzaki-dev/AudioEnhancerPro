@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 503: Old Money "klub Inggris"
+
+- Palet hijau racing, emas kuningan, dan claret; teks lebih terang; bevel lebih tegas.
+- Kartu bergaya jilid kulit: jahitan, siku kuningan, segel berpita, medali daun salam.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 502: elevasi tombol garis di komponen bersama
 
 - Semua tombol sekunder (garis) kini bermuka dan bersisi semburat warna aksen di setiap tema.

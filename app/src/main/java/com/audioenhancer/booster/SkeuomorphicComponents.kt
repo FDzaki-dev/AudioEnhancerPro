@@ -110,6 +110,7 @@ import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
@@ -1687,43 +1688,107 @@ private fun CacheDrawScope.buildRackRule(spec: DepthOrnament, midY: Float, d: Fl
     }
 }
 
-/** Ornamen Old Money: sudut bingkai emas bergaris ganda (gaya alat tulis cetak tekan) dan segel burgundy di puncak. */
-private class CrestOrnament(val outer: Path, val inner: Path, val seal: Path, val gilt: Color, val faint: Color, val wax: Color, val line: Stroke)
+/** Ornamen Old Money (B503): jahitan kulit mengikuti sudut chamfer, siku kuningan bersegitiga, segel claret berpita garis,
+ *  dan medali daun salam samar di kanan bawah. Semua path dibuat sekali di cache gambar. */
+private class CrestOrnament(
+    val stitch: Path,
+    val caps: Path,
+    val arms: Path,
+    val medal: Path,
+    val leaves: Path,
+    val seal: Path,
+    val rule: Path,
+    val gilt: Color,
+    val faint: Color,
+    val wax: Color,
+    val line: Stroke,
+    val thread: Stroke
+)
 
 private fun buildCrestOrnament(spec: DepthOrnament, w: Float, h: Float, d: Float): CrestOrnament? {
     if (w < 150f * d || h < 64f * d) return null
-    fun corners(inset: Float, arm: Float) = Path().apply {
-        listOf(false to false, true to false, false to true, true to true).forEach { (right, bottom) ->
-            val x = if (right) w - inset else inset
-            val y = if (bottom) h - inset else inset
-            val dx = if (right) -arm else arm
-            val dy = if (bottom) -arm else arm
-            moveTo(x + dx, y)
-            lineTo(x, y)
-            lineTo(x, y + dy)
-        }
-    }
-    val seal = Path().apply {
-        moveTo(w / 2f, 5f * d)
-        lineTo(w / 2f + 5f * d, 9f * d)
-        lineTo(w / 2f, 13f * d)
-        lineTo(w / 2f - 5f * d, 9f * d)
+    val s = 5.5f * d
+    val c = 6f * d
+    val stitch = Path().apply {
+        moveTo(s + c, s)
+        lineTo(w - s - c, s)
+        lineTo(w - s, s + c)
+        lineTo(w - s, h - s - c)
+        lineTo(w - s - c, h - s)
+        lineTo(s + c, h - s)
+        lineTo(s, h - s - c)
+        lineTo(s, s + c)
         close()
     }
+    val caps = Path()
+    val arms = Path()
+    listOf(false to false, true to false, false to true, true to true).forEach { (right, bottom) ->
+        val x = if (right) w - 9f * d else 9f * d
+        val y = if (bottom) h - 9f * d else 9f * d
+        val sx = if (right) -d else d
+        val sy = if (bottom) -d else d
+        caps.moveTo(x, y)
+        caps.lineTo(x + 8f * sx, y)
+        caps.lineTo(x, y + 8f * sy)
+        caps.close()
+        arms.moveTo(x + 20f * sx, y)
+        arms.lineTo(x + 11f * sx, y)
+        arms.moveTo(x, y + 20f * sy)
+        arms.lineTo(x, y + 11f * sy)
+    }
+    val cx = w - 34f * d
+    val cy = h - 32f * d
+    val medal = Path().apply {
+        addOval(Rect(Offset(cx, cy), 19f * d))
+        addOval(Rect(Offset(cx, cy), 6f * d))
+    }
+    val leaves = Path().apply {
+        for (i in 0 until 14) {
+            val a = (i + 0.5f) * (Math.PI.toFloat() * 2f / 14f)
+            val x = cx + kotlin.math.cos(a) * 13f * d
+            val y = cy + kotlin.math.sin(a) * 13f * d
+            addOval(Rect(Offset(x, y), 2.2f * d))
+        }
+    }
+    val mid = w / 2f
+    val seal = Path().apply {
+        moveTo(mid, 3.5f * d)
+        lineTo(mid + 6f * d, 9.5f * d)
+        lineTo(mid, 15.5f * d)
+        lineTo(mid - 6f * d, 9.5f * d)
+        close()
+    }
+    val rule = Path().apply {
+        listOf(-1f, 1f).forEach { side ->
+            moveTo(mid + side * 10f * d, 8f * d)
+            lineTo(mid + side * 34f * d, 8f * d)
+            moveTo(mid + side * 10f * d, 11f * d)
+            lineTo(mid + side * 24f * d, 11f * d)
+        }
+    }
     return CrestOrnament(
-        outer = corners(9f * d, 16f * d),
-        inner = corners(12f * d, 9f * d),
+        stitch = stitch,
+        caps = caps,
+        arms = arms,
+        medal = medal,
+        leaves = leaves,
         seal = seal,
+        rule = rule,
         gilt = spec.ring.copy(alpha = spec.ringAlpha),
         faint = spec.limb.copy(alpha = spec.limbAlpha),
         wax = spec.star.copy(alpha = spec.starAlpha),
-        line = Stroke(width = 1f * d)
+        line = Stroke(width = 1.1f * d),
+        thread = Stroke(width = 0.9f * d, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f * d, 3f * d)))
     )
 }
 
 private fun DrawScope.drawCrestOrnament(o: CrestOrnament) {
-    drawPath(o.outer, o.gilt, style = o.line)
-    drawPath(o.inner, o.faint, style = o.line)
+    drawPath(o.stitch, o.faint, style = o.thread)
+    drawPath(o.medal, o.gilt, alpha = 0.18f, style = o.line)
+    drawPath(o.leaves, o.gilt, alpha = 0.18f)
+    drawPath(o.caps, o.gilt)
+    drawPath(o.arms, o.gilt, style = o.line)
+    drawPath(o.rule, o.faint, style = o.line)
     drawPath(o.seal, o.wax)
     drawPath(o.seal, o.gilt, style = o.line)
 }

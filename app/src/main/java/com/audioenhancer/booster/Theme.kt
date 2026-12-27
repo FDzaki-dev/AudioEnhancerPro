@@ -635,31 +635,32 @@ val SereneScreenBackgroundBrush: Brush = Brush.verticalGradient(
  *  groove switch, soket ikon & power button saat ON = sumur CEKUNG (lantai lebih gelap,
  *  bayangan dalam sisi kiri-atas, bibir terang sisi kanan-bawah). Palet/identitas (serif,
  *  chamfer 8dp, burgundy + sage, TANPA emas) TIDAK berubah. */
-val OldMoneyBackground = Color(0xFF1A1613)
-val OldMoneySurface = Color(0xFF1E1A17) // base neumorphism (analog `#1e222b` panduan)
-val OldMoneySurfaceRaised = Color(0xFF211D1A)
-val OldMoneyCardLight = Color(0xFF2A241F) // B180: ujung kiri-atas permukaan pelat (jelas > latar 1A1613)
-val OldMoneyCardDark = Color(0xFF1F1B18) // B180: ujung kanan-bawah permukaan pelat
+// B503: palet "klub Inggris" atas permintaan user: hijau racing + emas kuningan (primary) + claret (secondary/segel).
+val OldMoneyBackground = Color(0xFF0D1511)
+val OldMoneySurface = Color(0xFF111C16) // base neumorphism (analog `#1e222b` panduan)
+val OldMoneySurfaceRaised = Color(0xFF17241D)
+val OldMoneyCardLight = Color(0xFF264033) // B180: ujung kiri-atas permukaan pelat (jelas > latar 1A1613)
+val OldMoneyCardDark = Color(0xFF14251C) // B180: ujung kanan-bawah permukaan pelat
 // Sorot tepi kiri-atas: gading (sehue base, bukan putih pekat) alpha ~2%; akumulasi
 // concentric-fade `SkeuDualDirectionalShadow` di tepi ~5% (+~10 level di atas base).
 val OldMoneyEdgeHighlight = Color(0x05F2EADB)
 // Bayangan kanan-bawah: cokelat-hitam hangat alpha 32%; akumulasi di tepi ~59%,
 // 29% di jarak 8dp, ~5% di 14dp (kurva sama dengan blur lembut panduan).
 val OldMoneyEdgeShadow = Color(0x52080605)
-val OldMoneyAccent = Color(0xFFB4455A) // burgundy terang kalem, primary
-val OldMoneyAccentDeep = Color(0xFF52202C) // burgundy tua, container
-val OldMoneySecondary = Color(0xFF8FA58E) // sage-hunter kalem, secondary
-val OldMoneySecondaryDeep = Color(0xFF243A2D) // hunter gelap, container sekunder
-val OldMoneyTextPrimary = Color(0xFFF2EADB) // gading
-val OldMoneyTextSecondary = Color(0xFFD2C6A8) // champagne
-val OldMoneyTextMuted = Color(0xFFA29579)
-val OldMoneyOutline = Color(0xFF4A3F36)
+val OldMoneyAccent = Color(0xFFD9B877) // burgundy terang kalem, primary
+val OldMoneyAccentDeep = Color(0xFF4A3A17) // burgundy tua, container
+val OldMoneySecondary = Color(0xFFE5899A) // claret, secondary/segel
+val OldMoneySecondaryDeep = Color(0xFF4E1D28) // claret gelap, container sekunder
+val OldMoneyTextPrimary = Color(0xFFF7F0DE) // gading
+val OldMoneyTextSecondary = Color(0xFFE2D6B6) // champagne
+val OldMoneyTextMuted = Color(0xFFC3BC9F)
+val OldMoneyOutline = Color(0xFF4F6657)
 // B179: bevel miring (bukan solid 40% lagi) — sorot gading kiri-atas ~18%, sage ~13% di
 // tengah, meredup ~6% di kanan-bawah; menggantikan hairline sage 40% (B178).
 val OldMoneyBorderBrush: Brush = Brush.linearGradient(
-    0.0f to Color(0x2EF2EADB),
-    0.5f to Color(0x228FA58E),
-    1.0f to Color(0x0F8FA58E)
+    0.0f to Color(0x80E9CF93),
+    0.5f to Color(0x33D9B877),
+    1.0f to Color(0x55D9B877)
 )
 // B179: gradien diagonal kartu timbul (kiri-atas terang -> kanan-bawah gelap), ~145deg panduan.
 val OldMoneyCardBrush: Brush = Brush.linearGradient(
@@ -720,13 +721,13 @@ val OldMoneyIconBoxRadius = 5.dp
 val OldMoneyCardShape: CornerBasedShape = oldMoneyChamfer(OldMoneyCardRadius)
 
 val OldMoneyScreenBackgroundBrush: Brush = Brush.verticalGradient(
-    listOf(OldMoneySurface, OldMoneyBackground, Color(0xFF171310))
+    listOf(OldMoneySurface, OldMoneyBackground, Color(0xFF09100C))
 )
 
 // Batch 180: lantai sumur cekung (track/groove/soket) — SENGAJA jauh lebih gelap dari permukaan
 // pelat supaya cekungan terbaca dari LUMINANSI, bukan dari alpha tipis sehue latar.
-val OldMoneyWellFloor = Color(0xFF14100D)
-val OldMoneyKnobShade = Color(0xFF4A423A) // sisi gelap kubah knob: taupe hangat NETRAL (bukan emas, B178)
+val OldMoneyWellFloor = Color(0xFF08100C)
+val OldMoneyKnobShade = Color(0xFF3C5A4A) // sisi gelap kubah knob: taupe hangat NETRAL (bukan emas, B178)
 
 /** Batch 405: knob Old Money = lencana — bingkai ukir dalam, dua paku gading di bahu, belah ketupat di ujung bawah. */
 val OldMoneyKnobDecor = DepthKnobDecor(DepthKnobMotif.PLAQUE, tint = OldMoneyTextPrimary, tintAlpha = 0.85f)
@@ -735,11 +736,11 @@ val OldMoneyKnobDecor = DepthKnobDecor(DepthKnobMotif.PLAQUE, tint = OldMoneyTex
  *  (vektor ke arah sumber, ternormalisasi). Sorot = gading `F2EADB` (satu hue dgn teks utama),
  *  bayangan = hitam hangat `050302` (BUKAN hitam/putih pekat murni). */
 val OldMoneyCardOrnament = DepthOrnament(
-    ring = Color(0xFFC8A96A),
-    ringAlpha = 0.80f,
-    limb = Color(0xFFC8A96A),
-    limbAlpha = 0.40f,
-    star = OldMoneyAccent,
+    ring = Color(0xFFD9B877),
+    ringAlpha = 0.92f,
+    limb = Color(0xFFD9B877),
+    limbAlpha = 0.45f,
+    star = OldMoneySecondary,
     starAlpha = 0.95f,
     kind = DepthOrnamentKind.CREST
 )
@@ -749,12 +750,12 @@ val OldMoneyDepth = DepthStyle(
     lightY = -0.8337f,
     faceTop = OldMoneyCardLight,
     faceBottom = OldMoneyCardDark,
-    rimLight = Color(0xFFF2EADB),
-    rimLightAlpha = 0.50f,
-    rimShade = Color(0xFF050302),
-    rimShadeAlpha = 0.60f,
-    bevelWidth = 1.7.dp,
-    castShadow = Color(0xFF050302),
+    rimLight = Color(0xFFF3DFAE),
+    rimLightAlpha = 0.65f,
+    rimShade = Color(0xFF020604),
+    rimShadeAlpha = 0.70f,
+    bevelWidth = 2.2.dp,
+    castShadow = Color(0xFF020604),
     wellFloor = OldMoneyWellFloor,
     knobShade = OldMoneyKnobShade,
     grainAlpha = 0.07f,
@@ -2885,13 +2886,13 @@ private val SereneDarkColors = darkColorScheme(
  *  bukan warna saja). */
 private val OldMoneyDarkColors = darkColorScheme(
     primary = OldMoneyAccent,
-    onPrimary = Color(0xFFF6EFE3),
+    onPrimary = Color(0xFF241A06),
     primaryContainer = OldMoneyAccentDeep,
-    onPrimaryContainer = Color(0xFFF3D9DE),
+    onPrimaryContainer = Color(0xFFF8E8BF),
     secondary = OldMoneySecondary,
-    onSecondary = Color(0xFF121C16),
+    onSecondary = Color(0xFF23060B),
     secondaryContainer = OldMoneySecondaryDeep,
-    onSecondaryContainer = Color(0xFFD6E4D4),
+    onSecondaryContainer = Color(0xFFFFD9DE),
     background = OldMoneyBackground,
     onBackground = OldMoneyTextPrimary,
     surface = OldMoneySurface,
