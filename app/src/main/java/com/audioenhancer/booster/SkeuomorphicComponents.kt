@@ -725,8 +725,8 @@ private class OrnamentRng(private var seed: Int) {
     }
 }
 
-/** Batch 348-351: geometri ornamen kartu hasil [buildCardOrnament]. Path, brush gradasi dan gaya goresan dibuat SEKALI di cache gambar
- *  (ulang hanya saat ukuran/densitas pelat berubah); per frame cuma [drawCardOrnament]. */
+/** Batch 500: geometri ornamen kartu "senja kosmos" hasil [buildCardOrnament]: planet bercincin mengintip di atas, komet menyapu tepi bawah.
+ *  Path dan brush dibuat SEKALI di cache gambar (ulang hanya saat ukuran/densitas pelat berubah); per frame cuma [drawCardOrnament]. */
 private class CardOrnament(
     val spec: DepthOrnament,
     val glow: OrnamentGlow,
@@ -736,17 +736,34 @@ private class CardOrnament(
     val limbGlowStyle: Stroke,
     val streakA: OrnamentStreak?,
     val streakB: OrnamentStreak?,
-    val rings: Path,
+    val planet: Brush,
+    val planetCenter: Offset,
+    val planetRadius: Float,
+    val ringBack: Path,
+    val ringFront: Path,
     val ringStyle: Stroke,
-    val satellite: Offset,
-    val satelliteRadius: Float,
-    val brackets: Path,
-    val bracketStyle: Stroke,
-    val links: Path,
-    val linkStyle: Stroke,
-    val dust: Path,
+    val tail: Path,
+    val tailBrush: Brush,
+    val strands: Path,
+    val strandStyle: Stroke,
+    val head: Offset,
+    val headRadius: Float,
     val stars: Path
 )
+
+/** Separuh cincin planet (elips miring) sebagai garis patah halus; [from] 0 = separuh depan, PI = separuh belakang. */
+private fun Path.addHalfRing(center: Offset, rx: Float, ry: Float, tilt: Float, from: Double, flip: Float) {
+    val cosT = kotlin.math.cos(tilt)
+    val sinT = kotlin.math.sin(tilt)
+    for (i in 0..16) {
+        val t = from + Math.PI * i / 16
+        val ex = rx * kotlin.math.cos(t).toFloat()
+        val ey = ry * kotlin.math.sin(t).toFloat()
+        val x = center.x + flip * (ex * cosT - ey * sinT)
+        val y = center.y + flip * (ex * sinT + ey * cosT)
+        if (i == 0) moveTo(x, y) else lineTo(x, y)
+    }
+}
 
 /** Batch 349: bintang 4 sudut (kilau) berpusat di ([x], [y]); [arm] = panjang lengan, [waist] = pinggang. */
 private fun Path.addSparkle(x: Float, y: Float, arm: Float, waist: Float) {
@@ -761,12 +778,9 @@ private fun Path.addSparkle(x: Float, y: Float, arm: Float, waist: Float) {
     close()
 }
 
-/** Batch 348-351: susun ornamen pelat [w] x [h] px ([d] = px per dp). B351 (keluhan "terlalu rame, seragam, bikin stuttering"): SEDIKIT, BERVARIASI,
- *  MURAH. Dua ujung pelat jadi "pahlawan": pojok atas = kilau radial + 3 cincin + 2 satelit, busur tepi planet + 2 garis kilau dari pojok besar
- *  ([bigCorner] px, 0 = tanpa busur/garis; [bevel] = lebar bevel px), braket emas di 3 pojok kecil; tepi bawah = rasi 4-6 bintang (lebar >= 190dp).
- *  Bagian tengah pelat tinggi HANYA berisi [midCount] aksen langka (satu per ~340dp, 0-6) yang tiap kalinya memilih salah satu dari 3 motif
- *  (orbit sebagian dari tepi, untai rasi vertikal di pita tepi, bintang "nova" + cincin kecil) dengan sisi, ukuran, dan urutan acak deterministik,
- *  ditambah debu bintang jarang (3-22, tanpa rel/zig-zag/kilau tengah). Ukuran, posisi, dan bentuk tiap kartu berbeda (benih dari ukuran pelat).
+/** Batch 500: susun ornamen pelat [w] x [h] px ([d] = px per dp). Cincin konsentris + siku lama dibuang (keluhan "generik").
+ *  Atas: planet bercincin (di sela ikon kiri dan centang kanan). Bawah: komet berekor meruncing di bawah teks. Busur + 2 garis kilau mengikuti
+ *  pojok besar ([bigCorner] px; [bevel] = lebar bevel px). Pelat tinggi mendapat [midCount] aksen langka di pita tepi (3 motif, acak deterministik).
  *  [mirror] (kartu status, pojok besar kanan-bawah) memutar semua titik 180 derajat. Pelat terlalu kecil (snackbar, baris pendek) = null. */
 private fun buildCardOrnament(
     spec: DepthOrnament,
@@ -780,33 +794,52 @@ private fun buildCardOrnament(
     if (w < 150f * d || h < 64f * d) return null
     fun px(x: Float): Float = if (mirror) w - x else x
     fun py(y: Float): Float = if (mirror) h - y else y
+    val flip = if (mirror) -1f else 1f
     val rng = OrnamentRng(((w / d).toInt() * 31 + (h / d).toInt()) xor 0x2F6B1A)
     repeat(3) { rng.next() }
-    val rings = Path()
     val stars = Path()
-    val links = Path()
-    val dust = Path()
-    // Pojok atas: ukuran, pusat, dan arah satelit bervariasi per kartu.
-    val scale = 0.85f + 0.3f * rng.next()
-    val cx = w - (8f + 8f * rng.next()) * d
-    val cy = (8f + 10f * rng.next()) * d
-    val center = Offset(px(cx), py(cy))
-    for (radiusDp in floatArrayOf(34f, 56f, 82f)) {
-        rings.addOval(Rect(center, radiusDp * scale * d))
-    }
-    val dirs = floatArrayOf(-0.82f, 0.57f, -0.57f, 0.82f, -0.94f, 0.34f, -0.34f, 0.94f)
-    val di = (rng.next() * 4f).toInt().coerceAtMost(3) * 2
-    val dj = (di + 2 + (rng.next() * 3f).toInt().coerceAtMost(2) * 2) % 8
-    val satellite = Offset(px(cx + dirs[di] * 56f * scale * d), py(cy + dirs[di + 1] * 56f * scale * d))
-    stars.addOval(Rect(Offset(px(cx + dirs[dj] * 82f * scale * d), py(cy + dirs[dj + 1] * 82f * scale * d)), 1.7f * d))
+    val strands = Path()
+    val tail = Path()
+    val ringBack = Path()
+    val ringFront = Path()
+    // Planet: posisi dan kemiringan cincin sedikit berbeda per ukuran kartu.
+    val pr = (15f + 3f * rng.next()) * d
+    val planetCenter = Offset(px(w * (0.64f + 0.04f * rng.next())), py(7f * d))
+    val tilt = -0.34f + 0.12f * rng.next()
+    ringBack.addHalfRing(planetCenter, pr * 1.75f, pr * 0.48f, tilt, Math.PI, flip)
+    ringFront.addHalfRing(planetCenter, pr * 1.75f, pr * 0.48f, tilt, 0.0, flip)
+    val planet = Brush.linearGradient(
+        colors = listOf(spec.limb.copy(alpha = 0.60f), spec.ring.copy(alpha = 0.22f)),
+        start = Offset(planetCenter.x - pr, planetCenter.y - pr),
+        end = Offset(planetCenter.x + pr, planetCenter.y + pr)
+    )
     val glow = OrnamentGlow(
         Brush.radialGradient(
-            colors = listOf(spec.ring.copy(alpha = spec.ringAlpha * 0.5f), spec.ring.copy(alpha = 0f)),
-            center = center,
-            radius = 100f * d
+            colors = listOf(spec.limb.copy(alpha = 0.20f), spec.limb.copy(alpha = 0f)),
+            center = planetCenter,
+            radius = 64f * d
         ),
-        center,
-        100f * d
+        planetCenter,
+        64f * d
+    )
+    // Komet: ekor meruncing dari kiri-bawah ke kepala di kanan-bawah, tetap di bawah baris teks.
+    val head = Offset(px(w - 20f * d), py(h - 17f * d))
+    val hr = 3.4f * d
+    val tipX = w * 0.09f
+    val tipY = h - 6f * d
+    tail.moveTo(px(tipX), py(tipY))
+    tail.cubicTo(px(w * 0.40f), py(h - 1f * d), px(w * 0.66f), py(h - 25f * d), head.x, head.y - flip * hr)
+    tail.lineTo(head.x, head.y + flip * hr)
+    tail.cubicTo(px(w * 0.68f), py(h - 14f * d), px(w * 0.42f), py(h + 2f * d), px(tipX), py(tipY))
+    tail.close()
+    strands.moveTo(px(w * 0.30f), py(h - 9f * d))
+    strands.quadraticTo(px(w * 0.60f), py(h - 24f * d), px(w - 28f * d), py(h - 25f * d))
+    strands.moveTo(px(w * 0.46f), py(h - 3f * d))
+    strands.quadraticTo(px(w * 0.66f), py(h - 6f * d), px(w - 30f * d), py(h - 12f * d))
+    val tailBrush = Brush.linearGradient(
+        colors = listOf(spec.ring.copy(alpha = 0f), spec.ring.copy(alpha = 0.40f), spec.limb.copy(alpha = 0.75f)),
+        start = Offset(px(tipX), py(tipY)),
+        end = head
     )
     val inset = bevel + 0.8f * d
     val limbRadius = bigCorner - inset
@@ -830,18 +863,9 @@ private fun buildCardOrnament(
         streakA = OrnamentStreak(Brush.horizontalGradient(listOf(hot, cold), startX = hx0, endX = hx1), Offset(hx0, py(inset)), Offset(hx1, py(inset)), 1.4f * d)
         streakB = OrnamentStreak(Brush.verticalGradient(listOf(hot, cold), startY = vy0, endY = vy1), Offset(px(inset), vy0), Offset(px(inset), vy1), 1.4f * d)
     }
-    val brackets = Path()
-    val bi = 5f * d
-    val ba = 12f * d
-    brackets.moveTo(px(w - bi - ba), py(bi))
-    brackets.lineTo(px(w - bi), py(bi))
-    brackets.lineTo(px(w - bi), py(bi + ba))
-    brackets.moveTo(px(bi), py(h - bi - ba))
-    brackets.lineTo(px(bi), py(h - bi))
-    brackets.lineTo(px(bi + ba), py(h - bi))
-    brackets.moveTo(px(w - bi - ba), py(h - bi))
-    brackets.lineTo(px(w - bi), py(h - bi))
-    brackets.lineTo(px(w - bi), py(h - bi - ba))
+    // Kilau kecil di sekitar planet dan kepala komet.
+    stars.addSparkle(px(w * 0.47f), py(14f * d), 4.5f * d, 1f * d)
+    stars.addSparkle(px(w - 9f * d), py(h - 30f * d), 3.5f * d, 0.8f * d)
     // Tengah pelat tinggi: aksen langka, motif/sisi/ukuran acak (tidak berulang seragam).
     val midCount = (((h / d) - 260f) / 340f).toInt().coerceIn(0, 6)
     var prevMotif = -1
@@ -852,61 +876,32 @@ private fun buildCardOrnament(
         if (motif == prevMotif) motif = (motif + 1) % 3
         prevMotif = motif
         val sc = 0.8f + 0.5f * rng.next()
+        val x = if (left) 9f * d else w - 9f * d
         val dir = if (left) 1f else -1f
-        val edge = if (left) 7f * d else w - 7f * d
         when (motif) {
             0 -> {
-                val c = Offset(px(edge), py(y))
-                rings.addOval(Rect(c, 26f * sc * d))
-                rings.addOval(Rect(c, 42f * sc * d))
-                stars.addOval(Rect(Offset(px(edge + dir * 0.8f * 42f * sc * d), py(y - 0.6f * 42f * sc * d)), 1.8f * d))
+                val c = Offset(px(x), py(y))
+                stars.addOval(Rect(c, 3f * sc * d))
+                strands.addOval(Rect(c.x - 8f * sc * d, c.y - 2.5f * sc * d, c.x + 8f * sc * d, c.y + 2.5f * sc * d))
             }
             1 -> {
-                val xs = floatArrayOf(9f, 14f, 8f, 13f)
-                val ys = floatArrayOf(-30f, -10f, 10f, 30f)
-                for (i in xs.indices) {
-                    val x = px(if (left) xs[i] * d else w - xs[i] * d)
-                    val yy = py(y + ys[i] * sc * d)
-                    if (i == 0) links.moveTo(x, yy) else links.lineTo(x, yy)
-                    stars.addOval(Rect(Offset(x, yy), (1.2f + 0.3f * (i % 2)) * d))
+                for (i in 0 until 3) {
+                    stars.addSparkle(px(x + dir * i * 4f * d), py(y + i * 13f * sc * d), (5f - i) * d, 0.9f * d)
                 }
-                stars.addSparkle(px(if (left) 8f * d else w - 8f * d), py(y + 10f * sc * d), 5f * d, 1f * d)
             }
             else -> {
-                val c = Offset(px(if (left) 12f * d else w - 12f * d), py(y))
-                stars.addSparkle(c.x, c.y, 7f * sc * d, 1.3f * d)
-                rings.addOval(Rect(c, 11f * sc * d))
+                strands.moveTo(px(x), py(y))
+                strands.quadraticTo(px(x + dir * 5f * d), py(y - 14f * sc * d), px(x + dir * 14f * sc * d), py(y - 24f * sc * d))
+                stars.addOval(Rect(Offset(px(x), py(y)), 1.8f * d))
             }
         }
     }
-    // Rasi tepi bawah: 4-6 bintang, jarak dan tinggi acak, kilau di bintang terbesar.
-    if (w >= 190f * d) {
-        val n = 4 + (rng.next() * 3f).toInt().coerceAtMost(2)
-        var xOff = 20f + 8f * rng.next()
-        var bestR = 0f
-        var bestX = 0f
-        var bestY = 0f
-        for (i in 0 until n) {
-            val x = px(w - xOff * d)
-            val y = py(h - (6f + 8f * rng.next()) * d)
-            val r = (1.2f + 0.8f * rng.next()) * d
-            if (i == 0) links.moveTo(x, y) else links.lineTo(x, y)
-            stars.addOval(Rect(Offset(x, y), r))
-            if (r > bestR) {
-                bestR = r
-                bestX = x
-                bestY = y
-            }
-            xOff += 22f + 12f * rng.next()
-        }
-        stars.addSparkle(bestX, bestY, 6f * d, 1.2f * d)
-    }
-    // Debu bintang JARANG (tidak lagi sebanding luas penuh): 3-22 titik kecil.
+    // Debu bintang JARANG: 3-22 titik kecil.
     val dustCount = ((w / d) * (h / d) / 9000f).toInt().coerceIn(3, 22)
     for (i in 0 until dustCount) {
         val x = (0.06f + 0.88f * rng.next()) * w
         val y = (0.05f + 0.90f * rng.next()) * h
-        dust.addOval(Rect(Offset(px(x), py(y)), (0.6f + 0.4f * rng.next()) * d))
+        stars.addOval(Rect(Offset(px(x), py(y)), (0.5f + 0.4f * rng.next()) * d))
     }
     return CardOrnament(
         spec = spec,
@@ -917,22 +912,24 @@ private fun buildCardOrnament(
         limbGlowStyle = Stroke(width = 4f * d),
         streakA = streakA,
         streakB = streakB,
-        rings = rings,
-        ringStyle = Stroke(width = 1.1f * d),
-        satellite = satellite,
-        satelliteRadius = 2.2f * d,
-        brackets = brackets,
-        bracketStyle = Stroke(width = 1f * d),
-        links = links,
-        linkStyle = Stroke(width = 0.8f * d),
-        dust = dust,
+        planet = planet,
+        planetCenter = planetCenter,
+        planetRadius = pr,
+        ringBack = ringBack,
+        ringFront = ringFront,
+        ringStyle = Stroke(width = 1.6f * d, cap = StrokeCap.Round),
+        tail = tail,
+        tailBrush = tailBrush,
+        strands = strands,
+        strandStyle = Stroke(width = 0.8f * d, cap = StrokeCap.Round),
+        head = head,
+        headRadius = hr,
         stars = stars
     )
 }
 
-/** Batch 348-351: gambar ornamen kartu — 12 titik panggilan gambar TETAP berapa pun tinggi pelat (satu kilau radial, 2 busur, 2 garis kilau,
- *  1 path cincin, 2 lingkaran satelit, braket, garis rasi, debu, bintang); tanpa loop, tanpa animasi, tanpa layer, tanpa blur. Dipanggil dari
- *  `depthPlateSurface` SESUDAH butiran dan SEBELUM alur ukir + bevel, di belakang konten. */
+/** Batch 500: gambar ornamen kartu — 12 titik panggilan gambar TETAP berapa pun tinggi pelat (kilau, 2 busur, 2 garis kilau, cincin belakang,
+ *  planet, cincin depan, ekor komet, serat, kepala komet, bintang); tanpa loop, tanpa animasi, tanpa layer, tanpa blur. */
 private fun DrawScope.drawCardOrnament(o: CardOrnament) {
     val spec = o.spec
     drawCircle(brush = o.glow.brush, radius = o.glow.radius, center = o.glow.center)
@@ -961,13 +958,13 @@ private fun DrawScope.drawCardOrnament(o: CardOrnament) {
     if (a != null) drawLine(brush = a.brush, start = a.start, end = a.end, strokeWidth = a.width)
     val b = o.streakB
     if (b != null) drawLine(brush = b.brush, start = b.start, end = b.end, strokeWidth = b.width)
-    drawPath(o.rings, spec.ring.copy(alpha = spec.ringAlpha), style = o.ringStyle)
-    drawCircle(spec.star.copy(alpha = spec.starAlpha * 0.22f), radius = o.satelliteRadius * 2.6f, center = o.satellite)
-    drawCircle(spec.star.copy(alpha = spec.starAlpha), radius = o.satelliteRadius, center = o.satellite)
-    drawPath(o.brackets, spec.star.copy(alpha = spec.starAlpha * 0.6f), style = o.bracketStyle)
-    drawPath(o.links, spec.star.copy(alpha = spec.starAlpha * 0.38f), style = o.linkStyle)
-    drawPath(o.dust, spec.star.copy(alpha = spec.starAlpha * 0.4f))
-    drawPath(o.stars, spec.star.copy(alpha = spec.starAlpha))
+    drawPath(o.ringBack, spec.ring.copy(alpha = spec.ringAlpha), style = o.ringStyle)
+    drawCircle(brush = o.planet, radius = o.planetRadius, center = o.planetCenter)
+    drawPath(o.ringFront, spec.ring.copy(alpha = 0.75f), style = o.ringStyle)
+    drawPath(o.tail, o.tailBrush)
+    drawPath(o.strands, spec.ring.copy(alpha = spec.ringAlpha), style = o.strandStyle)
+    drawCircle(spec.star.copy(alpha = spec.starAlpha), radius = o.headRadius, center = o.head)
+    drawPath(o.stars, spec.star.copy(alpha = spec.starAlpha * 0.7f))
 }
 
 /** Batch 393 (Aurora Borealis Fase 3): geometri ornamen HUD kartu hasil [buildHudOrnament]. Brush dan path dibuat SEKALI di cache gambar. */

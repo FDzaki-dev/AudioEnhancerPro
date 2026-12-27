@@ -120,8 +120,8 @@
     <string name="theme_style_serene_desc">Turn on Serene M3 — genuine Material 3, flat with no glass or bevel, roomy typography and organic-asymmetric corners, with calm sage and lavender accents easy on the eyes. Off = Obsidian Tide (default).</string>
     <string name="theme_style_oldmoney_title">Old Money</string>
     <string name="theme_style_oldmoney_desc">Turn on Old Money — classic serif typography, softly chamfered corners like a gilded frame, with a deep burgundy accent paired with antique gold and warm ivory. Off = Obsidian Tide (default).</string>
-    <string name="theme_style_space_title">Cosmic Orange</string>
-    <string name="theme_style_space_desc">Turn on Cosmic Orange — a calm cosmic dusk: midnight indigo, mint teal and lavender with a touch of apricot; nebulae, a galactic band, an eclipsed planet, a starfield and orbit rings; cards with a sweeping orbit curve (one large rounded corner, three sharp ones), wide-tracked typography. No animation: easy on GPU, CPU and battery. Off = Obsidian Tide (default).</string>
+    <string name="theme_style_space_title">Cosmic Dusk</string>
+    <string name="theme_style_space_desc">Turn on Cosmic Dusk — a calm cosmic dusk: midnight indigo, mint teal and lavender with a touch of apricot; nebulae, a galactic band, an eclipsed planet, a starfield and orbit rings; cards with a ringed planet and a comet sweep, a sweeping curve (one large rounded corner, three sharp ones), wide-tracked typography. No animation: easy on GPU, CPU and battery. Off = Obsidian Tide (default).</string>
     <string name="theme_style_boreal_title">Aurora Borealis</string>
     <string name="theme_style_boreal_desc">Turn on Aurora Borealis — a night-blue polar sky with neon emerald and polar cyan accents, raised cards with thin instrument-style edges, and high text contrast. Off = Obsidian Tide (default).</string>
     <string name="theme_style_synth_title">Synthwave Noir</string>

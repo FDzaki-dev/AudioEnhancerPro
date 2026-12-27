@@ -57,7 +57,7 @@ class SpaceBackdropTest {
     @Test
     fun `cosmic orange name is shown in both languages`() {
         listOf("src/main/res/values/strings.xml", "src/main/res/values-en/strings.xml").forEach { rel ->
-            assertTrue(rel, sourceOf(rel).contains("<string name=\"theme_style_space_title\">Cosmic Orange</string>"))
+            assertTrue(rel, sourceOf(rel).contains("<string name=\"theme_style_space_title\">Cosmic Dusk</string>"))
         }
     }
 

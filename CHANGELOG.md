@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 500: Cosmic Dusk, planet bercincin dan komet
+
+- "Cosmic Orange" kini bernama "Cosmic Dusk". Pilihan tema tersimpan tidak berubah.
+- Cincin konsentris dan siku di ubin/kartu diganti planet bercincin dan sapuan komet.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 499: Cosmic Orange berpalet senja kosmos
 
 - Dasar indigo malam dengan teal mint dan lavender; jingga aprikot hanya sebagai aksen kecil.
