@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 496: tirai Aurora Borealis
+
+- Latar kini bertirai aurora tiga pita dan dua lapis pegunungan.
+- Label ubin "Gaya Aurora Cathedral" menjadi "Aurora Cathedral".
+- NOT VERIFIED (CI/HP).
+
 ## Batch 495: Obsidian Tide
 
 - Latar bulan, jalur pantulan, pecahan obsidian, dan ombak berbuih.

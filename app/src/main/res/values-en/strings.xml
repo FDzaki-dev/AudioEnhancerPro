@@ -110,7 +110,7 @@
     <!-- Batch 36: theme style switch -->
     <string name="theme_style_glass_title">Obsidian Tide</string>
     <string name="theme_style_glass_desc">The default theme: dark obsidian glass with a calm tidal-blue sheen.</string>
-    <string name="theme_style_title">Aurora Cathedral Style</string>
+    <string name="theme_style_title">Aurora Cathedral</string>
     <string name="theme_style_desc">Turn on Aurora Cathedral — a stained-glass window with aurora curtains and prismatic edges. Off = Obsidian Tide (default, calmer).</string>
     <string name="theme_style_skeuo_title">Misty Pine</string>
     <string name="theme_style_skeuo_desc">Turn on Misty Pine, a dewy Blade Runner-style pine forest — near-flat HUD panels (not rounded), tracked-out typography, plus a misty pine forest green accent and matched dual shadows that stay immersive without a glass look. Off = Obsidian Tide (default).</string>

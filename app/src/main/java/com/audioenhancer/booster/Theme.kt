@@ -32,7 +32,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -1546,10 +1545,66 @@ internal fun BorealBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier
             .fillMaxSize()
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .background(screenBrush)
-            .drawBehind {
-                drawRect(brush = tiles.grid)
-                drawRect(brush = tiles.cyan)
-                drawRect(brush = tiles.micro)
+            .drawWithCache {
+                val dp = 1.dp.toPx()
+                val w = size.width
+                val h = size.height
+                // Tirai aurora: berkas-berkas tegak yang kakinya mengikuti gelombang, satu path dan satu kuas per pita.
+                val curtains = listOf(
+                    Triple(Color(0xFF00F5A0), 0.34f, 0f),
+                    Triple(Color(0xFF00D9F5), 0.46f, 2.1f),
+                    Triple(Color(0xFF7B61FF), 0.25f, 4.0f)
+                ).map { (tone, level, shift) ->
+                    val rays = Path()
+                    val hem = Path()
+                    val step = 5f * dp
+                    var x = 0f
+                    var i = 0
+                    while (x <= w) {
+                        val foot = h * level + sin(x / w * 7f + shift) * h * 0.05f + sin(x / w * 17f + shift) * h * 0.012f
+                        val tall = h * (0.11f + 0.07f * (0.5f + 0.5f * sin(i * 0.9f + shift)))
+                        rays.addRect(Rect(x, foot - tall, x + step * 0.7f, foot))
+                        if (i == 0) hem.moveTo(x, foot) else hem.lineTo(x, foot)
+                        x += step
+                        i++
+                    }
+                    val fill = Brush.verticalGradient(
+                        listOf(Color.Transparent, tone.copy(alpha = 0.06f), tone.copy(alpha = 0.17f)),
+                        startY = h * (level - 0.22f),
+                        endY = h * (level + 0.06f)
+                    )
+                    Triple(rays, fill, hem to tone.copy(alpha = 0.30f))
+                }
+                val ranges = listOf(0.86f to Color(0xFF0B1B2E), 0.92f to Color(0xFF061020)).mapIndexed { layer, (level, fillColor) ->
+                    val crest = Path().apply {
+                        moveTo(0f, h * level)
+                        for (i in 1..10) {
+                            val peak = if ((i + layer) % 2 == 0) 0f else h * (0.035f + 0.012f * (i % 3))
+                            lineTo(w * i / 10f, h * level - peak)
+                        }
+                    }
+                    val body = Path().apply {
+                        addPath(crest)
+                        lineTo(w, h)
+                        lineTo(0f, h)
+                        close()
+                    }
+                    Triple(body, fillColor, crest)
+                }
+                val hair = Stroke(width = 1f * dp)
+                onDrawBehind {
+                    drawRect(brush = tiles.grid)
+                    drawRect(brush = tiles.cyan)
+                    drawRect(brush = tiles.micro)
+                    curtains.forEach { (rays, fill, hem) ->
+                        drawPath(rays, fill)
+                        drawPath(hem.first, hem.second, style = hair)
+                    }
+                    ranges.forEach { (body, fillColor, crest) ->
+                        drawPath(body, fillColor)
+                        drawPath(crest, Color(0xFF00D9F5).copy(alpha = 0.28f), style = hair)
+                    }
+                }
             }
             .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)
     )
