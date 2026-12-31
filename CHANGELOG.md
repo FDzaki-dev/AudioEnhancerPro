@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 517: tema Misty Pine baru
+
+- Latar hutan pinus berkabut, benda hutan berbeda di tiap panel dan ubin, knob irisan kayu, tombol mint.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 516: latar tambang vulkanik realistis
 
 - Latar Obsidian diganti gambar render: lorong batu, penyangga kayu, rel, kristal, dan sungai lava.

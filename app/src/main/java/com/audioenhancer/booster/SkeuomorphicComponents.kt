@@ -2329,6 +2329,7 @@ private fun DepthKeyBox(
         }
     }
     val obsidianKey = LocalSkeuTokens.current.isObsidian && kind == DepthKeyShape.Chamfer
+    val pineKey = LocalSkeuTokens.current.isPine && kind != DepthKeyShape.Circle
     val auroraKey = LocalSkeuTokens.current.isAurora && kind == DepthKeyShape.Chamfer
     val baseRelief = LocalReliefTokens.current
     val relief = remember(baseRelief, liftTint) { if (liftTint == null) baseRelief else baseRelief.liftedBy(liftTint) }
@@ -2378,6 +2379,7 @@ private fun DepthKeyBox(
                             .depthPlateSurface(depth, depth.keyCorner, if (kind == DepthKeyShape.Chamfer) DepthPartsRelief else DepthPartsGrain)
                             .then(if (obsidianKey) Modifier.obsidianKeyFace(primary = enamel != null) else Modifier)
                             .then(if (auroraKey && enamel != null) Modifier.auroraKeyFace() else Modifier)
+                            .then(if (pineKey && enamel != null) Modifier.pineKeyFace() else Modifier)
                     }
                 )
                 .padding(contentPadding),
@@ -3629,6 +3631,7 @@ private fun SkeuSliderTrack(
         !enabled -> null
         tokens.isObsidian -> ObsidianLava
         tokens.isAurora -> AuroraSpectrumBrush
+        tokens.isPine -> PineSapBrush
         else -> null
     }
     // Batch 180: depth != null = alur CEKUNG fisik (lantai gelap + bibir luar + bayangan dalam di

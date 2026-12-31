@@ -34,7 +34,38 @@ internal val SkeuTokens.isObsidian: Boolean get() = depth?.ornament?.kind == Dep
 /** Aurora Glass (kaca patri) dikenali dari ornamen lancetnya. */
 internal val SkeuTokens.isAurora: Boolean get() = depth?.ornament?.kind == DepthOrnamentKind.LANCET
 
-internal val SkeuTokens.hasArt: Boolean get() = isObsidian || isAurora
+/** Misty Pine dikenali dari ornamen ranting pinusnya. */
+internal val SkeuTokens.isPine: Boolean get() = depth?.ornament?.kind == DepthOrnamentKind.SPRIG
+
+internal val SkeuTokens.hasArt: Boolean get() = isObsidian || isAurora || isPine
+
+/** Padanan hutan pinus tiap aset. */
+private val PINE_ART = mapOf(
+    R.drawable.obs_art_basalt to R.drawable.pine_art_basalt,
+    R.drawable.obs_art_bass to R.drawable.pine_art_bass,
+    R.drawable.obs_art_gem to R.drawable.pine_art_gem,
+    R.drawable.obs_art_header to R.drawable.pine_art_header,
+    R.drawable.obs_art_knob to R.drawable.pine_art_knob,
+    R.drawable.obs_art_power to R.drawable.pine_art_power,
+    R.drawable.obs_art_stones to R.drawable.pine_art_stones,
+    R.drawable.obs_tile_auto to R.drawable.pine_tile_auto,
+    R.drawable.obs_tile_backup to R.drawable.pine_tile_backup,
+    R.drawable.obs_tile_battery to R.drawable.pine_tile_battery,
+    R.drawable.obs_tile_controls to R.drawable.pine_tile_controls,
+    R.drawable.obs_tile_core to R.drawable.pine_tile_core,
+    R.drawable.obs_tile_dump to R.drawable.pine_tile_dump,
+    R.drawable.obs_tile_engine to R.drawable.pine_tile_engine,
+    R.drawable.obs_tile_explain to R.drawable.pine_tile_explain,
+    R.drawable.obs_tile_log to R.drawable.pine_tile_log,
+    R.drawable.obs_tile_optional to R.drawable.pine_tile_optional,
+    R.drawable.obs_tile_phase to R.drawable.pine_tile_phase,
+    R.drawable.obs_tile_presets to R.drawable.pine_tile_presets,
+    R.drawable.obs_tile_retro to R.drawable.pine_tile_retro,
+    R.drawable.obs_tile_stats to R.drawable.pine_tile_stats,
+    R.drawable.obs_tile_style to R.drawable.pine_tile_style,
+    R.drawable.obs_tile_wallpaper to R.drawable.pine_tile_wallpaper,
+    R.drawable.obs_tile_widget to R.drawable.pine_tile_widget,
+)
 
 /** Padanan kaca patri tiap aset; call site cukup menyebut aset Obsidian. */
 private val AURORA_ART = mapOf(
@@ -67,6 +98,7 @@ private val AURORA_ART = mapOf(
 private fun SkeuTokens.artFor(@DrawableRes art: Int): Int? = when {
     isObsidian -> art
     isAurora -> AURORA_ART[art]
+    isPine -> PINE_ART[art]
     else -> null
 }
 
@@ -93,6 +125,18 @@ internal fun Modifier.auroraKeyFace(): Modifier = drawWithCache {
         }
     }
 }
+
+/** Muka tombol utama Misty Pine: mint mengilap dengan bibir terang. */
+internal fun Modifier.pineKeyFace(): Modifier = drawWithCache {
+    val face = Brush.verticalGradient(listOf(Color(0xFF80E8B6), Color(0xFF1E8E66)))
+    val gloss = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.38f), Color.Transparent), endY = size.height * 0.45f)
+    onDrawBehind {
+        drawRect(face)
+        drawRect(gloss)
+    }
+}
+
+internal val PineSapBrush = Brush.verticalGradient(listOf(Color(0xFFC4FFE4), Color(0xFF36C48E)))
 
 internal val AuroraSpectrumBrush = Brush.horizontalGradient(
     listOf(Color(0xFF4FE3C1), Color(0xFF56B8FF), Color(0xFF9B7BFF), Color(0xFFFF8FC7), Color(0xFFFFD27A))

@@ -989,11 +989,11 @@ val NeumoKnobDecor = DepthKnobDecor(DepthKnobMotif.VEIN, tint = NeumoMistyPine, 
 /** Ornamen "daun pinus berembun": tepi daun mengikuti dua pojok besar, ranting pinus, dan titik embun. Wajib di atas [NeumoDepth]. */
 val NeumoCardOrnament = DepthOrnament(
     ring = NeumoMistyPine,
-    ringAlpha = 0.75f,
+    ringAlpha = 0f,
     limb = NeumoMistyPine,
-    limbAlpha = 0.50f,
+    limbAlpha = 0f,
     star = Color(0xFFD8EDE4),
-    starAlpha = 0.80f,
+    starAlpha = 0f,
     kind = DepthOrnamentKind.SPRIG
 )
 
@@ -1001,9 +1001,9 @@ val NeumoCardOrnament = DepthOrnament(
 val NeumoDepth = DepthStyle(
     lightX = -0.5522f,
     lightY = -0.8337f,
-    faceTop = Color(0xFF283C49),
-    faceBottom = Color(0xFF1A2A33),
-    rimLight = Color(0xFFF8FAFC),
+    faceTop = Color(0xFF1D4A41),
+    faceBottom = Color(0xFF0E2723),
+    rimLight = Color(0xFFBEFFE8),
     rimLightAlpha = 0.38f,
     rimShade = Color(0xFF03060C),
     rimShadeAlpha = 0.60f,
@@ -2368,56 +2368,13 @@ internal fun AuroraGlassBackdropLayer(screenBrush: Brush, grainAlpha: Float, mod
     }
 }
 
-/** Latar "hutan pinus berkabut": bulan bercincin di kanan atas, tiga lapis punggung pinus di dasar layar, dipisah pita kabut.
- *  Statis, path dan kuas dibangun sekali di cache gambar, satu layer luring. */
+/** Latar Misty Pine: hutan pinus berkabut hasil render (`pine_bg`). */
 @Composable
 internal fun NeumoGroveBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .fillMaxSize()
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .background(screenBrush)
-            .drawWithCache {
-                val dp = 1.dp.toPx()
-                val w = size.width
-                val h = size.height
-                val ridges = (0..2).map { layer ->
-                    val base = h * (0.80f + layer * 0.07f)
-                    val step = (22f + layer * 9f) * dp
-                    val path = Path().apply {
-                        moveTo(0f, h)
-                        lineTo(0f, base)
-                        var x = 0f
-                        var i = layer
-                        while (x < w) {
-                            val dune = sin(x / w * 5f + layer * 2f) * 18f * dp
-                            val tall = step * (1.3f + (i % 3) * 0.45f)
-                            lineTo(x + step / 2f, base + dune - tall)
-                            lineTo(x + step, base + dune)
-                            x += step
-                            i++
-                        }
-                        lineTo(x, h)
-                        close()
-                    }
-                    path to NeumoMistyPine.copy(alpha = 0.07f + layer * 0.03f)
-                }
-                val fog = Brush.verticalGradient(
-                    listOf(Color.Transparent, NeumoMistyPine.copy(alpha = 0.10f), Color.Transparent),
-                    startY = h * 0.68f,
-                    endY = h * 0.92f
-                )
-                val moon = Offset(w * 0.82f, h * 0.11f)
-                val halo = Stroke(width = 1f * dp)
-                onDrawBehind {
-                    drawCircle(NeumoMistyPine.copy(alpha = 0.12f), radius = 26f * dp, center = moon)
-                    drawCircle(NeumoMistyPine.copy(alpha = 0.14f), radius = 40f * dp, center = moon, style = halo)
-                    ridges.forEach { drawPath(it.first, it.second) }
-                    drawRect(brush = fog)
-                }
-            }
-            .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)
-    )
+    Box(modifier.fillMaxSize().background(screenBrush)) {
+        Image(painterResource(R.drawable.pine_bg), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        if (grainAlpha > 0f) Box(Modifier.fillMaxSize().skeuBackdropGrain(grainAlpha))
+    }
 }
 
 /** Latar "rak konsol": garis skala dB dan penganalisis spektrum 31 pita di dasar layar. Statis, satu layer luring. */
