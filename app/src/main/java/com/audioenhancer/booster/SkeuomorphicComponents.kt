@@ -2321,7 +2321,14 @@ private fun DepthKeyBox(
         // Batch 225: chip preset mengikuti `DepthStyle.chipShape` tiap tema (null = pil penuh, Midnight Glass).
         DepthKeyShape.Pill -> depth.chipShape ?: RoundedCornerShape(50)
         DepthKeyShape.Circle -> depth.iconShape ?: CircleShape
+    }.let { base ->
+        if (LocalSkeuTokens.current.isObsidian && kind == DepthKeyShape.Chamfer) {
+            if (enamel != null) ObsidianKeyShape else ObsidianHexShape
+        } else {
+            base
+        }
     }
+    val obsidianKey = LocalSkeuTokens.current.isObsidian && kind == DepthKeyShape.Chamfer
     val baseRelief = LocalReliefTokens.current
     val relief = remember(baseRelief, liftTint) { if (liftTint == null) baseRelief else baseRelief.liftedBy(liftTint) }
     val interactionSource = remember { MutableInteractionSource() }
@@ -2368,6 +2375,7 @@ private fun DepthKeyBox(
                             .reliefPush(relief, shape, pressedState, accent = enamel != null, held = held)
                             .clip(shape)
                             .depthPlateSurface(depth, depth.keyCorner, if (kind == DepthKeyShape.Chamfer) DepthPartsRelief else DepthPartsGrain)
+                            .then(if (obsidianKey) Modifier.obsidianKeyFace(primary = enamel != null) else Modifier)
                     }
                 )
                 .padding(contentPadding),
@@ -2454,7 +2462,11 @@ internal fun SkeuOutlinedButton(
         enamel = null,
         selectedRecessed = false,
         rest = DepthRest.Raised,
-        contentColor = lerp(MaterialTheme.colorScheme.primary, LocalReliefTokens.current.accentRim, 0.30f),
+        contentColor = if (LocalSkeuTokens.current.isObsidian) {
+            Color(0xFFCFC8FF)
+        } else {
+            lerp(MaterialTheme.colorScheme.primary, LocalReliefTokens.current.accentRim, 0.30f)
+        },
         minWidth = 58.dp,
         minHeight = 40.dp,
         contentPadding = contentPadding,
@@ -2767,10 +2779,10 @@ internal fun SkeuTabBar(
         legacy()
         return
     }
-    val trough = depthCornerShape(depth, depth.panelCorner)
+    val trough = if (tokens.isObsidian) ObsidianBarShape else depthCornerShape(depth, depth.panelCorner)
     // Batch 467: sudut pil sepusat dengan bilah (radius bilah dikurangi jarak 5 dp).
     val keyCorner = minOf(depth.keyCorner, depth.panelCorner - 5.dp).coerceAtLeast(2.dp)
-    val keyShape = depthCornerShape(depth, keyCorner)
+    val keyShape = if (tokens.isObsidian) ObsidianTabShape else depthCornerShape(depth, keyCorner)
     val count = labels.items.size.coerceAtLeast(1)
     val scope = rememberCoroutineScope()
     val haptics = rememberAppHaptics()
@@ -2903,6 +2915,16 @@ internal fun SkeuTabBar(
                         // Batch 389: butiran + alur ukir pil ikut meluncur bersama layer pil; dipanggang sekali per ukuran.
                         .clip(keyShape)
                         .depthPlateSurface(depth, keyCorner, DepthPartsRelief)
+                        .then(
+                            if (tokens.isObsidian) {
+                                Modifier.drawBehind {
+                                    val y = size.height - 4.dp.toPx()
+                                    drawLine(ObsidianEmber, Offset(size.width * 0.22f, y), Offset(size.width * 0.78f, y), strokeWidth = 2.4.dp.toPx())
+                                }
+                            } else {
+                                Modifier
+                            }
+                        )
                 )
             }
             // 2) label redup, digambar HANYA di luar pill.
@@ -2919,7 +2941,7 @@ internal fun SkeuTabBar(
             // 3) label aktif (primary), digambar HANYA di dalam pill.
             DepthTabLabelRow(
                 labels = labels,
-                color = MaterialTheme.colorScheme.primary,
+                color = if (tokens.isObsidian) ObsidianHot else MaterialTheme.colorScheme.primary,
                 selectedIndex = selectedIndex,
                 interactive = false,
                 onSelect = { },
@@ -3600,7 +3622,8 @@ private fun SkeuSliderTrack(
     val trackColor = if (enabled) activeColor else activeColor.copy(alpha = 0.35f)
     val bgColor = if (enabled) inactiveColor else inactiveColor.copy(alpha = 0.5f)
     // Batch 225: trek mengikuti `DepthStyle.trackShape` tiap tema (null = bulat 5dp, Midnight Glass & tema non-depth).
-    val shape: Shape = tokens.depth?.trackShape ?: RoundedCornerShape(5.dp)
+    val shape: Shape = if (tokens.isObsidian) ObsidianHexShape else tokens.depth?.trackShape ?: RoundedCornerShape(5.dp)
+    val lava = if (tokens.isObsidian && enabled) ObsidianLava else null
     // Batch 180: depth != null = alur CEKUNG fisik (lantai gelap + bibir luar + bayangan dalam di
     // ATAS bagian terisi, jadi isian pun terlihat tenggelam di alur).
     val depth = tokens.depth
@@ -3639,8 +3662,12 @@ private fun SkeuSliderTrack(
                         if (x1 > x0 && fillH > 0f) {
                             translate(top = lipTop) {
                                 clipRect(left = x0, top = 0f, right = x1, bottom = fillH) {
-                                    drawPath(fill, trackColor)
-                                    drawPath(shade, fillWall)
+                                    if (lava != null) {
+                                        drawPath(fill, lava)
+                                    } else {
+                                        drawPath(fill, trackColor)
+                                        drawPath(shade, fillWall)
+                                    }
                                 }
                             }
                         }
@@ -4103,7 +4130,7 @@ private fun ReliefSwitch(
     val pressed = interactionSource.collectIsPressedAsState()
     // Batch 377 (anti-jank): bentuk lintasan = konstanta berkas (bukan objek baru per rekomposisi); `tintAlpha` dibiarkan sebagai State
     // (bukan delegasi) supaya bisa jadi kunci cache gambar di bawah dan tetap dibaca di fase gambar.
-    val trackShape: Shape = if (relief.flat) RectangleShape else RELIEF_SWITCH_TRACK_SHAPE
+    val trackShape: Shape = if (tokens.isObsidian) ObsidianSwitchShape else if (relief.flat) RectangleShape else RELIEF_SWITCH_TRACK_SHAPE
     // Batch 471: thumb bulat (serasi lintasan kapsul) dan lebih terang daripada lintasan supaya terbaca saat OFF.
     val thumbShape: Shape = if (relief.flat) RectangleShape else CircleShape
     val thumbTokens = remember(relief) { relief.copy(raisedBg = lerp(relief.raisedBg, Color.White, 0.30f)) }
@@ -4125,6 +4152,16 @@ private fun ReliefSwitch(
                     if (a > 0f) drawPath(tintPath, accentColor.copy(alpha = a))
                 }
             }
+            .then(
+                if (tokens.isObsidian && checked) {
+                    Modifier.drawBehind {
+                        val y = size.height / 2f
+                        drawLine(ObsidianEmber, Offset(9.dp.toPx(), y), Offset(24.dp.toPx(), y), strokeWidth = 2.4.dp.toPx())
+                    }
+                } else {
+                    Modifier
+                }
+            )
             .then(
                 if (onCheckedChange != null) {
                     Modifier.toggleable(

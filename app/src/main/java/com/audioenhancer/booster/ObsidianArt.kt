@@ -1,5 +1,11 @@
 package com.audioenhancer.booster
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.size
@@ -107,4 +113,109 @@ internal fun ObsidianTileArt(title: String, compact: Boolean) {
     val art = remember(title) { OBSIDIAN_TILE_ART.firstOrNull { context.getString(it.first) == title }?.second } ?: return
     val side = if (compact) 36.dp else 48.dp
     ObsidianSlot(art, side, side)
+}
+
+/** Tombol utama pahatan. */
+internal val ObsidianKeyShape = GenericShape { size, _ ->
+    val d = size.height / 40f
+    val w = size.width
+    val h = size.height
+    moveTo(16 * d, 0f)
+    lineTo(w - 16 * d, 0f)
+    lineTo(w, 12 * d)
+    lineTo(w - 14 * d, h)
+    lineTo(10 * d, h)
+    lineTo(0f, 24 * d)
+    close()
+}
+
+/** Segi enam runcing: tombol sekunder dan trek slider. */
+internal val ObsidianHexShape = GenericShape { size, _ ->
+    val d = size.height / 24f
+    val w = size.width
+    val h = size.height
+    moveTo(12 * d, 0f)
+    lineTo(w - 12 * d, 0f)
+    lineTo(w, 12 * d)
+    lineTo(w - 12 * d, h)
+    lineTo(12 * d, h)
+    lineTo(0f, 12 * d)
+    close()
+}
+
+/** Lintasan sakelar 48x26 pratinjau. */
+internal val ObsidianSwitchShape = GenericShape { size, _ ->
+    val d = size.height / 26f
+    val w = size.width
+    val h = size.height
+    moveTo(9 * d, 0f)
+    lineTo(w - 8 * d, 0f)
+    lineTo(w, 13 * d)
+    lineTo(w - 9 * d, h)
+    lineTo(8 * d, h)
+    lineTo(0f, 13 * d)
+    close()
+}
+
+/** Bilah tab. */
+internal val ObsidianBarShape = GenericShape { size, _ ->
+    val d = size.height / 36f
+    val w = size.width
+    val h = size.height
+    moveTo(10 * d, 0f)
+    lineTo(w - 10 * d, 0f)
+    lineTo(w, 10 * d)
+    lineTo(w - 10 * d, h)
+    lineTo(10 * d, h)
+    lineTo(0f, 24 * d)
+    close()
+}
+
+/** Penanda tab terpilih (empat sisi miring). */
+internal val ObsidianTabShape = GenericShape { size, _ ->
+    val d = size.height / 32f
+    val w = size.width
+    val h = size.height
+    moveTo(0f, 4 * d)
+    lineTo(w - 6 * d, 2 * d)
+    lineTo(w, h)
+    lineTo(3 * d, h)
+    close()
+}
+
+internal val ObsidianEmber = Color(0xFFFF7A3D)
+internal val ObsidianHot = Color(0xFFFFD08A)
+internal val ObsidianLava = Brush.verticalGradient(listOf(Color(0xFFFFB060), Color(0xFFE0481C)))
+
+/** Muka tombol: lava + dua pantulan (utama) atau bibir kaca (sekunder), sesuai pratinjau. */
+internal fun Modifier.obsidianKeyFace(primary: Boolean): Modifier = drawWithCache {
+    val w = size.width
+    val d = size.height / 40f
+    val left = Path().apply {
+        moveTo(16 * d, 0f)
+        lineTo(w * 0.32f, 0f)
+        lineTo(w * 0.17f, size.height)
+        lineTo(10 * d, size.height)
+        lineTo(0f, 24 * d)
+        close()
+    }
+    val right = Path().apply {
+        moveTo(w * 0.71f, 0f)
+        lineTo(w - 16 * d, 0f)
+        lineTo(w, 12 * d)
+        lineTo(w - 14 * d, size.height)
+        lineTo(w * 0.85f, size.height)
+        close()
+    }
+    val rim = ObsidianHexShape.createOutline(size, layoutDirection, this)
+    val stroke = Stroke(width = 1.2.dp.toPx())
+    onDrawBehind {
+        if (primary) {
+            drawRect(ObsidianLava)
+            drawPath(left, Color.White.copy(alpha = 0.22f))
+            drawPath(right, Color.White.copy(alpha = 0.12f))
+        } else {
+            drawOutline(rim, Color(0xFFB9B0F0).copy(alpha = 0.65f), style = stroke)
+        }
+    }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 513: bentuk kontrol Obsidian dilengkapi
+
+- Tombol, tab, sakelar, dan trek slider bersiku pahatan; isian dan tombol utama bergradasi lava.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 512: gambar tema Obsidian tidak lagi berulang atau menimpa teks
 
 - Tiap ubin mendapat formasi batu berbeda, di ruang sendiri di samping teks.
