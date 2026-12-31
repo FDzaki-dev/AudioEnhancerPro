@@ -9,6 +9,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.os.Build
 import kotlin.math.min
 
 /** Menggambar skin non-klasik ke satu bitmap (satuan desain 360x84, mengikuti mockup). Elemen kanan menempel ke tepi kanan,
@@ -19,15 +20,27 @@ internal object WidgetSkinArt {
     private const val MIN_W = 300f
     private const val EMBLEM_MIN_W = 340f
     private const val MAX_SCALE_PX = 4f
+    private const val MIN_CLIP_RADIUS_DP = 28f // radius AOSP; sebagian launcher melaporkan lebih kecil dari yang dipakai
+    private const val CORNER_FACTOR = 0.293f // 1 - 1/akar(2): jarak busur sudut ke sudut kotak, per satuan radius
+    private const val INSET_SLACK_DP = 0.5f
+    private const val TIDE_RADIUS = 24f
+    private const val RACING_RADIUS = 14f
+    private const val AMBER_RADIUS = 6f
 
     fun draw(context: Context, skin: WidgetSkin, running: Boolean, widthDp: Int, heightDp: Int): Bitmap {
         val density = min(context.resources.displayMetrics.density, MAX_SCALE_PX)
         val wDp = widthDp.coerceIn(120, 500).toFloat()
         val hDp = heightDp.coerceIn(40, 200).toFloat()
         val bitmap = Bitmap.createBitmap((wDp * density).toInt(), (hDp * density).toInt(), Bitmap.Config.ARGB_8888)
-        val unit = min(hDp / BASE_H, wDp / MIN_W)
-        val c = Canvas(bitmap).apply { scale(density * unit, density * unit) }
-        val pen = Pen(c, wDp / unit, hDp / unit)
+        val inset = safeInsetDp(context, skin, min(hDp / BASE_H, wDp / MIN_W))
+        val innerW = wDp - 2 * inset
+        val innerH = hDp - 2 * inset
+        val unit = min(innerH / BASE_H, innerW / MIN_W)
+        val c = Canvas(bitmap).apply {
+            translate(inset * density, inset * density)
+            scale(density * unit, density * unit)
+        }
+        val pen = Pen(c, innerW / unit, innerH / unit)
         when (skin) {
             WidgetSkin.OBSIDIAN -> pen.tide(context, running)
             WidgetSkin.RACING -> pen.racing(context, running)
@@ -35,6 +48,23 @@ internal object WidgetSkinArt {
             WidgetSkin.COSMIC -> Unit // memakai layout klasik
         }
         return bitmap
+    }
+
+    /** Jarak pelat dari tepi agar sudutnya tak dipangkas sudut bulat launcher (Android 12+). */
+    private fun safeInsetDp(context: Context, skin: WidgetSkin, unit: Float): Float {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 0f
+        val res = context.resources
+        val systemDp = res.getDimension(android.R.dimen.system_app_widget_background_radius) / res.displayMetrics.density
+        val plateDp = plateRadius(skin) * unit
+        val overlap = (systemDp.coerceAtLeast(MIN_CLIP_RADIUS_DP) - plateDp).coerceAtLeast(0f)
+        return overlap * CORNER_FACTOR + INSET_SLACK_DP
+    }
+
+    private fun plateRadius(skin: WidgetSkin): Float = when (skin) {
+        WidgetSkin.OBSIDIAN -> TIDE_RADIUS
+        WidgetSkin.RACING -> RACING_RADIUS
+        WidgetSkin.AMBER -> AMBER_RADIUS
+        WidgetSkin.COSMIC -> 0f // tak digambar di sini
     }
 
     private fun argb(hex: Long, alpha: Float = 1f): Int = ((alpha * 255).toInt() shl 24) or (hex.toInt() and 0xFFFFFF)
@@ -94,9 +124,9 @@ internal object WidgetSkinArt {
         private fun clipPlate(r: Float) = c.clipPath(Path().apply { addRoundRect(RectF(2f, 2f, w - 2f, h - 2f), r, r, Path.Direction.CW) })
 
         fun tide(context: Context, on: Boolean) {
-            plate(24f, 0x1A2536, 0x090E17, 0x33465C)
+            plate(TIDE_RADIUS, 0x1A2536, 0x090E17, 0x33465C)
             c.save()
-            clipPlate(23f)
+            clipPlate(TIDE_RADIUS - 1f)
             c.save()
             c.translate(0f, h - BASE_H)
             c.scale(w / BASE_W, 1f)
@@ -122,9 +152,9 @@ internal object WidgetSkinArt {
         }
 
         fun racing(context: Context, on: Boolean) {
-            plate(14f, 0x1D5A3E, 0x082818, 0xC9A85C)
+            plate(RACING_RADIUS, 0x1D5A3E, 0x082818, 0xC9A85C)
             c.save()
-            clipPlate(13f)
+            clipPlate(RACING_RADIUS - 1f)
             val stripe = fill(argb(0xEFE6C8, if (on) .95f else .5f))
             c.drawPath(parse("M${272 + dx},0 L${296 + dx},0 L${262 + dx},$h L${238 + dx},$h Z"), stripe)
             c.drawPath(parse("M${303 + dx},0 L${312 + dx},0 L${278 + dx},$h L${269 + dx},$h Z"), stripe)
@@ -147,7 +177,7 @@ internal object WidgetSkinArt {
         }
 
         fun amber(context: Context, on: Boolean) {
-            plate(6f, 0x4A433A, 0x1E1A16, 0x6B6257)
+            plate(AMBER_RADIUS, 0x4A433A, 0x1E1A16, 0x6B6257)
             c.translate(0f, top)
             listOf(9f, w - 9f).forEach { x ->
                 listOf(9f, 75f).forEach { y ->

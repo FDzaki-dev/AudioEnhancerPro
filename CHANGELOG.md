@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 507: sudut skin widget tak lagi terpotong
+
+- Obsidian Tide, Racing Green, Amber Deck kini berjarak aman dari tepi, mengikuti sudut bulat launcher (Android 12+).
+- NOT VERIFIED (CI/HP).
+
 ## Batch 506: tiga skin widget beridentitas sendiri
 
 - Obsidian Tide (air pasang, nautilus), Racing Green (roda bersayap, lampu gigi), Amber Deck (VU meter, gulungan pita).
