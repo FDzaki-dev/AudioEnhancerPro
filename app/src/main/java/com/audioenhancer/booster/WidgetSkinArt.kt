@@ -29,6 +29,10 @@ internal object WidgetSkinArt {
     internal const val CATHEDRAL_RADIUS = 18f
     internal const val PINE_RADIUS = 1f // dua sudutnya siku
     internal const val STUDIO_RADIUS = 11f
+    internal const val SERENE_SMALL_RADIUS = 15f // sudut terkecil pelat asimetris
+    internal const val DUSK_SMALL_RADIUS = 9f
+    internal const val SYNTH_RADIUS = 6f
+    internal const val SUBZERO_RADIUS = 3f
 
     fun draw(context: Context, skin: WidgetSkin, running: Boolean, widthDp: Int, heightDp: Int): Bitmap {
         val density = min(context.resources.displayMetrics.density, MAX_SCALE_PX)
@@ -52,6 +56,10 @@ internal object WidgetSkinArt {
             WidgetSkin.CATHEDRAL -> pen.cathedral(running, status)
             WidgetSkin.PINE -> pen.pine(running, status)
             WidgetSkin.STUDIO -> pen.studio(running, status)
+            WidgetSkin.SERENE -> pen.serene(running, context.getString(if (running) R.string.widget_serene_on else R.string.widget_serene_off))
+            WidgetSkin.DUSK -> pen.dusk(running, context.getString(if (running) R.string.widget_dusk_on else R.string.widget_dusk_off))
+            WidgetSkin.SYNTH -> pen.synth(context, running)
+            WidgetSkin.SUBZERO -> pen.subzero(running, status)
             WidgetSkin.COSMIC -> Unit // memakai layout klasik
         }
         return bitmap
@@ -74,6 +82,10 @@ internal object WidgetSkinArt {
         WidgetSkin.CATHEDRAL -> CATHEDRAL_RADIUS
         WidgetSkin.PINE -> PINE_RADIUS
         WidgetSkin.STUDIO -> STUDIO_RADIUS
+        WidgetSkin.SERENE -> SERENE_SMALL_RADIUS
+        WidgetSkin.DUSK -> DUSK_SMALL_RADIUS
+        WidgetSkin.SYNTH -> SYNTH_RADIUS
+        WidgetSkin.SUBZERO -> SUBZERO_RADIUS
         WidgetSkin.COSMIC -> 0f // tak digambar di sini
     }
 

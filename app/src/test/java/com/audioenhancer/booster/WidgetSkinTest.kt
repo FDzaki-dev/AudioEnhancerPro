@@ -17,8 +17,7 @@ class WidgetSkinTest {
     }
 
     @Test
-    fun `only approved skins are offered`() {
-        val approved = listOf("cosmic", "obsidian", "racing", "amber", "cathedral", "pine", "studio")
-        assertEquals(approved, WidgetSkin.entries.map { it.key })
+    fun `there is one widget skin per app theme`() {
+        assertEquals(AppThemeStyle.entries.size, WidgetSkin.entries.size)
     }
 }

@@ -16,46 +16,46 @@ import kotlin.math.sin
 /* Skin widget pasangan tema app, mengikuti mockup yang di-ACC (satuan desain 360x84). Elemen kanan menempel tepi,
  * elemen tengah bergeser setengahnya dan disembunyikan pada widget sempit. */
 
-private const val GLOW = 4.5f
-private const val SOFT = 1.7f
-private val TAU = (2 * PI).toFloat()
+internal const val GLOW = 4.5f
+internal const val SOFT = 1.7f
+internal val TAU = (2 * PI).toFloat()
 
-private val WidgetSkinArt.Pen.roomy: Boolean get() = w >= WidgetSkinArt.EMBLEM_MIN_W
+internal val WidgetSkinArt.Pen.roomy: Boolean get() = w >= WidgetSkinArt.EMBLEM_MIN_W
 
-private fun WidgetSkinArt.Pen.shifted(x: Float, y: Float = top, block: () -> Unit) {
+internal fun WidgetSkinArt.Pen.shifted(x: Float, y: Float = top, block: () -> Unit) {
     c.save()
     c.translate(x, y)
     block()
     c.restore()
 }
 
-private fun WidgetSkinArt.Pen.linear(x1: Float, y1: Float, x2: Float, y2: Float, vararg colors: Int): Paint =
+internal fun WidgetSkinArt.Pen.linear(x1: Float, y1: Float, x2: Float, y2: Float, vararg colors: Int): Paint =
     fill(argb(0xFFFFFF)).apply { shader = LinearGradient(x1, y1, x2, y2, colors, null, Shader.TileMode.CLAMP) }
 
-private fun WidgetSkinArt.Pen.radial(x: Float, y: Float, r: Float, vararg colors: Int): Paint =
+internal fun WidgetSkinArt.Pen.radial(x: Float, y: Float, r: Float, vararg colors: Int): Paint =
     fill(argb(0xFFFFFF)).apply { shader = RadialGradient(x, y, r, colors, null, Shader.TileMode.CLAMP) }
 
-private fun Paint.stroked(width: Float): Paint = apply {
+internal fun Paint.stroked(width: Float): Paint = apply {
     style = Paint.Style.STROKE
     strokeWidth = width
     strokeCap = Paint.Cap.ROUND
     strokeJoin = Paint.Join.ROUND
 }
 
-private fun Paint.blurred(radius: Float): Paint = apply { maskFilter = BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL) }
+internal fun Paint.blurred(radius: Float): Paint = apply { maskFilter = BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL) }
 
-private fun circlePath(x: Float, y: Float, r: Float) = Path().apply { addCircle(x, y, r, Path.Direction.CW) }
+internal fun circlePath(x: Float, y: Float, r: Float) = Path().apply { addCircle(x, y, r, Path.Direction.CW) }
 
-private fun WidgetSkinArt.Pen.shadow(path: Path, dy: Float, stroke: Float = 0f) = shifted(1f, dy) {
+internal fun WidgetSkinArt.Pen.shadow(path: Path, dy: Float, stroke: Float = 0f) = shifted(1f, dy) {
     val paint = fill(argb(0x000000, .6f)).blurred(SOFT)
     c.drawPath(path, if (stroke > 0f) paint.stroked(stroke) else paint)
 }
 
 /** Garis radial dari jari-jari [from] ke [to] pada sudut [angle] (radian). */
-private fun WidgetSkinArt.Pen.ray(x: Float, y: Float, angle: Float, from: Float, to: Float, paint: Paint) =
+internal fun WidgetSkinArt.Pen.ray(x: Float, y: Float, angle: Float, from: Float, to: Float, paint: Paint) =
     c.drawLine(x + from * cos(angle), y + from * sin(angle), x + to * cos(angle), y + to * sin(angle), paint)
 
-private fun WidgetSkinArt.Pen.polar(x: Float, y: Float, r: Float, angle: Float) = "${x + r * cos(angle)},${y + r * sin(angle)}"
+internal fun WidgetSkinArt.Pen.polar(x: Float, y: Float, r: Float, angle: Float) = "${x + r * cos(angle)},${y + r * sin(angle)}"
 
 // --- Aurora Cathedral ---
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 510: skin widget lengkap untuk semua tema
+
+- Serene M3, Cosmic Dusk, Synthwave Noir, Subzero Cartography sesuai mockup yang disetujui. Total 11 skin.
+- NOT VERIFIED (CI/HP).
+
+**Berkas**: >2 berkas karena skin baru butuh enum, gambar, warna, teks, dan tes.
+
 ## Batch 509: Aurora Cathedral, Misty Pine, Studio Equalizer versi ACC
 
 - Tiga skin widget digambar ulang sesuai mockup yang disetujui.

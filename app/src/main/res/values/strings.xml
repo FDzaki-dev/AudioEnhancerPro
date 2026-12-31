@@ -461,4 +461,8 @@
     <string name="widget_racing_off">PARKIR</string>
     <string name="widget_amber_on">● AKTIF</string>
     <string name="widget_amber_off">NONAKTIF</string>
+    <string name="widget_serene_on">mekar · Aktif</string>
+    <string name="widget_serene_off">terlelap · Nonaktif</string>
+    <string name="widget_dusk_on">FAJAR · AKTIF</string>
+    <string name="widget_dusk_off">GERHANA · NONAKTIF</string>
 </resources>

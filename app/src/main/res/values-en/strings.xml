@@ -456,4 +456,8 @@
     <string name="widget_racing_off">PARKED</string>
     <string name="widget_amber_on">● ON</string>
     <string name="widget_amber_off">OFF</string>
+    <string name="widget_serene_on">bloom · On</string>
+    <string name="widget_serene_off">asleep · Off</string>
+    <string name="widget_dusk_on">DAWN · ON</string>
+    <string name="widget_dusk_off">ECLIPSE · OFF</string>
 </resources>
