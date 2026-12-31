@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 511: tema bawaan menjadi Obsidian
+
+- Warna, panel bersiku pahatan, kristal, batu, riak, knob, dan thumb mengikuti pratinjau rev.6.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 510: skin widget lengkap untuk semua tema
 
 - Serene M3, Cosmic Dusk, Synthwave Noir, Subzero Cartography sesuai mockup yang disetujui. Total 11 skin.

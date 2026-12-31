@@ -160,3 +160,13 @@ app/src/main/res/layout/widget_booster_art.xml
 docs/widget_emblem_gen.py
 app/src/main/java/com/audioenhancer/booster/WidgetSkinArtThemes.kt
 app/src/main/java/com/audioenhancer/booster/WidgetSkinArtScenes.kt
+app/src/main/java/com/audioenhancer/booster/ObsidianArt.kt
+app/src/main/res/drawable-nodpi/obs_art_basalt.png
+app/src/main/res/drawable-nodpi/obs_art_bass.png
+app/src/main/res/drawable-nodpi/obs_art_boulder.png
+app/src/main/res/drawable-nodpi/obs_art_gem.png
+app/src/main/res/drawable-nodpi/obs_art_header.png
+app/src/main/res/drawable-nodpi/obs_art_knob.png
+app/src/main/res/drawable-nodpi/obs_art_power.png
+app/src/main/res/drawable-nodpi/obs_art_stones.png
+app/src/main/res/drawable-nodpi/obs_art_twin.png

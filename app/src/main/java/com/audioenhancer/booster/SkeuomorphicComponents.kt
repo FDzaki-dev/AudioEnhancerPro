@@ -3535,6 +3535,7 @@ internal fun SkeuPowerButton(
                             .depthPlateSurface(depth, depth.keyCorner, DepthPartsGrain)
                             // Batch 405: motif ukiran knob per tema, di dalam isi reliefPush (ikut bergeser saat ditekan), di belakang ikon.
                             .depthKnobMotif(depth, shape, compact = false)
+                            .obsidianArt(R.drawable.obs_art_knob, Alignment.Center)
                     }
                 )
                 .then(
@@ -3705,7 +3706,11 @@ private fun SkeuSliderThumb(accentColor: Color, enabled: Boolean) {
                 .depthKnobMotif(depth, shape, compact = true),
             contentAlignment = Alignment.Center
         ) {
-            Box(Modifier.matchParentSize().themeGem(depth.knobDecor?.motif, accentColor.copy(alpha = ringAlpha)))
+            if (tokens.isObsidian) {
+                Box(Modifier.matchParentSize().obsidianArt(R.drawable.obs_art_gem, Alignment.Center))
+            } else {
+                Box(Modifier.matchParentSize().themeGem(depth.knobDecor?.motif, accentColor.copy(alpha = ringAlpha)))
+            }
         }
         return
     }
@@ -4144,7 +4149,13 @@ private fun ReliefSwitch(
                 .size(RELIEF_SWITCH_THUMB)
                 .reliefPush(thumbTokens, thumbShape, pressed)
                 .alpha(if (enabled) 1f else 0.5f)
-                .themeGem(tokens.depth?.knobDecor?.motif, if (checked) lerp(accentColor, Color.White, 0.25f) else accentColor.copy(alpha = 0.55f))
+                .then(
+                    if (tokens.isObsidian) {
+                        Modifier.obsidianArt(R.drawable.obs_art_gem, Alignment.Center)
+                    } else {
+                        Modifier.themeGem(tokens.depth?.knobDecor?.motif, if (checked) lerp(accentColor, Color.White, 0.25f) else accentColor.copy(alpha = 0.55f))
+                    }
+                )
         )
     }
 }

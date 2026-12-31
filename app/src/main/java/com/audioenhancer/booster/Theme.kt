@@ -894,27 +894,27 @@ private val ObsidianPearl = Color(0xFFE4ECFF)
 
 val GlassCardOrnament = DepthOrnament(
     ring = ObsidianFoam,
-    ringAlpha = 0.70f,
+    ringAlpha = 0f,
     limb = Color(0xFF5E7BFF),
-    limbAlpha = 0.80f,
+    limbAlpha = 0f,
     star = ObsidianPearl,
-    starAlpha = 0.85f,
+    starAlpha = 0f,
     kind = DepthOrnamentKind.TIDE
 )
 
 val GlassDepth = DepthStyle(
     lightX = -0.5522f,
     lightY = -0.8337f,
-    faceTop = Color(0xFF202B4C),
-    faceBottom = Color(0xFF10172D),
-    rimLight = Color(0xFFF3F6FF),
-    rimLightAlpha = 0.42f,
-    rimShade = Color(0xFF02030A),
+    faceTop = Color(0xFF231E3C),
+    faceBottom = Color(0xFF0B0914),
+    rimLight = Color(0xFFB9B0F0),
+    rimLightAlpha = 0.70f,
+    rimShade = Color(0xFF020104),
     rimShadeAlpha = 0.60f,
     bevelWidth = 1.7.dp,
-    castShadow = Color(0xFF010207),
-    wellFloor = Color(0xFF070A19),
-    knobShade = Color(0xFF3A4670),
+    castShadow = Color(0xFF000000),
+    wellFloor = Color(0xFF08060F),
+    knobShade = Color(0xFF4A4280),
     grainAlpha = 0.045f,
     frameInset = 0.dp,
     corner = DepthCorner.ROUND,
@@ -2078,8 +2078,8 @@ val AmoledGlassSkeuTokens = SkeuTokens(
     bevelBrush = SkeuBevelBrush,
     bevelBorderBrush = SkeuBevelBorderBrush,
     primaryGlow = SkeuPrimaryGlow,
-    baseSurface = GlassBase,
-    elevatedSurface = GlassElevated,
+    baseSurface = Color(0xFF17132B),
+    elevatedSurface = Color(0xFF231E3C),
     cardBrush = MidnightBlueGlassBrush,
     cardBorderBrush = GlassBorderBrush,
     cardElevation = 3.dp,
@@ -2093,7 +2093,7 @@ val AmoledGlassSkeuTokens = SkeuTokens(
     shadowDarkTint = Color.Transparent,
     // Batch 112: `RoundedCornerShape(SkeuCardRadius)` — SAMA PERSIS shape yang
     // sebelumnya dibikin inline di `SkeuCard`, 0 perubahan visual.
-    cardShape = RoundedCornerShape(GlassCardRadius),
+    cardShape = ObsidianPanelShape,
     // B187: mesin kedalaman fisik (timbul/cekung) sama dgn Old Money, sudut membulat.
     depth = GlassDepth
 )
@@ -2806,17 +2806,17 @@ private val StudioEqDarkColors = darkColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = MidnightBlueAccent,
-    onPrimary = Color(0xFF04050C),
-    primaryContainer = Color(0xFF232C5C),
-    onPrimaryContainer = Color(0xFFDBE0FF),
-    secondary = Color(0xFFA9B0C4),
+    primary = Color(0xFFFF7A3D),
+    onPrimary = Color(0xFF1A0802),
+    primaryContainer = Color(0xFF3B1E14),
+    onPrimaryContainer = Color(0xFFFFD08A),
+    secondary = Color(0xFFB9B0F0),
     onSecondary = Color(0xFF04050C),
-    background = AmoledSurface,
-    onBackground = TextPrimary,
-    surface = GlassBase,
-    onSurface = TextPrimary,
-    surfaceVariant = GlassElevated,
+    background = Color(0xFF0B0914),
+    onBackground = Color(0xFFEDEBFA),
+    surface = Color(0xFF17132B),
+    onSurface = Color(0xFFEDEBFA),
+    surfaceVariant = Color(0xFF231E3C),
     onSurfaceVariant = TextSecondary,
     error = Color(0xFFFF6B6B),
     onError = Color.White,

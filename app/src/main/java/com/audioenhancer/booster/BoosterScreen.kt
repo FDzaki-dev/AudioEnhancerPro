@@ -195,7 +195,7 @@ private fun PowerToggleRow() {
     }
 
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().obsidianArt(R.drawable.obs_art_power, Alignment.CenterEnd, 104.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -1645,6 +1645,7 @@ fun BoosterScreen(
             SkeuBottomSheet(onDismissRequest = { controlSheet = CONTROL_SHEET_NONE }) {
                 when (openControlSheet) {
                     CONTROL_SHEET_BASS -> SheetCard {
+                        ObsidianArtBand(R.drawable.obs_art_bass)
                         FeatureControl(
                             title = stringResource(R.string.feature_bass_title),
                             icon = Icons.AutoMirrored.Filled.VolumeUp,
@@ -2496,7 +2497,7 @@ fun BoosterScreen(
                     stringResource(R.string.app_title),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).obsidianArt(R.drawable.obs_art_header, Alignment.CenterEnd, 96.dp)
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SkeuIconButton(onClick = onOpenSettings) {
@@ -2915,9 +2916,11 @@ internal fun KontrolNavTile(
     val badgeEdge = if (relief.flat) Modifier.border(1.dp, accent.copy(alpha = 0.75f), badgeShape) else Modifier
     SkeuTile(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         // Batch 471: ubin sakelar -> deskripsi selebar kartu di bawah baris judul (dulu terjepit ikon + sakelar, 5 baris).
+        val art = if (icon == Icons.Filled.Tune) R.drawable.obs_art_twin else R.drawable.obs_art_boulder
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .obsidianArt(art, Alignment.TopEnd, 100.dp)
                 .semantics { if (stateText != null) stateDescription = stateText }
                 .padding(horizontal = tilePadH, vertical = tilePadV),
             verticalArrangement = Arrangement.spacedBy(6.dp)

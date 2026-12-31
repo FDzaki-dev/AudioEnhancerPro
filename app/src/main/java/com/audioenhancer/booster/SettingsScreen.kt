@@ -257,6 +257,7 @@ fun SettingsScreen(
                         },
                         role = Role.Switch
                     )
+                    .obsidianArt(R.drawable.obs_art_stones, Alignment.BottomEnd, 100.dp)
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -279,6 +280,7 @@ fun SettingsScreen(
                         },
                         role = Role.Switch
                     )
+                    .obsidianArt(R.drawable.obs_art_basalt, Alignment.BottomCenter)
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
