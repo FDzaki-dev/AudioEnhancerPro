@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 504: hub Skin Widget
+
+- Tab Tampilan punya hub "Skin Widget" sendiri, terpisah dari pemilih tema app.
+- 4 skin: Cosmic Violet (bawaan, tak berubah), Obsidian Cyan, Racing Green, Amber Deck. Berlaku untuk semua widget.
+- NOT VERIFIED (CI/HP).
+
+**Berkas**: >2 berkas karena skin baru butuh resource, prefs, provider, dan UI sekaligus.
+
 ## Batch 503: Old Money "klub Inggris"
 
 - Palet hijau racing, emas kuningan, dan claret; teks lebih terang; bevel lebih tegas.

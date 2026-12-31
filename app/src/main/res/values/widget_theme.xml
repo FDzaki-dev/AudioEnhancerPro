@@ -13,6 +13,12 @@
     <color name="widget_eq_off">#8673B0</color>
     <color name="widget_eq_on">#00D9F5</color>
 
+    <color name="widget_neutral_text">#C3CAD3</color>
+    <color name="widget_neutral_eq">#7C8794</color>
+    <color name="widget_obsidian_accent">#22D3EE</color>
+    <color name="widget_racing_accent">#D4AF37</color>
+    <color name="widget_amber_accent">#FFB000</color>
+
     <!-- INSET. Ruang bayangan/aura pelat 6dp (di widget_background.xml) + padding root 8dp + ruang bayangan knob/panel 4dp (di dalam drawable masing-masing) =>
          muka knob/panel berjarak 8+4=12dp dari tepi widget = 6dp dari tepi pelat (cincin 5dp pelat + bintang-bintangnya terlihat di sana). -->
     <dimen name="widget_padding">8dp</dimen>

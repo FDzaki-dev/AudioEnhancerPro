@@ -61,9 +61,11 @@ class BoosterWidgetProvider : AppWidgetProvider() {
 
         private fun updateWidgets(context: Context, manager: AppWidgetManager, ids: IntArray) {
             val running = AudioEnhancerService.isRunning
+            val skin = WidgetSkin.fromKey(PrefsHelper.getWidgetSkin(context))
             val toggleIntent = Intent(context, BoosterWidgetProvider::class.java).apply { action = ACTION_TOGGLE }
             for (id in ids) {
                 val views = RemoteViews(context.packageName, R.layout.widget_booster)
+                views.setInt(R.id.widget_root, "setBackgroundResource", skin.background)
                 applySize(views, manager.getAppWidgetOptions(id))
                 views.setTextViewText(
                     R.id.widget_status_text,
@@ -71,23 +73,23 @@ class BoosterWidgetProvider : AppWidgetProvider() {
                 )
                 views.setImageViewResource(
                     R.id.widget_knob,
-                    if (running) R.drawable.widget_status_dot_on else R.drawable.widget_status_dot_off
+                    if (running) skin.knobOn else skin.knobOff
                 )
                 views.setInt(
                     R.id.widget_panel,
                     "setBackgroundResource",
-                    if (running) R.drawable.widget_panel_on else R.drawable.widget_panel_off
+                    if (running) skin.panelOn else skin.panelOff
                 )
                 views.setInt(
                     R.id.widget_eq,
                     "setColorFilter",
-                    ContextCompat.getColor(context, if (running) R.color.widget_eq_on else R.color.widget_eq_off)
+                    ContextCompat.getColor(context, if (running) skin.eqOn else skin.eqOff)
                 )
                 views.setTextColor(
                     R.id.widget_status_text,
                     ContextCompat.getColor(
                         context,
-                        if (running) R.color.widget_text_active else R.color.widget_text_secondary
+                        if (running) skin.textOn else skin.textOff
                     )
                 )
                 val togglePending = PendingIntent.getBroadcast(

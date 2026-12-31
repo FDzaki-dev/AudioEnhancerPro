@@ -92,6 +92,13 @@ object PrefsHelper {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString("retro_screen_preset", preset).apply()
     }
 
+    fun getWidgetSkin(context: Context): String? =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString("widget_skin", null)
+
+    fun setWidgetSkin(context: Context, key: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString("widget_skin", key).apply()
+    }
+
     fun isOnboardingDone(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return prefs.getBoolean(KEY_ONBOARDING_DONE, false)

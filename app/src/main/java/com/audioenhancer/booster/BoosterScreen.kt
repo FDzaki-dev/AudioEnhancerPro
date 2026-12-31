@@ -12,6 +12,9 @@ package com.audioenhancer.booster
 // Batch 31: ThemeModeToggle DIHAPUS — app WAJIB dark-mode, tidak ada lagi pilihan
 // terang/ikuti sistem (lihat PROJECT_STATE.md).
 
+import androidx.compose.ui.res.colorResource
+import androidx.compose.material3.RadioButton
+import androidx.compose.material.icons.filled.Widgets
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -836,6 +839,7 @@ private fun retroPresetDescRes(preset: RetroScreenPreset): Int = when (preset) {
 private const val TAMPILAN_PAGE_HUB = 0
 private const val TAMPILAN_PAGE_STYLE = 1
 private const val TAMPILAN_PAGE_AURORA = 2 // Batch 421: layar tujuan Fase warna Aurora (hanya tema Aurora Borealis)
+private const val TAMPILAN_PAGE_WIDGET = 4 // Hub skin widget beranda (terpisah dari tema app)
 private const val TAMPILAN_PAGE_RETRO = 3 // Layar tujuan Preset layar Retro (hanya tema Retro Hardware)
 
 // Batch 401: halaman tab Bantuan (disimpan lewat rememberSaveable): 0 = ubin navigasi (tab), 1 = Izin baterai & autostart, 2 = Izin DUMP.
@@ -1957,6 +1961,15 @@ fun BoosterScreen(
             ) {
                 tampilanPage = TAMPILAN_PAGE_STYLE
             }
+            KontrolNavTile(
+                stringResource(R.string.widget_skin_title),
+                stringResource(R.string.tampilan_nav_style_active, WidgetSkin.fromKey(PrefsHelper.getWidgetSkin(context)).label),
+                Icons.Filled.Widgets,
+                MaterialTheme.colorScheme.primary,
+                compact = true
+            ) {
+                tampilanPage = TAMPILAN_PAGE_WIDGET
+            }
             // Batch 421: ubin khusus tema Aurora Borealis untuk mengunci/memilih fase warna (ubin padat ke-3: tinggi hub tetap di bawah tab Izin 4 ubin).
             if (appThemeStyleKey == PrefsHelper.APP_THEME_AURORA_BOREALIS) {
                 val phaseCount = BorealPhaseMask.count(auroraPhaseMask)
@@ -1983,6 +1996,40 @@ fun BoosterScreen(
                     compact = true
                 ) {
                     tampilanPage = TAMPILAN_PAGE_RETRO
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun WidgetSkinDestination() {
+        var current by remember { mutableStateOf(WidgetSkin.fromKey(PrefsHelper.getWidgetSkin(context))) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SkeuIconButton(onClick = { tampilanPage = TAMPILAN_PAGE_HUB }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+            }
+            Text(
+                stringResource(R.string.widget_skin_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+        Text(stringResource(R.string.widget_skin_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            WidgetSkin.entries.forEach { skin ->
+                val selected = skin == current
+                KontrolNavTile(
+                    skin.label,
+                    stringResource(if (selected) R.string.tampilan_toggle_on else R.string.widget_skin_apply),
+                    Icons.Filled.Palette,
+                    colorResource(skin.textOn),
+                    trailing = { RadioButton(selected = selected, onClick = null) },
+                    compact = true
+                ) {
+                    current = skin
+                    PrefsHelper.setWidgetSkin(context, skin.key)
+                    BoosterWidgetProvider.refreshAll(context)
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 }
             }
         }
@@ -2050,6 +2097,10 @@ fun BoosterScreen(
 
     @Composable
     fun TampilanDestination() {
+        if (tampilanPage == TAMPILAN_PAGE_WIDGET) {
+            WidgetSkinDestination()
+            return
+        }
         if (tampilanPage == TAMPILAN_PAGE_RETRO) {
             RetroPresetDestination()
             return

@@ -49,7 +49,7 @@ class TampilanNavigationTest {
     fun `hub has a toggle tile for wallpaper colors and a nav tile for styles`() {
         val src = code(boosterSource)
         val hub = bodyOf(src, "fun TampilanHub() {")
-        assertEquals("sakelar + gaya + Fase warna (Aurora) + Preset layar (Retro); dua terakhir saling eksklusif", 4, Regex("KontrolNavTile\\(").findAll(hub).count())
+        assertEquals("sakelar + gaya + skin widget + Fase warna (Aurora) + Preset layar (Retro); dua terakhir saling eksklusif", 5, Regex("KontrolNavTile\\(").findAll(hub).count())
         assertTrue(hub.contains("appThemeStyleKey == PrefsHelper.APP_THEME_AURORA_BOREALIS"))
         assertTrue(hub.contains("appThemeStyleKey == PrefsHelper.APP_THEME_RETRO_HARDWARE"))
         assertTrue("ubin warna wallpaper hanya di Android 12+", hub.contains("Build.VERSION_CODES.S"))
@@ -63,7 +63,7 @@ class TampilanNavigationTest {
     @Test
     fun `hub tiles are compact with tight spacing so the tab never overflows or scrolls`() {
         val hub = bodyOf(code(boosterSource), "fun TampilanHub() {")
-        assertEquals("semua ubin varian padat (maks 3 tampil sekaligus)", 4, Regex("compact = true").findAll(hub).count())
+        assertEquals("semua ubin varian padat (maks 4 tampil sekaligus)", 5, Regex("compact = true").findAll(hub).count())
         assertTrue("jarak ubin 6 dp (sama dgn Bantuan)", hub.contains("Arrangement.spacedBy(6.dp)"))
         assertFalse("tak ada jarak 12 dp lagi", hub.contains("Arrangement.spacedBy(12.dp)"))
     }

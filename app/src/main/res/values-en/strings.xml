@@ -448,4 +448,7 @@
     <string name="retro_preset_oled">Deep smoked black</string>
     <string name="retro_preset_sage">Dim green phosphor</string>
     <string name="retro_preset_amber">Dim amber phosphor</string>
+    <string name="widget_skin_title">Widget Skin</string>
+    <string name="widget_skin_hint">Home screen widgets only; the app theme stays as it is.</string>
+    <string name="widget_skin_apply">Tap to use</string>
 </resources>

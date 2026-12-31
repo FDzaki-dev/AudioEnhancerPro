@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dihasilkan docs/widget_skin_gen.py; ubah lewat skrip. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="4dp">
+  <shape android:shape="rectangle">
+    <solid android:color="#FF0A111B" />
+    <stroke android:width="1.5dp" android:color="#FF22D3EE" />
+    <corners android:radius="@dimen/widget_corner_radius" />
+  </shape>
+</inset>

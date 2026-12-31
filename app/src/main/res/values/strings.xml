@@ -453,4 +453,7 @@
     <string name="retro_preset_oled">Hitam pekat berasap</string>
     <string name="retro_preset_sage">Fosfor hijau redup</string>
     <string name="retro_preset_amber">Fosfor amber redup</string>
+    <string name="widget_skin_title">Skin Widget</string>
+    <string name="widget_skin_hint">Hanya untuk widget di layar beranda; tema app tidak ikut berubah.</string>
+    <string name="widget_skin_apply">Ketuk untuk memakai</string>
 </resources>
