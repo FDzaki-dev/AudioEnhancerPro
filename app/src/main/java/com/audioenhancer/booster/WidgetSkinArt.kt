@@ -18,7 +18,7 @@ internal object WidgetSkinArt {
     private const val BASE_W = 360f
     private const val BASE_H = 84f
     private const val MIN_W = 300f
-    private const val EMBLEM_MIN_W = 340f
+    internal const val EMBLEM_MIN_W = 340f
     private const val MAX_SCALE_PX = 4f
     private const val MIN_CLIP_RADIUS_DP = 28f // radius AOSP; sebagian launcher melaporkan lebih kecil dari yang dipakai
     private const val CORNER_FACTOR = 0.293f // 1 - 1/akar(2): jarak busur sudut ke sudut kotak, per satuan radius
@@ -26,6 +26,9 @@ internal object WidgetSkinArt {
     private const val TIDE_RADIUS = 24f
     private const val RACING_RADIUS = 14f
     private const val AMBER_RADIUS = 6f
+    internal const val CATHEDRAL_RADIUS = 18f
+    internal const val PINE_RADIUS = 1f // dua sudutnya siku
+    internal const val STUDIO_RADIUS = 11f
 
     fun draw(context: Context, skin: WidgetSkin, running: Boolean, widthDp: Int, heightDp: Int): Bitmap {
         val density = min(context.resources.displayMetrics.density, MAX_SCALE_PX)
@@ -41,10 +44,14 @@ internal object WidgetSkinArt {
             scale(density * unit, density * unit)
         }
         val pen = Pen(c, innerW / unit, innerH / unit)
+        val status = context.getString(if (running) R.string.qs_tile_subtitle_on else R.string.qs_tile_subtitle_off)
         when (skin) {
             WidgetSkin.OBSIDIAN -> pen.tide(context, running)
             WidgetSkin.RACING -> pen.racing(context, running)
             WidgetSkin.AMBER -> pen.amber(context, running)
+            WidgetSkin.CATHEDRAL -> pen.cathedral(running, status)
+            WidgetSkin.PINE -> pen.pine(running, status)
+            WidgetSkin.STUDIO -> pen.studio(running, status)
             WidgetSkin.COSMIC -> Unit // memakai layout klasik
         }
         return bitmap
@@ -64,35 +71,38 @@ internal object WidgetSkinArt {
         WidgetSkin.OBSIDIAN -> TIDE_RADIUS
         WidgetSkin.RACING -> RACING_RADIUS
         WidgetSkin.AMBER -> AMBER_RADIUS
+        WidgetSkin.CATHEDRAL -> CATHEDRAL_RADIUS
+        WidgetSkin.PINE -> PINE_RADIUS
+        WidgetSkin.STUDIO -> STUDIO_RADIUS
         WidgetSkin.COSMIC -> 0f // tak digambar di sini
     }
 
-    private fun argb(hex: Long, alpha: Float = 1f): Int = ((alpha * 255).toInt() shl 24) or (hex.toInt() and 0xFFFFFF)
+    internal fun argb(hex: Long, alpha: Float = 1f): Int = ((alpha * 255).toInt() shl 24) or (hex.toInt() and 0xFFFFFF)
 
-    private class Pen(val c: Canvas, val w: Float, val h: Float) {
+    internal class Pen(val c: Canvas, val w: Float, val h: Float) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val top = (h - BASE_H) / 2f
-        private val dx = w - BASE_W
+        val top = (h - BASE_H) / 2f
+        val dx = w - BASE_W
 
-        private fun fill(color: Int) = paint.apply { reset(); isAntiAlias = true; this.color = color }
-        private fun line(color: Int, width: Float) =
+        fun fill(color: Int) = paint.apply { reset(); isAntiAlias = true; this.color = color }
+        fun line(color: Int, width: Float) =
             fill(color).apply { style = Paint.Style.STROKE; strokeWidth = width; strokeCap = Paint.Cap.ROUND }
-        private fun grad(y: Float, height: Float, a: Long, b: Long) =
+        fun grad(y: Float, height: Float, a: Long, b: Long) =
             fill(argb(a)).apply { shader = LinearGradient(0f, y, 0f, y + height, argb(a), argb(b), Shader.TileMode.CLAMP) }
 
-        private fun box(x: Float, y: Float, bw: Float, bh: Float, r: Float, p: Paint) = c.drawRoundRect(RectF(x, y, x + bw, y + bh), r, r, p)
-        private fun dot(x: Float, y: Float, r: Float, p: Paint) = c.drawCircle(x, y, r, p)
+        fun box(x: Float, y: Float, bw: Float, bh: Float, r: Float, p: Paint) = c.drawRoundRect(RectF(x, y, x + bw, y + bh), r, r, p)
+        fun dot(x: Float, y: Float, r: Float, p: Paint) = c.drawCircle(x, y, r, p)
 
-        private fun text(s: String, x: Float, y: Float, size: Float, color: Int, face: Typeface = Typeface.SANS_SERIF,
+        fun text(s: String, x: Float, y: Float, size: Float, color: Int, face: Typeface = Typeface.SANS_SERIF,
                          align: Paint.Align = Paint.Align.LEFT, spacing: Float = 0f) =
             c.drawText(s, x, y, fill(color).apply { textSize = size; typeface = face; textAlign = align; letterSpacing = spacing })
 
-        private fun power(x: Float, y: Float, color: Int) {
+        fun power(x: Float, y: Float, color: Int) {
             c.drawLine(x, y - 11f, x, y - 1f, line(color, 2.8f))
             c.drawArc(RectF(x - 10f, y - 9.6f, x + 10f, y + 10.4f), -53f, 286f, false, line(color, 2.8f))
         }
 
-        private fun parse(d: String): Path {
+        fun parse(d: String): Path {
             val path = Path()
             Regex("([MLCQZ])([^MLCQZ]*)").findAll(d).forEach { match ->
                 val n = match.groupValues[2].split(' ', ',').filter { it.isNotBlank() }.map { it.toFloat() }
@@ -116,12 +126,12 @@ internal object WidgetSkinArt {
             c.restore()
         }
 
-        private fun plate(r: Float, a: Long, b: Long, edge: Long) {
+        fun plate(r: Float, a: Long, b: Long, edge: Long) {
             box(1f, 1f, w - 2f, h - 2f, r, grad(0f, h, a, b))
             box(1f, 1f, w - 2f, h - 2f, r, line(argb(edge), 1.3f))
         }
 
-        private fun clipPlate(r: Float) = c.clipPath(Path().apply { addRoundRect(RectF(2f, 2f, w - 2f, h - 2f), r, r, Path.Direction.CW) })
+        fun clipPlate(r: Float) = c.clipPath(Path().apply { addRoundRect(RectF(2f, 2f, w - 2f, h - 2f), r, r, Path.Direction.CW) })
 
         fun tide(context: Context, on: Boolean) {
             plate(TIDE_RADIUS, 0x1A2536, 0x090E17, 0x33465C)

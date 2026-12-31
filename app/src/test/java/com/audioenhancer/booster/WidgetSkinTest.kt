@@ -15,4 +15,10 @@ class WidgetSkinTest {
     fun `every key is unique and round trips`() {
         WidgetSkin.entries.forEach { assertEquals(it, WidgetSkin.fromKey(it.key)) }
     }
+
+    @Test
+    fun `only approved skins are offered`() {
+        val approved = listOf("cosmic", "obsidian", "racing", "amber", "cathedral", "pine", "studio")
+        assertEquals(approved, WidgetSkin.entries.map { it.key })
+    }
 }

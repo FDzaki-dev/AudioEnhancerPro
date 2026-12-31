@@ -1,5 +1,21 @@
 # Changelog
 
+## Batch 509: Aurora Cathedral, Misty Pine, Studio Equalizer versi ACC
+
+- Tiga skin widget digambar ulang sesuai mockup yang disetujui.
+- Serene M3, Cosmic Dusk, Synthwave Noir, Subzero Cartography dicabut sampai desainnya disetujui.
+- NOT VERIFIED (CI/HP).
+
+**Berkas**: >2 berkas karena pencabutan 4 skin menyentuh enum, gambar, warna, dan tes.
+
+## Batch 508: skin widget untuk semua tema
+
+- Tujuh skin baru: Aurora Cathedral, Misty Pine, Studio Equalizer, Serene M3, Cosmic Dusk, Synthwave Noir, Subzero Cartography. Total 11, sama dengan jumlah tema.
+- Masing-masing punya pratinjau Aktif dan Nonaktif di hub Skin Widget.
+- NOT VERIFIED (CI/HP).
+
+**Berkas**: >2 berkas karena tiap skin butuh enum, gambar, warna aksen, dan tes penjaga jumlah.
+
 ## Batch 507: sudut skin widget tak lagi terpotong
 
 - Obsidian Tide, Racing Green, Amber Deck kini berjarak aman dari tepi, mengikuti sudut bulat launcher (Android 12+).

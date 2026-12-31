@@ -158,3 +158,4 @@ app/src/main/java/com/audioenhancer/booster/WidgetSkinArt.kt
 app/src/main/java/com/audioenhancer/booster/WidgetEmblems.kt
 app/src/main/res/layout/widget_booster_art.xml
 docs/widget_emblem_gen.py
+app/src/main/java/com/audioenhancer/booster/WidgetSkinArtThemes.kt

@@ -16,6 +16,9 @@
     <color name="widget_obsidian_accent">#22D3EE</color>
     <color name="widget_racing_accent">#D4AF37</color>
     <color name="widget_amber_accent">#FFB000</color>
+    <color name="widget_cathedral_accent">#A9B8FF</color>
+    <color name="widget_pine_accent">#7FB59A</color>
+    <color name="widget_studio_accent">#39FF14</color>
 
     <!-- INSET. Ruang bayangan/aura pelat 6dp (di widget_background.xml) + padding root 8dp + ruang bayangan knob/panel 4dp (di dalam drawable masing-masing) =>
          muka knob/panel berjarak 8+4=12dp dari tepi widget = 6dp dari tepi pelat (cincin 5dp pelat + bintang-bintangnya terlihat di sana). -->
