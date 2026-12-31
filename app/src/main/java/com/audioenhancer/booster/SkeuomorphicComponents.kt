@@ -1994,12 +1994,9 @@ private fun DrawScope.drawTideOrnament(o: TideOrnament) {
 
 /** Garis label seksi Obsidian Tide: bulan sabit lalu ombak yang memudar. */
 private fun CacheDrawScope.buildTideRule(spec: DepthOrnament, midY: Float, d: Float): DrawResult {
-    val wave = tideLine(15f * d, size.width, midY, 3f * d, 26f * d)
     val fade = Brush.horizontalGradient(listOf(spec.ring, spec.limb.copy(alpha = 0f)), startX = 0f, endX = size.width)
-    val arc = Stroke(width = 2.2f * d, cap = StrokeCap.Round)
     return onDrawBehind {
-        drawArc(spec.star, 60f, 220f, false, topLeft = Offset(1f * d, midY - 5f * d), size = Size(10f * d, 10f * d), style = arc)
-        drawPath(wave, fade, style = Stroke(width = 1.2f * d))
+        drawLine(fade, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1.2f * d)
     }
 }
 

@@ -1,5 +1,8 @@
 package com.audioenhancer.booster
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.size
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -60,11 +63,48 @@ internal fun Modifier.obsidianArt(@DrawableRes art: Int, align: Alignment, width
     }
 }
 
-/** Jalur khusus untuk adegan yang butuh ruang sendiri (kristal menggantung Bass Boost). */
+/** Gambar di slot tata letak sendiri, sehingga tak pernah berbagi ruang dengan teks. */
 @Composable
-internal fun ObsidianArtBand(@DrawableRes art: Int) {
+internal fun ObsidianSlot(@DrawableRes art: Int, width: Dp, height: Dp) {
     if (!LocalSkeuTokens.current.isObsidian) return
-    Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
-        Image(painterResource(art), contentDescription = null, modifier = Modifier.height(52.dp))
+    Image(painterResource(art), contentDescription = null, modifier = Modifier.size(width, height))
+}
+
+/** Baris gambar tersendiri di bawah isi kartu. */
+@Composable
+internal fun ObsidianArtBand(@DrawableRes art: Int, height: Dp = 52.dp, align: Alignment = Alignment.Center) {
+    if (!LocalSkeuTokens.current.isObsidian) return
+    Box(Modifier.fillMaxWidth().height(height), contentAlignment = align) {
+        Image(painterResource(art), contentDescription = null, modifier = Modifier.height(height))
     }
+}
+
+/** Satu formasi berbeda untuk tiap ubin, dikenali dari judulnya. */
+private val OBSIDIAN_TILE_ART = listOf(
+    R.string.presets_title to R.drawable.obs_tile_presets,
+    R.string.controls_title to R.drawable.obs_tile_controls,
+    R.string.dynamic_color_title to R.drawable.obs_tile_wallpaper,
+    R.string.tampilan_style_title to R.drawable.obs_tile_style,
+    R.string.widget_skin_title to R.drawable.obs_tile_widget,
+    R.string.aurora_phase_title to R.drawable.obs_tile_phase,
+    R.string.retro_preset_title to R.drawable.obs_tile_retro,
+    R.string.bantuan_battery_title to R.drawable.obs_tile_battery,
+    R.string.bantuan_dump_title to R.drawable.obs_tile_dump,
+    R.string.see_full_explanation to R.drawable.obs_tile_explain,
+    R.string.perm_dash_group_core to R.drawable.obs_tile_core,
+    R.string.perm_dash_group_optional to R.drawable.obs_tile_optional,
+    R.string.perm_dash_group_auto to R.drawable.obs_tile_auto,
+    R.string.perm_dash_group_engine to R.drawable.obs_tile_engine,
+    R.string.settings_backup_section_title to R.drawable.obs_tile_backup,
+    R.string.settings_debuglog_section_title to R.drawable.obs_tile_log,
+    R.string.settings_stats_section_title to R.drawable.obs_tile_stats,
+)
+
+@Composable
+internal fun ObsidianTileArt(title: String, compact: Boolean) {
+    if (!LocalSkeuTokens.current.isObsidian) return
+    val context = LocalContext.current
+    val art = remember(title) { OBSIDIAN_TILE_ART.firstOrNull { context.getString(it.first) == title }?.second } ?: return
+    val side = if (compact) 36.dp else 48.dp
+    ObsidianSlot(art, side, side)
 }

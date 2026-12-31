@@ -257,12 +257,12 @@ fun SettingsScreen(
                         },
                         role = Role.Switch
                     )
-                    .obsidianArt(R.drawable.obs_art_stones, Alignment.BottomEnd, 100.dp)
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SettingsSwitchText(R.string.settings_hide_recents_title, R.string.settings_hide_recents_desc, checked = hideFromRecents)
             }
+            ObsidianArtBand(R.drawable.obs_art_stones, 44.dp, Alignment.CenterEnd)
         }
         Spacer(modifier = Modifier.height(8.dp))
         // Batch 438: tampil/sembunyi kartu Spectrum Visualizer di layar utama.
@@ -280,7 +280,6 @@ fun SettingsScreen(
                         },
                         role = Role.Switch
                     )
-                    .obsidianArt(R.drawable.obs_art_basalt, Alignment.BottomCenter)
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -292,6 +291,7 @@ fun SettingsScreen(
                 )
                 SkeuSwitch(checked = showSpectrum, onCheckedChange = null)
             }
+            ObsidianArtBand(R.drawable.obs_art_basalt, 28.dp, Alignment.Center)
         }
         Spacer(modifier = Modifier.height(8.dp))
         // Batch 91 (roadmap.md Fase 7 Fase 2 opsi A, "Grouped-list SettingsScreen.kt"):

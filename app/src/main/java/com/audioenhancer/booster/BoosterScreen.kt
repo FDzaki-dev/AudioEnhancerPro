@@ -195,7 +195,7 @@ private fun PowerToggleRow() {
     }
 
     Row(
-        modifier = Modifier.fillMaxWidth().obsidianArt(R.drawable.obs_art_power, Alignment.CenterEnd, 104.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -217,7 +217,7 @@ private fun PowerToggleRow() {
                 modifier = Modifier.size(26.dp)
             )
         }
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 if (isRunning) stringResource(R.string.power_toggle_on_label) else stringResource(R.string.power_toggle_off_label),
                 fontWeight = FontWeight.Bold,
@@ -229,6 +229,7 @@ private fun PowerToggleRow() {
                 color = LocalSkeuTokens.current.mutedText
             )
         }
+        ObsidianSlot(R.drawable.obs_art_power, 80.dp, 59.dp)
     }
 }
 private data class Preset(
@@ -2497,8 +2498,9 @@ fun BoosterScreen(
                     stringResource(R.string.app_title),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f).obsidianArt(R.drawable.obs_art_header, Alignment.CenterEnd, 96.dp)
+                    modifier = Modifier.weight(1f)
                 )
+                ObsidianSlot(R.drawable.obs_art_header, 72.dp, 39.dp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SkeuIconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.cd_settings))
@@ -2916,11 +2918,9 @@ internal fun KontrolNavTile(
     val badgeEdge = if (relief.flat) Modifier.border(1.dp, accent.copy(alpha = 0.75f), badgeShape) else Modifier
     SkeuTile(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         // Batch 471: ubin sakelar -> deskripsi selebar kartu di bawah baris judul (dulu terjepit ikon + sakelar, 5 baris).
-        val art = if (icon == Icons.Filled.Tune) R.drawable.obs_art_twin else R.drawable.obs_art_boulder
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .obsidianArt(art, Alignment.TopEnd, 100.dp)
                 .semantics { if (stateText != null) stateDescription = stateText }
                 .padding(horizontal = tilePadH, vertical = tilePadV),
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -2940,6 +2940,7 @@ internal fun KontrolNavTile(
                     Text(title, style = titleStyle, fontWeight = FontWeight.Bold)
                     if (trailing == null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = LocalSkeuTokens.current.mutedText)
                 }
+                ObsidianTileArt(title, compact)
                 // Batch 400: ubin sakelar (Warna ikut wallpaper) memakai [trailing] = SkeuSwitch; ubin navigasi tetap panah.
                 if (trailing != null) {
                     trailing()

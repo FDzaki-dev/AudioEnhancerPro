@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 512: gambar tema Obsidian tidak lagi berulang atau menimpa teks
+
+- Tiap ubin mendapat formasi batu berbeda, di ruang sendiri di samping teks.
+- Bulan, ombak, dan garis gelombang lama diganti pecahan kaca dan garis lurus.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 511: tema bawaan menjadi Obsidian
 
 - Warna, panel bersiku pahatan, kristal, batu, riak, knob, dan thumb mengikuti pratinjau rev.6.
