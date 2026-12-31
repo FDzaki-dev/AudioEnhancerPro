@@ -450,5 +450,10 @@
     <string name="retro_preset_amber">Dim amber phosphor</string>
     <string name="widget_skin_title">Widget Skin</string>
     <string name="widget_skin_hint">Home screen widgets only; the app theme stays as it is.</string>
-    <string name="widget_skin_apply">Tap to use</string>
+    <string name="widget_tide_on">high tide · on</string>
+    <string name="widget_tide_off">calm water · off</string>
+    <string name="widget_racing_on">RACING</string>
+    <string name="widget_racing_off">PARKED</string>
+    <string name="widget_amber_on">● ON</string>
+    <string name="widget_amber_off">OFF</string>
 </resources>

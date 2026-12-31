@@ -455,5 +455,10 @@
     <string name="retro_preset_amber">Fosfor amber redup</string>
     <string name="widget_skin_title">Skin Widget</string>
     <string name="widget_skin_hint">Hanya untuk widget di layar beranda; tema app tidak ikut berubah.</string>
-    <string name="widget_skin_apply">Ketuk untuk memakai</string>
+    <string name="widget_tide_on">air pasang · aktif</string>
+    <string name="widget_tide_off">air tenang · nonaktif</string>
+    <string name="widget_racing_on">MELAJU</string>
+    <string name="widget_racing_off">PARKIR</string>
+    <string name="widget_amber_on">● AKTIF</string>
+    <string name="widget_amber_off">NONAKTIF</string>
 </resources>

@@ -12,6 +12,9 @@ package com.audioenhancer.booster
 // Batch 31: ThemeModeToggle DIHAPUS — app WAJIB dark-mode, tidak ada lagi pilihan
 // terang/ikuti sistem (lihat PROJECT_STATE.md).
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.viewinterop.AndroidView
+import android.widget.FrameLayout
 import androidx.compose.ui.res.colorResource
 import androidx.compose.material3.RadioButton
 import androidx.compose.material.icons.filled.Widgets
@@ -2015,21 +2018,31 @@ fun BoosterScreen(
             )
         }
         Text(stringResource(R.string.widget_skin_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            WidgetSkin.entries.forEach { skin ->
-                val selected = skin == current
-                KontrolNavTile(
-                    skin.label,
-                    stringResource(if (selected) R.string.tampilan_toggle_on else R.string.widget_skin_apply),
-                    Icons.Filled.Palette,
-                    colorResource(skin.textOn),
-                    trailing = { RadioButton(selected = selected, onClick = null) },
-                    compact = true
-                ) {
-                    current = skin
-                    PrefsHelper.setWidgetSkin(context, skin.key)
-                    BoosterWidgetProvider.refreshAll(context)
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        listOf(false to R.string.tampilan_toggle_off, true to R.string.tampilan_toggle_on).forEach { (running, label) ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                WidgetSkinPreview(current, running, "${current.label}, ${stringResource(label)}")
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            WidgetSkin.entries.chunked(2).forEach { pair ->
+                ControlTileRow {
+                    pair.forEach { skin ->
+                        ControlTile(
+                            skin.label,
+                            Icons.Filled.Widgets,
+                            colorResource(skin.accent),
+                            null,
+                            true,
+                            Modifier.weight(1f).fillMaxHeight(),
+                            selected = skin == current
+                        ) {
+                            current = skin
+                            PrefsHelper.setWidgetSkin(context, skin.key)
+                            BoosterWidgetProvider.refreshAll(context)
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        }
+                    }
                 }
             }
         }
@@ -2990,6 +3003,22 @@ private fun ControlTileRow(content: @Composable RowScope.() -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         content = content
     )
+}
+
+/** Pratinjau = RemoteViews widget asli yang di-inflate di dalam app; tanpa PendingIntent, jadi tak bisa men-toggle. */
+@Composable
+private fun WidgetSkinPreview(skin: WidgetSkin, running: Boolean, description: String) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val widthDp = maxWidth.value.toInt()
+    AndroidView(
+        factory = { FrameLayout(it) },
+        update = { frame ->
+            frame.removeAllViews()
+            frame.addView(BoosterWidgetProvider.render(frame.context, skin, running, widthDp, 84).apply(frame.context, frame))
+        },
+        modifier = Modifier.fillMaxWidth().height(84.dp).clearAndSetSemantics { contentDescription = description }
+    )
+    }
 }
 
 /** Batch 362/363: ubin kontrol = pintu ke `ModalBottomSheet`. Tata letak SERAGAM di semua ubin supaya simetris: baris atas = ikon (kiri) +

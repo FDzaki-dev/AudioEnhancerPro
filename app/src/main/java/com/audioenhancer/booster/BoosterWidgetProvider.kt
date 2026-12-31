@@ -44,6 +44,8 @@ class BoosterWidgetProvider : AppWidgetProvider() {
 
     companion object {
         private const val ACTION_TOGGLE = "com.audioenhancer.booster.WIDGET_TOGGLE"
+        private const val DEFAULT_WIDTH_DP = 360
+        private const val DEFAULT_HEIGHT_DP = 84
         private const val EQ_MIN_WIDTH_DP = 260
         private const val SHORT_HEIGHT_DP = 60
         private const val TALL_HEIGHT_DP = 90
@@ -59,39 +61,54 @@ class BoosterWidgetProvider : AppWidgetProvider() {
             if (ids.isNotEmpty()) updateWidgets(context, manager, ids)
         }
 
+        /** Tampilan widget untuk satu skin + status. Dipakai widget beranda DAN pratinjau di app (satu sumber). */
+        fun render(context: Context, skin: WidgetSkin, running: Boolean, widthDp: Int, heightDp: Int): RemoteViews {
+            if (skin != WidgetSkin.COSMIC) {
+                val art = RemoteViews(context.packageName, R.layout.widget_booster_art)
+                art.setImageViewBitmap(R.id.widget_art, WidgetSkinArt.draw(context, skin, running, widthDp, heightDp))
+                val state = context.getString(if (running) R.string.qs_tile_subtitle_on else R.string.qs_tile_subtitle_off)
+                art.setContentDescription(R.id.widget_art, "${context.getString(R.string.qs_tile_label)}, $state")
+                return art
+            }
+            val views = RemoteViews(context.packageName, R.layout.widget_booster)
+            views.setTextViewText(
+                R.id.widget_status_text,
+                context.getString(if (running) R.string.qs_tile_subtitle_on else R.string.qs_tile_subtitle_off)
+            )
+            views.setImageViewResource(
+                R.id.widget_knob,
+                if (running) R.drawable.widget_status_dot_on else R.drawable.widget_status_dot_off
+            )
+            views.setInt(
+                R.id.widget_panel,
+                "setBackgroundResource",
+                if (running) R.drawable.widget_panel_on else R.drawable.widget_panel_off
+            )
+            views.setInt(
+                R.id.widget_eq,
+                "setColorFilter",
+                ContextCompat.getColor(context, if (running) R.color.widget_eq_on else R.color.widget_eq_off)
+            )
+            views.setTextColor(
+                R.id.widget_status_text,
+                ContextCompat.getColor(
+                    context,
+                    if (running) R.color.widget_text_active else R.color.widget_text_secondary
+                )
+            )
+            return views
+        }
+
         private fun updateWidgets(context: Context, manager: AppWidgetManager, ids: IntArray) {
             val running = AudioEnhancerService.isRunning
             val skin = WidgetSkin.fromKey(PrefsHelper.getWidgetSkin(context))
             val toggleIntent = Intent(context, BoosterWidgetProvider::class.java).apply { action = ACTION_TOGGLE }
             for (id in ids) {
-                val views = RemoteViews(context.packageName, R.layout.widget_booster)
-                views.setInt(R.id.widget_root, "setBackgroundResource", skin.background)
-                applySize(views, manager.getAppWidgetOptions(id))
-                views.setTextViewText(
-                    R.id.widget_status_text,
-                    context.getString(if (running) R.string.qs_tile_subtitle_on else R.string.qs_tile_subtitle_off)
-                )
-                views.setImageViewResource(
-                    R.id.widget_knob,
-                    if (running) skin.knobOn else skin.knobOff
-                )
-                views.setInt(
-                    R.id.widget_panel,
-                    "setBackgroundResource",
-                    if (running) skin.panelOn else skin.panelOff
-                )
-                views.setInt(
-                    R.id.widget_eq,
-                    "setColorFilter",
-                    ContextCompat.getColor(context, if (running) skin.eqOn else skin.eqOff)
-                )
-                views.setTextColor(
-                    R.id.widget_status_text,
-                    ContextCompat.getColor(
-                        context,
-                        if (running) skin.textOn else skin.textOff
-                    )
-                )
+                val options = manager.getAppWidgetOptions(id)
+                val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: DEFAULT_WIDTH_DP
+                val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: DEFAULT_HEIGHT_DP
+                val views = render(context, skin, running, width, height)
+                if (skin == WidgetSkin.COSMIC) applySize(views, options)
                 val togglePending = PendingIntent.getBroadcast(
                     context, id, toggleIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

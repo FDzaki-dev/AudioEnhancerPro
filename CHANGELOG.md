@@ -1,5 +1,20 @@
 # Changelog
 
+## Batch 506: tiga skin widget beridentitas sendiri
+
+- Obsidian Tide (air pasang, nautilus), Racing Green (roda bersayap, lampu gigi), Amber Deck (VU meter, gulungan pita).
+- Emblem asimetris di ruang kosong; desain sudah disetujui lewat mockup.
+- NOT VERIFIED (CI/HP).
+
+**Berkas**: >2 berkas karena skin digambar Canvas (WidgetSkinArt) dan gambar lama dihapus.
+
+## Batch 505: pratinjau skin widget
+
+- Hub Skin Widget menampilkan pratinjau Nonaktif dan Aktif dari layout widget asli, lalu 4 ubin pilihan skin.
+- NOT VERIFIED (CI/HP).
+
+**Berkas**: provider (render bersama) + layar.
+
 ## Batch 504: hub Skin Widget
 
 - Tab Tampilan punya hub "Skin Widget" sendiri, terpisah dari pemilih tema app.
