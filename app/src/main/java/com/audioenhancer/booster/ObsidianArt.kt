@@ -31,6 +31,73 @@ import kotlin.math.roundToInt
 /** Tema bawaan (Obsidian Tide) dikenali dari ornamen pasangnya. */
 internal val SkeuTokens.isObsidian: Boolean get() = depth?.ornament?.kind == DepthOrnamentKind.TIDE
 
+/** Aurora Glass (kaca patri) dikenali dari ornamen lancetnya. */
+internal val SkeuTokens.isAurora: Boolean get() = depth?.ornament?.kind == DepthOrnamentKind.LANCET
+
+internal val SkeuTokens.hasArt: Boolean get() = isObsidian || isAurora
+
+/** Padanan kaca patri tiap aset; call site cukup menyebut aset Obsidian. */
+private val AURORA_ART = mapOf(
+    R.drawable.obs_art_power to R.drawable.ag_art_power,
+    R.drawable.obs_art_bass to R.drawable.ag_art_bass,
+    R.drawable.obs_art_basalt to R.drawable.ag_art_basalt,
+    R.drawable.obs_art_stones to R.drawable.ag_art_stones,
+    R.drawable.obs_art_header to R.drawable.ag_art_header,
+    R.drawable.obs_art_knob to R.drawable.ag_art_knob,
+    R.drawable.obs_art_gem to R.drawable.ag_art_gem,
+    R.drawable.obs_tile_auto to R.drawable.ag_tile_auto,
+    R.drawable.obs_tile_backup to R.drawable.ag_tile_backup,
+    R.drawable.obs_tile_battery to R.drawable.ag_tile_battery,
+    R.drawable.obs_tile_controls to R.drawable.ag_tile_controls,
+    R.drawable.obs_tile_core to R.drawable.ag_tile_core,
+    R.drawable.obs_tile_dump to R.drawable.ag_tile_dump,
+    R.drawable.obs_tile_engine to R.drawable.ag_tile_engine,
+    R.drawable.obs_tile_explain to R.drawable.ag_tile_explain,
+    R.drawable.obs_tile_log to R.drawable.ag_tile_log,
+    R.drawable.obs_tile_optional to R.drawable.ag_tile_optional,
+    R.drawable.obs_tile_phase to R.drawable.ag_tile_phase,
+    R.drawable.obs_tile_presets to R.drawable.ag_tile_presets,
+    R.drawable.obs_tile_retro to R.drawable.ag_tile_retro,
+    R.drawable.obs_tile_stats to R.drawable.ag_tile_stats,
+    R.drawable.obs_tile_style to R.drawable.ag_tile_style,
+    R.drawable.obs_tile_wallpaper to R.drawable.ag_tile_wallpaper,
+    R.drawable.obs_tile_widget to R.drawable.ag_tile_widget,
+)
+
+private fun SkeuTokens.artFor(@DrawableRes art: Int): Int? = when {
+    isObsidian -> art
+    isAurora -> AURORA_ART[art]
+    else -> null
+}
+
+/** Pecahan kaca di kedua ujung tombol utama; lebar tiap keping sengaja berbeda, tengahnya bebas untuk label. */
+internal fun Modifier.auroraKeyFace(): Modifier = drawWithCache {
+    val colors = listOf(0xFF4FE3C1, 0xFF56B8FF, 0xFF9B7BFF, 0xFFFF8FC7, 0xFFFFD27A, 0xFF7DF0A0).map { Color(it) }
+    val unit = size.height / 40f
+    val lean = 7 * unit
+    fun pane(from: Float, to: Float) = Path().apply {
+        moveTo(from + lean, 0f)
+        lineTo(to + lean, 0f)
+        lineTo(to, size.height)
+        lineTo(from, size.height)
+        close()
+    }
+    val left = listOf(-8f, 6f, 15f, 30f).map { it * unit }
+    val right = listOf(34f, 21f, 14f, -6f).map { size.width - it * unit }
+    val panes = (left.zipWithNext() + right.zipWithNext()).map { pane(it.first, it.second) }
+    val came = Stroke(width = 2.dp.toPx())
+    onDrawBehind {
+        panes.forEachIndexed { i, pane ->
+            drawPath(pane, colors[i])
+            drawPath(pane, Color(0xFF05070F), style = came)
+        }
+    }
+}
+
+internal val AuroraSpectrumBrush = Brush.horizontalGradient(
+    listOf(Color(0xFF4FE3C1), Color(0xFF56B8FF), Color(0xFF9B7BFF), Color(0xFFFF8FC7), Color(0xFFFFD27A))
+)
+
 /** Panel bersiku pahatan, koordinat sama dengan pratinjau yang di-ACC (dp). */
 internal val ObsidianPanelShape = GenericShape { size, _ ->
     val d = min(size.width / 332f, size.height / 62f).coerceAtMost(3f)
@@ -53,8 +120,8 @@ internal val ObsidianPanelShape = GenericShape { size, _ ->
  */
 @Composable
 internal fun Modifier.obsidianArt(@DrawableRes art: Int, align: Alignment, width: Dp? = null): Modifier {
-    if (!LocalSkeuTokens.current.isObsidian) return this
-    val painter = painterResource(art)
+    val themed = LocalSkeuTokens.current.artFor(art) ?: return this
+    val painter = painterResource(themed)
     return drawWithContent {
         val artWidth = min(width?.toPx() ?: size.width, size.width)
         val source = painter.intrinsicSize
@@ -72,16 +139,16 @@ internal fun Modifier.obsidianArt(@DrawableRes art: Int, align: Alignment, width
 /** Gambar di slot tata letak sendiri, sehingga tak pernah berbagi ruang dengan teks. */
 @Composable
 internal fun ObsidianSlot(@DrawableRes art: Int, width: Dp, height: Dp) {
-    if (!LocalSkeuTokens.current.isObsidian) return
-    Image(painterResource(art), contentDescription = null, modifier = Modifier.size(width, height))
+    val themed = LocalSkeuTokens.current.artFor(art) ?: return
+    Image(painterResource(themed), contentDescription = null, modifier = Modifier.size(width, height))
 }
 
 /** Baris gambar tersendiri di bawah isi kartu. */
 @Composable
 internal fun ObsidianArtBand(@DrawableRes art: Int, height: Dp = 52.dp, align: Alignment = Alignment.Center) {
-    if (!LocalSkeuTokens.current.isObsidian) return
+    val themed = LocalSkeuTokens.current.artFor(art) ?: return
     Box(Modifier.fillMaxWidth().height(height), contentAlignment = align) {
-        Image(painterResource(art), contentDescription = null, modifier = Modifier.height(height))
+        Image(painterResource(themed), contentDescription = null, modifier = Modifier.height(height))
     }
 }
 
@@ -108,7 +175,7 @@ private val OBSIDIAN_TILE_ART = listOf(
 
 @Composable
 internal fun ObsidianTileArt(title: String, compact: Boolean) {
-    if (!LocalSkeuTokens.current.isObsidian) return
+    if (!LocalSkeuTokens.current.hasArt) return
     val context = LocalContext.current
     val art = remember(title) { OBSIDIAN_TILE_ART.firstOrNull { context.getString(it.first) == title }?.second } ?: return
     val side = if (compact) 36.dp else 48.dp

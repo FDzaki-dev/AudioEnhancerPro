@@ -1,5 +1,9 @@
 package com.audioenhancer.booster
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.StrokeCap
 import kotlin.math.sin
 import kotlin.math.cos
@@ -935,11 +939,11 @@ internal val AuroraGlassRose = Color(0xFFF2B5CB)
 /** Ornamen "kaca patri": garis lengkung prisma mengikuti pojok besar kartu + batu kunci di puncak. Wajib di atas [AuroraDepth]. */
 val AuroraCardOrnament = DepthOrnament(
     ring = AuroraGlassMint,
-    ringAlpha = 0.80f,
+    ringAlpha = 0f,
     limb = RadicalAccent,
-    limbAlpha = 0.90f,
+    limbAlpha = 0f,
     star = AuroraGlassRose,
-    starAlpha = 0.85f,
+    starAlpha = 0f,
     kind = DepthOrnamentKind.LANCET
 )
 
@@ -2355,74 +2359,13 @@ val AuroraScreenBackgroundBrush: Brush = Brush.verticalGradient(
     listOf(Color(0xFF101A3C), RadicalBackground, AmoledBlack)
 )
 
-/** Latar "jendela katedral": kipas kaca (lengkung bertingkat + jari-jari timah) di puncak layar, dari sana tirai aurora opal jatuh.
- *  Statis, path dan kuas dibangun sekali di cache gambar, satu layer luring. Alpha rendah supaya teks tetap terbaca. */
+/** Latar Aurora Glass: satu kaca patri mengalir (aset statis `ag_bg`). */
 @Composable
 internal fun AuroraGlassBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .fillMaxSize()
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .background(screenBrush)
-            .drawWithCache {
-                val dp = 1.dp.toPx()
-                val w = size.width
-                val h = size.height
-                val tones = listOf(AuroraGlassMint, RadicalAccent, AuroraGlassRose, RadicalAccent, AuroraGlassMint)
-                val curtains = tones.mapIndexed { i, tone ->
-                    val left = w * (0.02f + i * 0.20f)
-                    val width = w * 0.15f
-                    val top = h * (0.04f + (i % 3) * 0.035f)
-                    val bottom = h * (0.46f + (i % 2) * 0.12f)
-                    val sway = w * (if (i % 2 == 0) 0.09f else -0.07f)
-                    val path = Path().apply {
-                        moveTo(left, top)
-                        cubicTo(left, top - 18f * dp, left + width, top - 18f * dp, left + width, top)
-                        cubicTo(left + width + sway, h * 0.22f, left + width - sway, h * 0.36f, left + width, bottom)
-                        lineTo(left, bottom)
-                        cubicTo(left - sway, h * 0.36f, left + sway, h * 0.22f, left, top)
-                        close()
-                    }
-                    path to Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.22f to tone.copy(alpha = 0.13f),
-                        1f to Color.Transparent,
-                        startY = top - 18f * dp,
-                        endY = bottom
-                    )
-                }
-                val hub = Offset(w / 2f, h * 0.17f)
-                val outer = w * 0.47f
-                val tracery = Path().apply {
-                    listOf(1f, 0.93f, 0.62f, 0.30f).forEach { k ->
-                        val r = outer * k
-                        addArc(Rect(hub.x - r, hub.y - r, hub.x + r, hub.y + r), 180f, 180f)
-                    }
-                    for (i in 0..6) {
-                        val a = Math.PI * (1.0 + i / 6.0)
-                        val cosA = cos(a).toFloat()
-                        val sinA = sin(a).toFloat()
-                        moveTo(hub.x + cosA * outer * 0.30f, hub.y + sinA * outer * 0.30f)
-                        lineTo(hub.x + cosA * outer * 0.93f, hub.y + sinA * outer * 0.93f)
-                    }
-                }
-                val lead = Brush.horizontalGradient(
-                    listOf(
-                        AuroraGlassMint.copy(alpha = 0.24f),
-                        RadicalAccent.copy(alpha = 0.30f),
-                        AuroraGlassRose.copy(alpha = 0.24f)
-                    ),
-                    startX = hub.x - outer,
-                    endX = hub.x + outer
-                )
-                val stroke = Stroke(width = 1.2f * dp)
-                onDrawBehind {
-                    curtains.forEach { drawPath(it.first, it.second) }
-                    drawPath(tracery, lead, style = stroke)
-                }
-            }
-            .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)
-    )
+    Box(modifier.fillMaxSize().background(screenBrush)) {
+        Image(painterResource(R.drawable.ag_bg), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        if (grainAlpha > 0f) Box(Modifier.fillMaxSize().skeuBackdropGrain(grainAlpha))
+    }
 }
 
 /** Latar "hutan pinus berkabut": bulan bercincin di kanan atas, tiga lapis punggung pinus di dasar layar, dipisah pita kabut.
@@ -2671,33 +2614,21 @@ internal fun SereneGardenBackdropLayer(screenBrush: Brush, grainAlpha: Float, mo
     )
 }
 
-/** Latar obsidian: hanya pecahan kaca vulkanik di tepi layar (tanpa laut). Statis, dibangun sekali di cache gambar. */
+/** Latar obsidian: tambang vulkanik (aset statis `obs_bg`, diekspor dari SVG) dipotong memenuhi layar. */
 @Composable
 internal fun ObsidianTideBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .fillMaxSize()
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .background(screenBrush)
-            .drawWithCache {
-                val w = size.width
-                val h = size.height
-                fun shard(p: List<Float>) = Path().apply {
-                    moveTo(w * p[0], h * p[1])
-                    for (i in 2 until p.size step 2) lineTo(w * p[i], h * p[i + 1])
-                    close()
-                }
-                val shards = listOf(
-                    shard(listOf(0f, 0f, 0.30f, 0f, 0.09f, 0.17f)),
-                    shard(listOf(1f, 0.24f, 0.88f, 0.36f, 1f, 0.50f)),
-                    shard(listOf(0f, 0.82f, 0.14f, 1f, 0f, 1f)),
-                    shard(listOf(1f, 0.78f, 0.80f, 1f, 1f, 1f))
-                )
-                val fill = Color(0xFF8B7BE8).copy(alpha = 0.07f)
-                onDrawBehind { shards.forEach { drawPath(it, fill) } }
-            }
-            .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)
-    )
+    Box(modifier.fillMaxSize().background(screenBrush)) {
+        Image(
+            painterResource(R.drawable.obs_bg),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.BottomCenter,
+            modifier = Modifier.fillMaxSize()
+        )
+        // Peredup tipis supaya teks di luar kartu tetap terbaca di atas lava.
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f)))
+        if (grainAlpha > 0f) Box(Modifier.fillMaxSize().skeuBackdropGrain(grainAlpha))
+    }
 }
 
 private val RadicalDarkColors = darkColorScheme(

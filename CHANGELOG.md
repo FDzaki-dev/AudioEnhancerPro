@@ -1,5 +1,21 @@
 # Changelog
 
+## Batch 516: latar tambang vulkanik realistis
+
+- Latar Obsidian diganti gambar render: lorong batu, penyangga kayu, rel, kristal, dan sungai lava.
+- NOT VERIFIED (CI/HP).
+
+## Batch 515: latar tambang menyatu dan tema Aurora Glass baru
+
+- Latar Obsidian dilukis ulang sebagai satu lorong dengan satu titik perspektif.
+- Aurora Glass mendapat kaca patri berbeda di tiap panel, latar kaca mengalir, dan tombol berkeping kaca.
+- NOT VERIFIED (CI/HP).
+
+## Batch 514: latar tambang vulkanik
+
+- Latar tema Obsidian kini lorong tambang dengan dinding batu, rel, dan aliran lava.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 513: bentuk kontrol Obsidian dilengkapi
 
 - Tombol, tab, sakelar, dan trek slider bersiku pahatan; isian dan tombol utama bergradasi lava.

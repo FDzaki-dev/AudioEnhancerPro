@@ -2329,6 +2329,7 @@ private fun DepthKeyBox(
         }
     }
     val obsidianKey = LocalSkeuTokens.current.isObsidian && kind == DepthKeyShape.Chamfer
+    val auroraKey = LocalSkeuTokens.current.isAurora && kind == DepthKeyShape.Chamfer
     val baseRelief = LocalReliefTokens.current
     val relief = remember(baseRelief, liftTint) { if (liftTint == null) baseRelief else baseRelief.liftedBy(liftTint) }
     val interactionSource = remember { MutableInteractionSource() }
@@ -2376,6 +2377,7 @@ private fun DepthKeyBox(
                             .clip(shape)
                             .depthPlateSurface(depth, depth.keyCorner, if (kind == DepthKeyShape.Chamfer) DepthPartsRelief else DepthPartsGrain)
                             .then(if (obsidianKey) Modifier.obsidianKeyFace(primary = enamel != null) else Modifier)
+                            .then(if (auroraKey && enamel != null) Modifier.auroraKeyFace() else Modifier)
                     }
                 )
                 .padding(contentPadding),
@@ -3623,7 +3625,12 @@ private fun SkeuSliderTrack(
     val bgColor = if (enabled) inactiveColor else inactiveColor.copy(alpha = 0.5f)
     // Batch 225: trek mengikuti `DepthStyle.trackShape` tiap tema (null = bulat 5dp, Midnight Glass & tema non-depth).
     val shape: Shape = if (tokens.isObsidian) ObsidianHexShape else tokens.depth?.trackShape ?: RoundedCornerShape(5.dp)
-    val lava = if (tokens.isObsidian && enabled) ObsidianLava else null
+    val lava = when {
+        !enabled -> null
+        tokens.isObsidian -> ObsidianLava
+        tokens.isAurora -> AuroraSpectrumBrush
+        else -> null
+    }
     // Batch 180: depth != null = alur CEKUNG fisik (lantai gelap + bibir luar + bayangan dalam di
     // ATAS bagian terisi, jadi isian pun terlihat tenggelam di alur).
     val depth = tokens.depth
@@ -3730,7 +3737,7 @@ private fun SkeuSliderThumb(accentColor: Color, enabled: Boolean) {
                 .depthKnobMotif(depth, shape, compact = true),
             contentAlignment = Alignment.Center
         ) {
-            if (tokens.isObsidian) {
+            if (tokens.hasArt) {
                 Box(Modifier.matchParentSize().obsidianArt(R.drawable.obs_art_gem, Alignment.Center))
             } else {
                 Box(Modifier.matchParentSize().themeGem(depth.knobDecor?.motif, accentColor.copy(alpha = ringAlpha)))
@@ -4184,7 +4191,7 @@ private fun ReliefSwitch(
                 .reliefPush(thumbTokens, thumbShape, pressed)
                 .alpha(if (enabled) 1f else 0.5f)
                 .then(
-                    if (tokens.isObsidian) {
+                    if (tokens.hasArt) {
                         Modifier.obsidianArt(R.drawable.obs_art_gem, Alignment.Center)
                     } else {
                         Modifier.themeGem(tokens.depth?.knobDecor?.motif, if (checked) lerp(accentColor, Color.White, 0.25f) else accentColor.copy(alpha = 0.55f))
