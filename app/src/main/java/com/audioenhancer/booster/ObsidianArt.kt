@@ -1,5 +1,13 @@
 package com.audioenhancer.booster
 
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.Path
@@ -329,4 +337,56 @@ internal fun Modifier.obsidianKeyFace(primary: Boolean): Modifier = drawWithCach
             drawOutline(rim, Color(0xFFB9B0F0).copy(alpha = 0.65f), style = stroke)
         }
     }
+}
+
+/**
+ * Wajah lembar bawah: latar tema + gradasi + kilau tepi dipanggang SEKALI ke satu bitmap buram (dipanggang ulang hanya bila ukuran
+ * berubah). Ia menggantikan warna wadah, jadi tetap satu lapis gambar.
+ */
+@Composable
+internal fun Modifier.bakedSheetFace(base: Color, light: Color): Modifier {
+    val tokens = LocalSkeuTokens.current
+    val art = when {
+        tokens.isObsidian -> R.drawable.obs_bg
+        tokens.isAurora -> R.drawable.ag_bg
+        tokens.isPine -> R.drawable.pine_bg
+        else -> null
+    }
+    val resources = LocalContext.current.resources
+    val image = remember(art) { art?.let { ImageBitmap.imageResource(resources, it) } }
+    return drawWithCache {
+        val width = size.width.roundToInt().coerceAtLeast(1)
+        val height = size.height.roundToInt().coerceAtLeast(1)
+        val baked = ImageBitmap(width, height)
+        CanvasDrawScope().draw(this, layoutDirection, Canvas(baked), size) {
+            drawRect(Brush.verticalGradient(listOf(lerp(base, light, 0.16f), base, lerp(base, Color.Black, 0.35f))))
+            if (image != null) {
+                val scale = maxOf(size.width / image.width, size.height / image.height)
+                val dst = IntSize((image.width * scale).roundToInt(), (image.height * scale).roundToInt())
+                val at = IntOffset((width - dst.width) / 2, height - dst.height)
+                drawImage(image, dstOffset = at, dstSize = dst, alpha = 0.45f)
+            }
+            drawRect(
+                Brush.radialGradient(
+                    listOf(light.copy(alpha = 0.18f), Color.Transparent),
+                    center = Offset(size.width * 0.18f, 0f),
+                    radius = size.width * 0.9f
+                )
+            )
+            drawRect(light.copy(alpha = 0.55f), size = Size(size.width, 1.5.dp.toPx()))
+            drawRect(
+                Brush.verticalGradient(listOf(light.copy(alpha = 0.16f), Color.Transparent), endY = 22.dp.toPx()),
+                size = Size(size.width, 22.dp.toPx())
+            )
+        }
+        onDrawBehind { drawImage(baked) }
+    }
+}
+
+/** Kartu di dalam lembar: hanya bibir terang-gelap (tanpa isian), jadi berdimensi tanpa menambah lapisan di seluruh bidang. */
+internal fun Modifier.sheetCardEdge(shape: Shape, light: Color): Modifier = drawWithCache {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val rim = Brush.verticalGradient(listOf(light.copy(alpha = 0.65f), light.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.70f)))
+    val stroke = Stroke(width = 2.dp.toPx())
+    onDrawBehind { drawOutline(outline, rim, style = stroke) }
 }

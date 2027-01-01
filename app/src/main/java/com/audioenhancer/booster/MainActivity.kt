@@ -498,7 +498,7 @@ private fun FlatBackdropLayer(screenBrush: Brush, grainAlpha: Float) {
     // Batch 488: Aurora Glass punya latar sendiri (jendela kipas + tirai aurora), tetap satu layer luring.
     // Batch 495: tema bawaan = Obsidian Tide.
     if (screenBrush === ScreenBackgroundBrush) {
-        ObsidianTideBackdropLayer(screenBrush, grainAlpha)
+        ObsidianTideBackdropLayer()
         return
     }
     // Batch 492: Serene M3 = taman zen.
@@ -518,11 +518,11 @@ private fun FlatBackdropLayer(screenBrush: Brush, grainAlpha: Float) {
     }
     // Batch 489: Neumorphism = hutan pinus berkabut.
     if (screenBrush === NeumoScreenBackgroundBrush) {
-        NeumoGroveBackdropLayer(screenBrush, grainAlpha)
+        NeumoGroveBackdropLayer()
         return
     }
     if (screenBrush === AuroraScreenBackgroundBrush) {
-        AuroraGlassBackdropLayer(screenBrush, grainAlpha)
+        AuroraGlassBackdropLayer()
         return
     }
     Box(

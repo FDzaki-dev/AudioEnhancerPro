@@ -3186,10 +3186,13 @@ internal fun SkeuBottomSheet(
                                 .onSizeChanged { host.sheetHeight = it.height }
                                 .graphicsLayer { translationY = enter.value * size.height + drag.floatValue },
                             shape = BottomSheetDefaults.ExpandedShape,
-                            color = container,
+                            color = if (depth != null) Color.Transparent else container,
                             contentColor = MaterialTheme.colorScheme.onSurface
                         ) {
-                            Column(Modifier.navigationBarsPadding()) {
+                            Column(
+                                (if (depth != null) Modifier.bakedSheetFace(container, depth.rimLight) else Modifier)
+                                    .navigationBarsPadding()
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -3215,7 +3218,6 @@ internal fun SkeuBottomSheet(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             // Batch 388: dekorasi dipasang SEBELUM verticalScroll (ukuran = viewport, tidak ikut bergulir) dan dipanggang sekali.
-                                            .then(if (depth != null) Modifier.depthPlateSurface(depth, depth.panelCorner, DepthPartsRelief) else Modifier)
                                             .verticalScroll(rememberScrollState())
                                             .padding(start = 22.dp, end = 22.dp, bottom = 24.dp),
                                         content = body.value
@@ -3305,7 +3307,9 @@ internal fun SkeuCard(
 ) {
     // Di lembar bawah, lembarnya sudah jadi permukaan: kartu tak menggambar lempeng + pelat lagi di atasnya (hemat dua lapis).
     if (LocalInBottomSheet.current) {
-        Column(modifier = modifier, content = content)
+        val sheetTokens = LocalSkeuTokens.current
+        val light = sheetTokens.depth?.rimLight ?: MaterialTheme.colorScheme.primary
+        Column(modifier = modifier.sheetCardEdge(sheetTokens.cardShape, light), content = content)
         return
     }
     val tokens = LocalSkeuTokens.current

@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 521: lembar bawah kembali berdimensi, temuan CI dibereskan
+
+- Lembar bawah memakai latar tema, gradasi, dan kilau tepi yang digambar sekali; kartu di dalamnya berbibir.
+- Temuan SpotBugs, detekt, lint, dan peringatan Kotlin diperbaiki.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 520: lembar bawah lebih ringan digambar
 
 - Isi di balik lembar tidak lagi digambar, dan kartu di dalam lembar tidak lagi menumpuk lapisan.

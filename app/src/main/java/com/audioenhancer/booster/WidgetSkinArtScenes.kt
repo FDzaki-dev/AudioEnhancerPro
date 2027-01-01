@@ -150,7 +150,7 @@ private fun WidgetSkinArt.Pen.orrery(on: Boolean) {
     val y = 42f
     if (on) {
         dot(x, y, 88f, radial(x, y, 88f, argb(0xFFB877, .6f), argb(0xB0568A, .3f), argb(0xB0568A, 0f)))
-        for (i in 0 until 16) ray(x, y, i * TAU / 16f, 14f, if (i % 2 == 1) 28f else 39f, line(argb(0xFFD9A8, .65f), .8f))
+        for (i in 0 until 16) ray(x, y, i * TAU / 16f, 14f, if (i % 2 != 0) 28f else 39f, line(argb(0xFFD9A8, .65f), .8f))
     }
     listOf(122f to 12f, 134f to 70f, 146f to 26f, 244f to 72f, 256f to 10f, 268f to 56f, 232f to 8f).forEach { (sx, sy) ->
         if (on) sparkle(sx, sy, 3f, argb(0xFFF4DE)) else dot(sx, sy, .7f, fill(argb(0x8589A8, .6f)))

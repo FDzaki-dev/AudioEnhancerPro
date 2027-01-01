@@ -2361,7 +2361,7 @@ val AuroraScreenBackgroundBrush: Brush = Brush.verticalGradient(
 
 /** Latar Aurora Glass: satu kaca patri mengalir (aset statis `ag_bg`). */
 @Composable
-internal fun AuroraGlassBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
+internal fun AuroraGlassBackdropLayer(modifier: Modifier = Modifier) {
     // Satu lapis buram saja: gambar sudah opak dan peredupnya dipanggang ke aset (tanpa gradasi, scrim, atau butiran).
     Image(
         painterResource(R.drawable.ag_bg),
@@ -2373,7 +2373,7 @@ internal fun AuroraGlassBackdropLayer(screenBrush: Brush, grainAlpha: Float, mod
 
 /** Latar Misty Pine: hutan pinus berkabut hasil render (`pine_bg`). */
 @Composable
-internal fun NeumoGroveBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
+internal fun NeumoGroveBackdropLayer(modifier: Modifier = Modifier) {
     // Satu lapis buram saja: gambar sudah opak dan peredupnya dipanggang ke aset (tanpa gradasi, scrim, atau butiran).
     Image(
         painterResource(R.drawable.pine_bg),
@@ -2579,7 +2579,7 @@ internal fun SereneGardenBackdropLayer(screenBrush: Brush, grainAlpha: Float, mo
 
 /** Latar obsidian: tambang vulkanik (aset statis `obs_bg`, diekspor dari SVG) dipotong memenuhi layar. */
 @Composable
-internal fun ObsidianTideBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
+internal fun ObsidianTideBackdropLayer(modifier: Modifier = Modifier) {
     // Satu lapis buram saja: gambar sudah opak dan peredupnya dipanggang ke aset (tanpa gradasi, scrim, atau butiran).
     Image(
         painterResource(R.drawable.obs_bg),
