@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 519: gambar-ulang (overdraw) dikurangi
+
+- Latar window sistem dibuang, latar bergambar jadi satu lapis, butiran di kartu dimatikan pada tema bergambar.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 518: teks abu-abu lebih terbaca
 
 - Teks keterangan di semua tema dibuat lebih terang.

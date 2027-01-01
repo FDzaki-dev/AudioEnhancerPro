@@ -2222,7 +2222,7 @@ private fun Modifier.depthPlateSurface(
     val hi = h.roundToInt()
     val ops: DrawScope.() -> Unit = {
         if (face != null) drawImage(face, dstSize = IntSize(wi, hi))
-        if (parts.grain) drawRect(brush = DepthGrainBrush, alpha = style.grainAlpha)
+        if (parts.grain && style.grainAlpha > 0f) drawRect(brush = DepthGrainBrush, alpha = style.grainAlpha)
         if (ornament != null) drawCardOrnament(ornament)
         if (swash != null) drawAuroraSwash(swash)
         if (hud != null) drawHudOrnament(hud)
@@ -2376,7 +2376,14 @@ private fun DepthKeyBox(
                         Modifier
                             .reliefPush(relief, shape, pressedState, accent = enamel != null, held = held)
                             .clip(shape)
-                            .depthPlateSurface(depth, depth.keyCorner, if (kind == DepthKeyShape.Chamfer) DepthPartsRelief else DepthPartsGrain)
+                            // Muka tombol tema bergambar menutup penuh pelat di bawahnya, jadi pelatnya tak digambar.
+                            .then(
+                                if (enamel != null && (obsidianKey || pineKey)) {
+                                    Modifier
+                                } else {
+                                    Modifier.depthPlateSurface(depth, depth.keyCorner, if (kind == DepthKeyShape.Chamfer) DepthPartsRelief else DepthPartsGrain)
+                                }
+                            )
                             .then(if (obsidianKey) Modifier.obsidianKeyFace(primary = enamel != null) else Modifier)
                             .then(if (auroraKey && enamel != null) Modifier.auroraKeyFace() else Modifier)
                             .then(if (pineKey && enamel != null) Modifier.pineKeyFace() else Modifier)

@@ -919,7 +919,7 @@ val GlassDepth = DepthStyle(
     castShadow = Color(0xFF000000),
     wellFloor = Color(0xFF08060F),
     knobShade = Color(0xFF4A4280),
-    grainAlpha = 0.045f,
+    grainAlpha = 0f,
     frameInset = 0.dp,
     corner = DepthCorner.ROUND,
     keyCorner = 28.dp,
@@ -961,7 +961,7 @@ val AuroraDepth = DepthStyle(
     castShadow = Color(0xFF01020A),
     wellFloor = Color(0xFF070A1A),
     knobShade = Color(0xFF46528A),
-    grainAlpha = 0.045f,
+    grainAlpha = 0f,
     frameInset = 0.dp,
     corner = DepthCorner.ROUND,
     keyCorner = 14.dp,
@@ -1011,7 +1011,7 @@ val NeumoDepth = DepthStyle(
     castShadow = Color(0xFF02050B),
     wellFloor = Color(0xFF080D18),
     knobShade = Color(0xFF475569),
-    grainAlpha = 0.04f,
+    grainAlpha = 0f,
     frameInset = 0.dp,
     corner = DepthCorner.ROUND,
     keyCorner = 18.dp,
@@ -2362,21 +2362,25 @@ val AuroraScreenBackgroundBrush: Brush = Brush.verticalGradient(
 /** Latar Aurora Glass: satu kaca patri mengalir (aset statis `ag_bg`). */
 @Composable
 internal fun AuroraGlassBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize().background(screenBrush)) {
-        Image(painterResource(R.drawable.ag_bg), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.34f)))
-        if (grainAlpha > 0f) Box(Modifier.fillMaxSize().skeuBackdropGrain(grainAlpha))
-    }
+    // Satu lapis buram saja: gambar sudah opak dan peredupnya dipanggang ke aset (tanpa gradasi, scrim, atau butiran).
+    Image(
+        painterResource(R.drawable.ag_bg),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier.fillMaxSize()
+    )
 }
 
 /** Latar Misty Pine: hutan pinus berkabut hasil render (`pine_bg`). */
 @Composable
 internal fun NeumoGroveBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize().background(screenBrush)) {
-        Image(painterResource(R.drawable.pine_bg), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.34f)))
-        if (grainAlpha > 0f) Box(Modifier.fillMaxSize().skeuBackdropGrain(grainAlpha))
-    }
+    // Satu lapis buram saja: gambar sudah opak dan peredupnya dipanggang ke aset (tanpa gradasi, scrim, atau butiran).
+    Image(
+        painterResource(R.drawable.pine_bg),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier.fillMaxSize()
+    )
 }
 
 /** Latar "rak konsol": garis skala dB dan penganalisis spektrum 31 pita di dasar layar. Statis, satu layer luring. */
@@ -2576,18 +2580,14 @@ internal fun SereneGardenBackdropLayer(screenBrush: Brush, grainAlpha: Float, mo
 /** Latar obsidian: tambang vulkanik (aset statis `obs_bg`, diekspor dari SVG) dipotong memenuhi layar. */
 @Composable
 internal fun ObsidianTideBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize().background(screenBrush)) {
-        Image(
-            painterResource(R.drawable.obs_bg),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            alignment = Alignment.BottomCenter,
-            modifier = Modifier.fillMaxSize()
-        )
-        // Peredup tipis supaya teks di luar kartu tetap terbaca di atas lava.
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.34f)))
-        if (grainAlpha > 0f) Box(Modifier.fillMaxSize().skeuBackdropGrain(grainAlpha))
-    }
+    // Satu lapis buram saja: gambar sudah opak dan peredupnya dipanggang ke aset (tanpa gradasi, scrim, atau butiran).
+    Image(
+        painterResource(R.drawable.obs_bg),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        alignment = Alignment.BottomCenter,
+        modifier = modifier.fillMaxSize()
+    )
 }
 
 private val RadicalDarkColors = darkColorScheme(

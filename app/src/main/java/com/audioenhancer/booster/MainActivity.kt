@@ -117,6 +117,8 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Latar window bawaan tema sistem tak pernah terlihat (Compose menutup seluruh layar): buang supaya tak digambar ulang tiap frame.
+        window.setBackgroundDrawable(null)
         requestNotificationPermissionIfNeeded()
 
         requestIgnoreBatteryOptimizations()
