@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 518: teks abu-abu lebih terbaca
+
+- Teks keterangan di semua tema dibuat lebih terang.
+- Latar bergambar diredupkan supaya teks di luar kartu jelas.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 517: tema Misty Pine baru
 
 - Latar hutan pinus berkabut, benda hutan berbeda di tiap panel dan ubin, knob irisan kayu, tombol mint.

@@ -218,8 +218,8 @@ val GlassSpecularBrush: Brush = Brush.linearGradient(
 // (#737E8C -> #8D96AC) karena sebelumnya ini dipakai buat caption/hint yang justru
 // paling gampang gak kebaca di atas kartu kaca gelap. ----
 val TextPrimary = Color(0xFFF3F6FF)
-val TextSecondary = Color(0xFFC5CCE2)
-val TextMuted = Color(0xFF8D96AC)
+val TextSecondary = Color(0xFFCAD0E4)
+val TextMuted = Color(0xFFB1B8C7)
 
 // ---- Accent System — restrained cool-blue, sama nilainya dengan MidnightBlueAccent
 // (satu accent fungsional). ----
@@ -260,7 +260,7 @@ val RadicalEdgeShadow = Color.Black.copy(alpha = 0.62f)
 
 val RadicalTextPrimary = Color(0xFFF6F8FF)
 val RadicalTextSecondary = Color(0xFFCCD3EA)
-val RadicalTextMuted = Color(0xFF9AA2C0)
+val RadicalTextMuted = Color(0xFFB0B6CE)
 
 val RadicalAccent = Color(0xFFA9B8FF)
 
@@ -338,8 +338,8 @@ val NeumoPanelRaised = NeumoBorder
 val NeumoPanelRecessed = Color(0xFF060B14)
 
 val NeumoTextPrimary = Color(0xFFF8FAFC)   // txtPrimary, slate-50
-val NeumoTextSecondary = Color(0xFF94A3B8) // txtSecondary, slate-400
-val NeumoTextMuted = Color(0xFF64748B)     // slate-500, 1 step lebih redup dari secondary
+val NeumoTextSecondary = Color(0xFFCAD1DC) // txtSecondary, slate-400
+val NeumoTextMuted = Color(0xFFB2BAC5)     // slate-500, 1 step lebih redup dari secondary
 
 // ============================================================================
 // Batch 108 — user minta eksplisit "rombak total typography+shape 'Neumorphism'
@@ -499,8 +499,8 @@ val StudioEqLightShadow = Color(0xFF282D37)
 val StudioEqAccent = Color(0xFF39FF14)
 
 val StudioEqTextPrimary = Color(0xFFF0F2F5)
-val StudioEqTextSecondary = Color(0xFFC2C7D1)
-val StudioEqTextMuted = Color(0xFF9AA1AC)
+val StudioEqTextSecondary = Color(0xFFCCD0D8)
+val StudioEqTextMuted = Color(0xFFB2B8C0)
 
 /** Fill panel/kartu — gradient 3-stop TERANG(atas)->base->GELAP(bawah), persis
  *  arah yang dideskripsikan user ("Dark Shadow: bayangan sudut bawah" / "Light
@@ -562,8 +562,8 @@ val SereneAccentDeep = Color(0xFF3C4A3D) // container gelap sage
 val SereneSecondary = Color(0xFFB7AFC9) // lavender-abu, secondary
 val SereneSecondaryDeep = Color(0xFF3E3A4A)
 val SereneTextPrimary = Color(0xFFE7ECE6)
-val SereneTextSecondary = Color(0xFFAEB6AC)
-val SereneTextMuted = Color(0xFF838C81)
+val SereneTextSecondary = Color(0xFFCDD2CC)
+val SereneTextMuted = Color(0xFFB2B8B1)
 val SereneOutline = Color(0xFF3A3F38)
 val SereneBorderBrush: Brush = SolidColor(Color(0xFF3A3F38))
 
@@ -1129,8 +1129,8 @@ val SpaceSecondaryDeep = Color(0xFF352E63)
 val SpaceGold = Color(0xFFFFE3C2) // champagne: kilau knob slider
 val SpaceApricot = Color(0xFFF2A972) // B499: jingga lembut, HANYA aksen kecil
 val SpaceTextPrimary = Color(0xFFF1F2FA)
-val SpaceTextSecondary = Color(0xFFC9CDE3)
-val SpaceTextMuted = Color(0xFFA6ABC8)
+val SpaceTextSecondary = Color(0xFFCBCFE4)
+val SpaceTextMuted = Color(0xFFB1B5CF)
 val SpaceOutline = Color(0xFF4C547A)
 // Tepi bercahaya: teal -> lavender -> aprikot redup (kiri-atas ke kanan-bawah).
 val SpaceBorderBrush: Brush = Brush.linearGradient(
@@ -1629,7 +1629,7 @@ val SynthAccent = Color(0xFF9E2A6B)
 val SynthAccentHi = Color(0xFFC84B91)
 val SynthAccentLo = Color(0xFF5C143D)
 val SynthText = Color(0xFFD5D9E8)
-val SynthTextMuted = Color(0xFF7E87A6)
+val SynthTextMuted = Color(0xFFB2B7CA)
 
 val SynthwaveScreenBackgroundBrush: Brush = SolidColor(SynthCanvas)
 private val SynthCardBrush: Brush = SolidColor(SynthRaised)
@@ -1810,7 +1810,7 @@ val SubzeroAccentLo = Color(0xFF103D45)
 val SubzeroBrass = Color(0xFF7A5C38)
 val SubzeroBrassRim = Color(0xFFC9A574)
 val SubzeroText = Color(0xFFCFD9E3)
-val SubzeroTextMuted = Color(0xFF75879B)
+val SubzeroTextMuted = Color(0xFFAFB9C5)
 
 // Batch 486: nada "peta laut" (permukaan tetap biru-hitam; warna hanya di ikon, garis kontur, penanda, dan bar). Terang-redupnya sengaja
 // setara supaya tidak ada satu warna yang berteriak.
@@ -2364,6 +2364,7 @@ val AuroraScreenBackgroundBrush: Brush = Brush.verticalGradient(
 internal fun AuroraGlassBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().background(screenBrush)) {
         Image(painterResource(R.drawable.ag_bg), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.34f)))
         if (grainAlpha > 0f) Box(Modifier.fillMaxSize().skeuBackdropGrain(grainAlpha))
     }
 }
@@ -2373,6 +2374,7 @@ internal fun AuroraGlassBackdropLayer(screenBrush: Brush, grainAlpha: Float, mod
 internal fun NeumoGroveBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().background(screenBrush)) {
         Image(painterResource(R.drawable.pine_bg), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.34f)))
         if (grainAlpha > 0f) Box(Modifier.fillMaxSize().skeuBackdropGrain(grainAlpha))
     }
 }
@@ -2583,7 +2585,7 @@ internal fun ObsidianTideBackdropLayer(screenBrush: Brush, grainAlpha: Float, mo
             modifier = Modifier.fillMaxSize()
         )
         // Peredup tipis supaya teks di luar kartu tetap terbaca di atas lava.
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f)))
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.34f)))
         if (grainAlpha > 0f) Box(Modifier.fillMaxSize().skeuBackdropGrain(grainAlpha))
     }
 }
