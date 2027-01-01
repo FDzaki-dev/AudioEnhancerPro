@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 520: lembar bawah lebih ringan digambar
+
+- Isi di balik lembar tidak lagi digambar, dan kartu di dalam lembar tidak lagi menumpuk lapisan.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 519: gambar-ulang (overdraw) dikurangi
 
 - Latar window sistem dibuang, latar bergambar jadi satu lapis, butiran di kartu dimatikan pada tema bergambar.

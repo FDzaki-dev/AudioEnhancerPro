@@ -45,6 +45,10 @@ package com.audioenhancer.booster
 // 4. Glow (§18) HANYA buat state aktif/selected/focused, alpha direstrain — bukan
 //    material, bukan Color.White.
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.SideEffect
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Build
@@ -3099,6 +3103,12 @@ private val LocalInBottomSheet = staticCompositionLocalOf { false }
 @Stable
 private class SheetHostState {
     var panel by mutableStateOf<(@Composable () -> Unit)?>(null)
+    var sheetHeight by mutableIntStateOf(0)
+    var sheetShift by mutableStateOf<() -> Float>({ 0f })
+
+    /** Batas bawah piksel yang masih terlihat di atas lembar; di bawahnya tak perlu digambar. Dibaca di fase gambar. */
+    fun visibleBottom(width: Float, height: Float, maxSheetWidth: Float, corner: Float): Float =
+        if (panel == null || sheetHeight == 0 || width > maxSheetWidth) height else height - sheetHeight + sheetShift() + corner
 }
 
 private val LocalSheetHost = staticCompositionLocalOf<SheetHostState?> { null }
@@ -3111,7 +3121,11 @@ internal fun SkeuSheetHost(content: @Composable BoxScope.() -> Unit) {
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalSheetHost provides host) {
             Box(
-                modifier = if (panel != null) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize(),
+                modifier = (if (panel != null) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize())
+                    .drawWithContent {
+                        val bottom = host.visibleBottom(size.width, size.height, SHEET_MAX_WIDTH.toPx(), SHEET_CORNER.toPx())
+                        clipRect(bottom = bottom) { this@drawWithContent.drawContent() }
+                    },
                 content = content
             )
         }
@@ -3142,11 +3156,16 @@ internal fun SkeuBottomSheet(
                 val dismissDistance = with(LocalDensity.current) { SHEET_DISMISS_DRAG.toPx() }
                 LaunchedEffect(Unit) { enter.animateTo(0f, tween(180)) }
                 BackHandler { latestDismiss.value() }
+                val scrim = BottomSheetDefaults.ScrimColor
+                SideEffect { host.sheetShift = { enter.value * host.sheetHeight + drag.floatValue } }
                 Box(Modifier.fillMaxSize()) {
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .background(BottomSheetDefaults.ScrimColor)
+                            .drawBehind {
+                                val bottom = host.visibleBottom(size.width, size.height, SHEET_MAX_WIDTH.toPx(), SHEET_CORNER.toPx())
+                                clipRect(bottom = bottom) { drawRect(scrim) }
+                            }
                             // Batch 477: hanya KETUKAN yang menutup; geseran di latar gelap tidak lagi menutup lembar.
                             .pointerInput(Unit) {
                                 awaitEachGesture {
@@ -3162,8 +3181,9 @@ internal fun SkeuBottomSheet(
                     Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 32.dp), contentAlignment = Alignment.BottomCenter) {
                         Surface(
                             modifier = Modifier
-                                .widthIn(max = 640.dp)
+                                .widthIn(max = SHEET_MAX_WIDTH)
                                 .fillMaxWidth()
+                                .onSizeChanged { host.sheetHeight = it.height }
                                 .graphicsLayer { translationY = enter.value * size.height + drag.floatValue },
                             shape = BottomSheetDefaults.ExpandedShape,
                             color = container,
@@ -3208,11 +3228,18 @@ internal fun SkeuBottomSheet(
             }
         }
         host.panel = panel
-        onDispose { if (host.panel === panel) host.panel = null }
+        onDispose {
+            if (host.panel === panel) {
+                host.panel = null
+                host.sheetHeight = 0
+            }
+        }
     }
 }
 
 private val SHEET_DISMISS_DRAG = 80.dp
+private val SHEET_MAX_WIDTH = 640.dp
+private val SHEET_CORNER = 28.dp
 
 /** Batch 451 (permintaan user: transparan tanpa kehilangan opak): butiran dialog samar terlihat di balik kolom isian. */
 private const val FIELD_CONTAINER_ALPHA = 0.82f
@@ -3276,6 +3303,11 @@ internal fun SkeuCard(
     radius: Dp = LocalSkeuTokens.current.cardRadius,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // Di lembar bawah, lembarnya sudah jadi permukaan: kartu tak menggambar lempeng + pelat lagi di atasnya (hemat dua lapis).
+    if (LocalInBottomSheet.current) {
+        Column(modifier = modifier, content = content)
+        return
+    }
     val tokens = LocalSkeuTokens.current
     // Batch 112: shape SEKARANG `tokens.cardShape` (bukan `RoundedCornerShape(radius)`
     // bikin sendiri) — root cause komplain user "kartu Serene M3 masih rounded biasa"
