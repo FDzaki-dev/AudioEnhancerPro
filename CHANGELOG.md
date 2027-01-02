@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 527: permukaan Hi-Fi 78 ikut terang
+
+- Perbaikan B526: kartu, rel tab, tombol, dan rongga masih gelap sehingga teks gelap tak terbaca. Kini token relief dan kedalaman STUDIO_EQ memakai aluminium terang.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 526: Studio Equalizer menjadi Hi-Fi 78
 
 - Nama tema diganti; palet aluminium terang, teks gelap, aksen jingga; latar aluminium sikat berpipi walnut; ikon status bar gelap. Id internal `studio_eq` tetap.
@@ -74,10 +79,4 @@
 ## Batch 513: bentuk kontrol Obsidian dilengkapi
 
 - Tombol, tab, sakelar, dan trek slider bersiku pahatan; isian dan tombol utama bergradasi lava.
-- NOT VERIFIED (CI/HP).
-
-## Batch 512: gambar tema Obsidian tidak lagi berulang atau menimpa teks
-
-- Tiap ubin mendapat formasi batu berbeda, di ruang sendiri di samping teks.
-- Bulan, ombak, dan garis gelombang lama diganti pecahan kaca dan garis lurus.
 - NOT VERIFIED (CI/HP).
