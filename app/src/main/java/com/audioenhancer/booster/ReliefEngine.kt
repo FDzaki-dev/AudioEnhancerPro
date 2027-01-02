@@ -316,36 +316,32 @@ internal fun reliefFlatAccentLayers(t: ReliefTokens): List<Color> = List(3) { t.
 
 /** Permukaan cembung: bahu atas terang, perut gelap, sedikit pantulan balik di tepi bawah. */
 internal fun reliefConvexStops(t: ReliefTokens): List<Pair<Float, Color>> = listOf(
-    0f to lerp(t.raisedBg, Color.White, 0.30f),
-    0.14f to lerp(t.raisedBg, Color.White, 0.14f),
-    0.55f to t.raisedBg,
-    0.86f to lerp(t.raisedBg, Color.Black, 0.24f),
-    1f to lerp(t.raisedBg, Color.Black, 0.10f)
+    0f to lerp(t.raisedBg, Color.White, 0.28f),
+    0.14f to lerp(t.raisedBg, Color.White, 0.15f),
+    0.48f to t.raisedBg,
+    0.80f to lerp(t.raisedBg, Color.Black, 0.06f),
+    1f to lerp(t.raisedBg, Color.White, 0.07f)
 )
 
 /** Dinding tebal bilah, dari yang menempel permukaan ke dasar: makin ke bawah makin gelap. */
 internal fun reliefWallColors(t: ReliefTokens): List<Color> =
-    List(CONVEX_WALL_DP) { lerp(t.raisedBg, Color.Black, 0.26f + 0.36f * it / (CONVEX_WALL_DP - 1)) }
+    List(CONVEX_WALL_DP) { lerp(t.raisedBg, Color.Black, 0.34f + 0.36f * it / (CONVEX_WALL_DP - 1)) }
 
 /** Rongga cekung: gelap di bawah bibir atas, memantul terang ke dasar. */
 internal fun reliefConcaveStops(t: ReliefTokens): List<Pair<Float, Color>> = listOf(
-    0f to lerp(t.raisedBg, Color.Black, 0.80f),
-    0.45f to lerp(t.raisedBg, Color.Black, 0.62f),
-    1f to lerp(t.raisedBg, Color.Black, 0.22f)
+    0f to lerp(t.raisedBg, Color.Black, 0.92f),
+    0.55f to lerp(t.raisedBg, Color.Black, 0.72f),
+    1f to lerp(t.raisedBg, Color.Black, 0.20f)
 )
 
-private const val CONVEX_WALL_DP = 7
-private const val CAVITY_LIP_DP = 1
+private const val CONVEX_WALL_DP = 10
+private const val CAVITY_LIP_DP = 3
 
-/** Ruang bitmap di bawah bilah untuk dinding + bayangan. */
-private const val CONVEX_EXTENT_DP = 26
-
-/** Bayangan lunak tanpa kabur: (geser turun dp, setengah lebar bulu dp, alpha per lapis). Pertama = ambien, kedua = kontak. */
-private val RAIL_SHADOWS = listOf(Triple(14f, 9f, 0.075f), Triple(8.5f, 3f, 0.20f))
-private const val SHADOW_STEPS = 6
-
-/** Bayangan dalam rongga: (lebar goresan dp, alpha), lebar dan samar dulu. */
-private val CAVITY_STEPS = listOf(14f to 0.07f, 11f to 0.09f, 8f to 0.12f, 5.5f to 0.15f, 3.5f to 0.19f, 1.8f to 0.24f)
+/** Ruang bitmap di kiri-kanan dan di bawah bilah untuk bayangan (tanpa ini bayangan terpotong lurus). */
+private const val CONVEX_SIDE_DP = 18
+private const val CONVEX_EXTENT_DP = 34
+private const val FEATHER_STEPS = 32
+private const val CAVITY_SHADE_STEPS = 12
 
 private const val ACCENT_RAISED_DEPTH = 4
 private const val ACCENT_TACTILE_DEPTH = 3
@@ -644,74 +640,71 @@ private fun sideShade(edge: Float, mid: Float, widthPx: Float): Brush = Brush.ho
     endX = widthPx
 )
 
-/** Bayangan berbulu: isi + goresan makin lebar beralpha kecil, ditumpuk; tepi memudar tanpa filter kabur. */
-private fun DrawScope.drawFeather(path: Path, dy: Float, spread: Float, alpha: Float) {
-    val color = Color.Black.copy(alpha = alpha)
+/** Bayangan lunak tanpa filter: isi + banyak goresan tipis makin lebar, sehingga tepinya memudar menerus (bagian dalam tertutup badan). */
+private fun DrawScope.drawFeather(path: Path, dy: Float, spread: Float, peak: Float) {
+    val color = Color.Black.copy(alpha = peak / FEATHER_STEPS * 1.6f)
     translate(0f, dy) {
-        for (step in 1..SHADOW_STEPS) {
-            drawPath(path, color)
-            drawPath(path, color, style = Stroke(width = spread * 2f * step / SHADOW_STEPS))
-        }
+        drawPath(path, color)
+        for (step in 1..FEATHER_STEPS) drawPath(path, color, style = Stroke(width = spread * 2f * step / FEATHER_STEPS))
     }
 }
 
-/** Lempeng CEMBUNG (bilah tab): bayangan ambien + kontak, dinding tebal berpantulan, muka melengkung, kilau spekular atas dan rim
- *  atas-bawah. Rim memudar di sisi, jadi bukan bingkai (aturan Batch 460). Dipanggang sekali. Menggambar di bawah elemen. */
+/** Lempeng CEMBUNG (bilah tab): dua bayangan lunak, dinding tebal satu keluarga warna, muka melengkung yang tepi bawahnya melebur
+ *  ke dinding (tanpa garis), satin atas. Rim hanya di atas (aturan Batch 460). Dipanggang sekali; menggambar di luar elemen. */
 internal fun Modifier.reliefConvex(tokens: ReliefTokens, shape: Shape): Modifier =
     reliefDraw("convex", tokens, shape) {
         val path = reliefPath(shape)
         val walls = if (tokens.flat) reliefFlatLayers(tokens) else reliefWallColors(tokens)
         val d = 1.dp.toPx()
-        val extent = CONVEX_EXTENT_DP * d
-        val face = verticalStops(reliefConvexStops(tokens), size.height)
-        val sides = sideShade(0.34f, 0.14f, size.width)
+        val side = ceil(CONVEX_SIDE_DP * d)
+        val stops = reliefConvexStops(tokens)
+        val face = verticalStops(stops, size.height)
+        val faceFoot = stops.last().second
+        val sides = sideShade(0.36f, 0.15f, size.width)
         val rim = verticalStops(
-            listOf(
-                0f to Color.White.copy(alpha = 0.80f),
-                0.22f to Color.White.copy(alpha = 0.12f),
-                0.70f to Color.Transparent,
-                1f to lerp(tokens.raisedBg, Color.White, 0.60f).copy(alpha = 0.60f)
-            ),
+            listOf(0f to Color.White.copy(alpha = 0.48f), 0.26f to Color.Transparent, 1f to Color.Transparent),
             size.height
         )
-        val bounce = reliefBand(path, -d, lerp(tokens.raisedBg, Color.White, 0.50f).copy(alpha = 0.55f))
-        // Kilau spekular: tiga pil bertumpuk makin kecil (tepi lunak tanpa kabur).
-        val glossInset = size.height * 0.45f
-        val gloss = List(3) { k ->
-            val grow = (2 - k) * d
+        // Satin: tiga lapis pil sepusat beralpha kecil, tepinya lunak.
+        val satin = verticalStops(
+            listOf(0f to Color.White.copy(alpha = 0.080f), 0.22f to Color.White.copy(alpha = 0.035f), 0.42f to Color.Transparent),
+            size.height
+        )
+        val satinLayers = List(3) { k ->
+            val insetX = size.height * 0.20f + k * 2f * d
+            val top = 2f * d + k * 0.6f * d
+            val bottom = size.height * 0.40f - k * 0.6f * d
             Path().apply {
-                addRoundRect(
-                    RoundRect(
-                        Rect(glossInset - grow * 2f, 3f * d - grow * 0.5f, size.width - glossInset + grow * 2f, 6f * d + grow * 0.5f),
-                        CornerRadius(4f * d)
-                    )
-                )
+                addRoundRect(RoundRect(Rect(insetX, top, size.width - insetX, bottom), CornerRadius((bottom - top) / 2f)))
             }
         }
         val ops: DrawScope.() -> Unit = {
-            if (!tokens.flat) for ((dy, spread, alpha) in RAIL_SHADOWS) drawFeather(path, dy * d, spread * d, alpha)
+            if (!tokens.flat) {
+                drawFeather(path, 16f * d, 15f * d, 0.34f)
+                drawFeather(path, (CONVEX_WALL_DP + 1) * d, 4.5f * d, 0.50f)
+            }
             for (i in walls.size downTo 1) translate(0f, i * d) { drawPath(path, walls[i - 1]) }
             if (tokens.flat) {
                 drawPath(path, tokens.raisedBg)
                 drawRim(path, tokens.rimLight, EDGE_DP * d)
             } else {
-                translate(0f, walls.size * d) { drawPath(bounce.path, bounce.color) }
+                for (k in 3 downTo 1) translate(0f, k * 0.5f * d) { drawPath(path, faceFoot.copy(alpha = 0.22f)) }
                 drawPath(path, face)
                 drawPath(path, sides)
-                clipPath(path) { drawPath(path, rim, style = Stroke(width = 2.4f * d)) }
-                for (layer in gloss) drawPath(layer, Color.White.copy(alpha = 0.075f))
+                for (layer in satinLayers) drawPath(layer, satin)
+                clipPath(path) { drawPath(path, rim, style = Stroke(width = 2f * d)) }
             }
         }
         val image = bakeRelief(
             RELIEF_KIND_CONVEX, shape, tokens, false, 0, density, layoutDirection,
-            size.width + 1f, size.height + extent + 1f
-        ) { bw, bh -> renderReliefBitmap(bw, bh, ops) }
-        if (image != null) onDrawBehind { drawImage(image) } else onDrawBehind(ops)
+            size.width + side * 2f, size.height + CONVEX_EXTENT_DP * d
+        ) { bw, bh -> renderReliefBitmap(bw, bh) { translate(side, 0f) { ops() } } }
+        if (image != null) onDrawBehind { drawImage(image, topLeft = Offset(-side, 0f)) } else onDrawBehind(ops)
     }
 
-/** Sumur CEKUNG (tab terpilih): bibir gelap atas + bibir menyala bawah, lantai bergradasi, bayangan dalam bertangga di sekeliling
- *  (paling pekat di atas), pendar aksen di dasar dan bilah aksen. Bibir keluar [CAVITY_LIP_DP] dari elemen, jadi bitmap diberi
- *  ruang dan ditempel bergeser ke atas. */
+/** Sumur CEKUNG (tab terpilih): bibir serong sepusat selebar [CAVITY_LIP_DP] yang melebur ke muka bilah (gelap di atas, terang di
+ *  bawah), lantai dalam, bayangan dalam menerus terpekat di atas, pendar aksen redup dan bilah aksen. Bibir keluar dari elemen,
+ *  jadi bitmap diberi ruang di keempat sisi. */
 internal fun Modifier.reliefConcave(tokens: ReliefTokens, shape: Shape): Modifier =
     reliefDraw("concave", tokens, shape) {
         val path = reliefPath(shape)
@@ -720,49 +713,60 @@ internal fun Modifier.reliefConcave(tokens: ReliefTokens, shape: Shape): Modifie
         val h = size.height
         val floor = verticalStops(reliefConcaveStops(tokens), h)
         val lip = CAVITY_LIP_DP * d
-        val lipBrush = verticalStops(
+        // Bibir digambar dari yang terlebar dan tersamar ke yang tersempit dan pekat: tepi luar melebur.
+        val bevel = verticalStops(
             listOf(
-                0f to Color.Black.copy(alpha = 0.60f),
-                0.55f to Color.Black.copy(alpha = 0.18f),
-                1f to lerp(tokens.raisedBg, Color.White, 0.42f)
+                0f to lerp(tokens.raisedBg, Color.Black, 0.70f),
+                0.45f to lerp(tokens.raisedBg, Color.Black, 0.30f),
+                1f to lerp(tokens.raisedBg, Color.White, 0.28f)
             ),
             h
         )
-        val shadowPath = Path().apply { addPath(path, Offset(0f, 2.5f * d)) }
-        val outside = Path().apply {
-            op(Path().apply { addRect(Rect(-w, -h, w * 2f, h * 2f)) }, shadowPath, PathOperation.Difference)
+        val rings = listOf(1f to 0.35f, 0.72f to 0.65f, 0.45f to 1f).map { (scaleOut, alpha) ->
+            val grow = lip * scaleOut
+            val ring = shape.createOutline(Size(w + grow * 2f, h + grow * 2f), layoutDirection, this).toReliefPath()
+            Path().apply { addPath(ring, Offset(-grow, -grow)) } to alpha
         }
-        val glowRadius = w * 0.44f
+        val shifted = Path().apply { addPath(path, Offset(0f, 3f * d)) }
+        val outside = Path().apply {
+            op(Path().apply { addRect(Rect(-w, -h, w * 2f, h * 2f)) }, shifted, PathOperation.Difference)
+        }
+        val glowRadius = (w * 0.42f).coerceAtLeast(1f)
         val glow = Brush.radialGradient(
-            0f to tokens.accent.copy(alpha = 0.40f),
-            0.55f to tokens.accent.copy(alpha = 0.16f),
+            0f to tokens.accent.copy(alpha = 0.22f),
+            0.50f to tokens.accent.copy(alpha = 0.10f),
             1f to Color.Transparent,
             center = Offset(w / 2f, h),
-            radius = glowRadius.coerceAtLeast(1f)
+            radius = glowRadius
         )
-        val barWidth = w * 0.28f
-        val barTop = h - 5.5f * d
+        val barWidth = w * 0.26f
+        val barTop = h - 7f * d
         val ops: DrawScope.() -> Unit = {
-            drawPath(path, lipBrush, style = Stroke(width = lip * 2f))
+            for ((ring, alpha) in rings) drawPath(ring, bevel, alpha = alpha)
             drawPath(path, floor)
             clipPath(path) {
-                for ((width, alpha) in CAVITY_STEPS) drawPath(outside, Color.Black.copy(alpha = alpha), style = Stroke(width = width * d))
                 drawPath(outside, Color.Black.copy(alpha = 0.55f))
+                for (step in 1..CAVITY_SHADE_STEPS) {
+                    drawPath(outside, Color.Black.copy(alpha = 0.085f), style = Stroke(width = 18f * d * step / CAVITY_SHADE_STEPS))
+                }
                 scale(1f, (h * 0.55f / glowRadius).coerceAtMost(1f), Offset(w / 2f, h)) {
                     drawCircle(glow, glowRadius, Offset(w / 2f, h))
                 }
             }
-            drawRoundRect(
-                tokens.accent.copy(alpha = 0.28f), Offset((w - barWidth) / 2f - d, barTop - d),
-                Size(barWidth + 2f * d, 4f * d), CornerRadius(2f * d)
-            )
-            drawRoundRect(tokens.accent, Offset((w - barWidth) / 2f, barTop), Size(barWidth, 2f * d), CornerRadius(d))
+            for (k in 3 downTo 1) {
+                val grow = k * d
+                drawRoundRect(
+                    tokens.accent.copy(alpha = 0.07f), Offset((w - barWidth) / 2f - grow, barTop - grow),
+                    Size(barWidth + grow * 2f, 2.4f * d + grow * 2f), CornerRadius(1.2f * d + grow)
+                )
+            }
+            drawRoundRect(tokens.accent, Offset((w - barWidth) / 2f, barTop), Size(barWidth, 2.4f * d), CornerRadius(1.2f * d))
         }
         val pad = ceil(lip)
         val image = bakeRelief(
-            RELIEF_KIND_CONCAVE, shape, tokens, false, 0, density, layoutDirection, size.width, size.height + pad * 2f
-        ) { bw, bh -> renderReliefBitmap(bw, bh) { translate(0f, pad) { ops() } } }
-        if (image != null) onDrawBehind { drawImage(image, topLeft = Offset(0f, -pad)) } else onDrawBehind(ops)
+            RELIEF_KIND_CONCAVE, shape, tokens, false, 0, density, layoutDirection, w + pad * 2f, h + pad * 2f
+        ) { bw, bh -> renderReliefBitmap(bw, bh) { translate(pad, pad) { ops() } } }
+        if (image != null) onDrawBehind { drawImage(image, topLeft = Offset(-pad, -pad)) } else onDrawBehind(ops)
     }
 
 /** (1) ELEVATED SLAB (+Z) dan (2) ACCENT SLAB: permukaan timbul + rim kontur + ekstrusi padat vertikal 5 lapis (aksen: 4 lapis).

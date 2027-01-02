@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 523: rel navigasi dipoles (mockup rev7)
+
+- Dinding rel lebih tebal dan melebur ke muka tanpa garis; bayangan halus dan tak lagi terpotong di sisi; kilap satin.
+- Sumur tab terpilih memeluk tepi rel secara seragam, berbibir serong lembut, lebih dalam, pendar lebih redup.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 522: rel navigasi baru, kapsul 3D
 
 - Bilah tab digambar ulang: badan cembung berdinding tebal dengan kilau tepi dan bayangan lunak; tab terpilih jadi sumur dalam berpendar dengan bilah aksen.

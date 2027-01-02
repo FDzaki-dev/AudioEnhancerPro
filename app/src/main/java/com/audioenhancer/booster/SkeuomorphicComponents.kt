@@ -2834,14 +2834,14 @@ internal fun SkeuTabBar(
         modifier = Modifier
             .fillMaxWidth()
             // Batch 465: ruang bawah untuk dinding + bayangan kontak cembung.
-            .padding(bottom = 10.dp)
+            .padding(bottom = 14.dp)
             .reliefConvex(relief, trough)
             .clip(trough)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(6.dp)
+                .padding(4.dp)
                 .selectableGroup()
                 .pointerInput(count) {
                     awaitEachGesture {
@@ -2946,7 +2946,8 @@ internal fun SkeuTabBar(
                 interactive = false,
                 onSelect = { },
                 fit = labelFit,
-                modifier = Modifier.depthTabReveal(keyShape, count, inside = true) { position.value }
+                // Batch 523: label aktif ikut turun ke dalam sumur (klip pil tetap di tempat).
+                modifier = Modifier.depthTabReveal(keyShape, count, inside = true) { position.value }.offset(y = 1.dp)
             )
         }
     }
