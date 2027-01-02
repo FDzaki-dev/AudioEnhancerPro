@@ -127,8 +127,10 @@ internal fun EqCurveEditor(
     val mutedColor = LocalSkeuTokens.current.mutedText
     // Batch 529: Hi-Fi 78 = layar kaca gelap + kurva tiga garis retro.
     val hifi = LocalAppThemeStyle.current == AppThemeStyle.STUDIO_EQ
-    val accent = EqualizerAccent
-    val accent2 = EqualizerAccent2
+    val accent = if (hifi) HifiStripes[1] else EqualizerAccent
+    val accent2 = if (hifi) HifiStripes[0] else EqualizerAccent2
+    // Batch 530: sisipan samping supaya titik pita pertama/terakhir tetap di dalam layar kaca.
+    val sidePadDp = if (hifi) 16.dp else 0.dp
 
     // Batch 188: objek gambar di-cache lintas frame (sebelumnya Path/Paint/Brush/List/String
     // dialokasi ulang di SETIAP frame draw selama drag).
@@ -169,9 +171,10 @@ internal fun EqCurveEditor(
             // Batch 189: layer render sendiri — gerak slider band di bawah kurva tak lagi memicu
             // jalan ulang lambda gambar kurva, dan drag kurva hanya me-rekam ulang layer ini.
             .graphicsLayer()
-            .pointerInput(bandCount) {
+            .pointerInput(bandCount, sidePadDp) {
                 val topPad = topPadDp.toPx()
                 val bottomPad = bottomPadDp.toPx()
+                val sidePad = sidePadDp.toPx()
                 // Batch 137 (instruksi eksplisit user, "preventing touch" — cegah band
                 // ke-ubah tanpa sengaja cuma karena jari LEWAT/bergerak di atas kurva).
                 // SEBELUM ini: onDragStart pilih band ke-TERDEKAT semata dari posisi-X
@@ -188,12 +191,12 @@ internal fun EqCurveEditor(
                     if (down.isConsumed) return@awaitEachGesture // sentuhan yang menghentikan gulir bukan pegangan titik
                     val w = size.width.toFloat()
                     val h = size.height.toFloat()
-                    val stepX = w / (bandCount - 1).coerceAtLeast(1)
-                    val band = (down.position.x / stepX).roundToInt().coerceIn(0, bandCount - 1)
+                    val stepX = (w - 2 * sidePad) / (bandCount - 1).coerceAtLeast(1)
+                    val band = ((down.position.x - sidePad) / stepX).roundToInt().coerceIn(0, bandCount - 1)
                     val pointY = eqLevelToY(
                         latestLevels.getOrElse(band) { 0 }, latestMin, latestMax, topPad, bottomPad, h
                     )
-                    val dx = down.position.x - band * stepX
+                    val dx = down.position.x - sidePad - band * stepX
                     val dy = down.position.y - pointY
                     if (dx * dx + dy * dy > hitRadiusPx * hitRadiusPx) return@awaitEachGesture
 
@@ -224,7 +227,8 @@ internal fun EqCurveEditor(
         val h = size.height
         val topPad = topPadDp.toPx()
         val bottomPad = bottomPadDp.toPx()
-        val stepX = w / (bandCount - 1).coerceAtLeast(1)
+        val sidePad = sidePadDp.toPx()
+        val stepX = (w - 2 * sidePad) / (bandCount - 1).coerceAtLeast(1)
 
         val lv = latestLevels
         for (i in 0 until bandCount) {
@@ -252,10 +256,12 @@ internal fun EqCurveEditor(
         // Kurva smooth lewat titik-titik (cubic bezier titik-tengah per segmen)
         curvePath.reset()
         curvePath.moveTo(0f, ys[0])
+        curvePath.lineTo(sidePad, ys[0])
         for (i in 1 until bandCount) {
-            val midX = ((i - 1) * stepX + i * stepX) / 2f
-            curvePath.cubicTo(midX, ys[i - 1], midX, ys[i], i * stepX, ys[i])
+            val midX = sidePad + ((i - 1) * stepX + i * stepX) / 2f
+            curvePath.cubicTo(midX, ys[i - 1], midX, ys[i], sidePad + i * stepX, ys[i])
         }
+        if (hifi) curvePath.lineTo(w, ys[bandCount - 1])
 
         // Area fill tipis dari kurva ke garis 0 gain (nuansa "spectrum EQ" asli)
         fillPath.reset()
@@ -266,8 +272,8 @@ internal fun EqCurveEditor(
         if (hifi) {
             // Garis tengah (jingga) tepat melewati titik pita; dua lainnya mengapit.
             HifiStripes.forEachIndexed { index, color ->
-                translate(top = (index - 1) * 3.dp.toPx()) {
-                    drawPath(path = curvePath, color = color, style = curveStroke)
+                translate(top = (index - 1) * 4.dp.toPx()) {
+                    drawPath(path = curvePath, color = color, style = Stroke(width = 4.dp.toPx()))
                 }
             }
         } else {
@@ -276,7 +282,7 @@ internal fun EqCurveEditor(
         }
 
         for (i in 0 until bandCount) {
-            val p = Offset(i * stepX, ys[i])
+            val p = Offset(sidePad + i * stepX, ys[i])
             val isActive = i == draggedBand
             val radius = if (isActive) pointRadiusActiveDp.toPx() else pointRadiusDp.toPx()
             if (hifi) {
@@ -292,7 +298,7 @@ internal fun EqCurveEditor(
             // pertama/terakhir dipusatkan di titik x=0 / x=w sehingga separuhnya keluar kanvas dan terpotong tepi kartu
             // ("60 Hz" -> "0 Hz", "14 kHz" -> "14 kH:"). Titik & kurva TIDAK bergeser, hanya letak teks.
             val labelX = clampLabelCenter(p.x, labelPaint.measureText(freqLabels[i]), w)
-            drawContext.canvas.nativeCanvas.drawText(freqLabels[i], labelX, h - 4.dp.toPx(), labelPaint)
+            drawContext.canvas.nativeCanvas.drawText(freqLabels[i], labelX, h - (if (hifi) 8.dp else 4.dp).toPx(), labelPaint)
             if (isActive) {
                 val mb = lv.getOrElse(i) { 0 }
                 val sign = if (mb > 0) "+" else ""

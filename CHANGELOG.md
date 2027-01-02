@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 530: rapikan grafik EQ Hi-Fi 78
+
+- Titik pita tepi tak lagi keluar layar; garis lebih tebal; label naik; slider pita jingga (tak lagi merah muda).
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 529: grafik Equalizer Hi-Fi 78
 
 - Layar kaca gelap, kurva tiga warna, titik pita bergaya kenop. Tema lain tidak berubah.
@@ -73,10 +78,4 @@
 ## Batch 516: latar tambang vulkanik realistis
 
 - Latar Obsidian diganti gambar render: lorong batu, penyangga kayu, rel, kristal, dan sungai lava.
-- NOT VERIFIED (CI/HP).
-
-## Batch 515: latar tambang menyatu dan tema Aurora Glass baru
-
-- Latar Obsidian dilukis ulang sebagai satu lorong dengan satu titik perspektif.
-- Aurora Glass mendapat kaca patri berbeda di tiap panel, latar kaca mengalir, dan tombol berkeping kaca.
 - NOT VERIFIED (CI/HP).

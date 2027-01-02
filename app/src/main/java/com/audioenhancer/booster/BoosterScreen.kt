@@ -3233,6 +3233,7 @@ private fun EqBandSlider(
     onBandChange: (Int, Short) -> Unit
 ) {
     val level = levels[band]
+    val hifi = LocalAppThemeStyle.current == AppThemeStyle.STUDIO_EQ
     // Batch 189: `graphicsLayer()` = layer render per band — geser 1 slider hanya me-rekam ulang band itu,
     // bukan seluruh kartu EQ (kurva + 5 slider + permukaan pelat).
     // Batch 292: jarak antar band 16dp (di LUAR layer) + jarak label->slider 0dp. Terukur dari screenshot v290: label
@@ -3256,8 +3257,8 @@ private fun EqBandSlider(
             },
             valueRange = levelMin.toFloat()..levelMax.toFloat(),
             step = 50f,
-            accentColor = EqualizerAccent,
-            accentColor2 = EqualizerAccent2,
+            accentColor = if (hifi) MaterialTheme.colorScheme.primary else EqualizerAccent,
+            accentColor2 = if (hifi) MaterialTheme.colorScheme.primary else EqualizerAccent2,
             wrapInCard = false
         )
     }
