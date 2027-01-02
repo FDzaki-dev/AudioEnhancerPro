@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 524: ukuran dipangkas, gambar jadi WebP
+
+- 82 gambar PNG (ornamen tema, ubin, ikon) dikonversi ke WebP kualitas 85, transparansi utuh: 4.25 MB -> 0.92 MB. Nama resource tidak berubah.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 523: rel navigasi dipoles (mockup rev7)
 
 - Dinding rel lebih tebal dan melebur ke muka tanpa garis; bayangan halus dan tak lagi terpotong di sisi; kilap satin.
