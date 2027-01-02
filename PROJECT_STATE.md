@@ -388,3 +388,6 @@ Belum diuji di HP: saklar rekam log latar belakang (B484); tren RAM di X6855/SM-
 
 ## [RESUME POINT] Batch 530
 - BUG grafik/slider EQ -> diperbaiki, NOT VERIFIED -> NEXT: lembar bawah EQ (badan hitam, kepala abu), tombol Reset, layar gain+fader, 5 preset.
+
+## [RESUME POINT] Batch 531
+- FEAT lembar EQ + Reset Hi-Fi 78 (mockup v2, ACC bersyarat: hasil HP harus lebih bagus dari screenshot B530) -> NOT VERIFIED -> NEXT: screenshot HP dibandingkan mockup; lalu layar gain+fader, 5 preset.

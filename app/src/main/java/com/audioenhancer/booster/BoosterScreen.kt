@@ -12,6 +12,17 @@ package com.audioenhancer.booster
 // Batch 31: ThemeModeToggle DIHAPUS — app WAJIB dark-mode, tidak ada lagi pilihan
 // terang/ikuti sistem (lihat PROJECT_STATE.md).
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.viewinterop.AndroidView
 import android.widget.FrameLayout
@@ -3168,17 +3179,19 @@ private fun EqualizerSection(
                 // tiap slider band membaca `levels[band]` di scope `EqBandSlider` miliknya sendiri.
                 val allFlat by remember(bandCount, resetKey, resetLevel) { derivedStateOf { levels.all { it == resetLevel } } }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    SkeuOutlinedButton(
-                        onClick = {
-                            for (band in 0 until bandCount) {
-                                levels[band] = resetLevel
-                                onBandChange(band, resetLevel)
-                            }
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        },
-                        enabled = !allFlat
-                    ) {
-                        Text(stringResource(R.string.eq_reset))
+                    val resetAll = {
+                        for (band in 0 until bandCount) {
+                            levels[band] = resetLevel
+                            onBandChange(band, resetLevel)
+                        }
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    }
+                    if (LocalAppThemeStyle.current == AppThemeStyle.STUDIO_EQ) {
+                        HifiResetKey(enabled = !allFlat, onClick = resetAll)
+                    } else {
+                        SkeuOutlinedButton(onClick = resetAll, enabled = !allFlat) {
+                            Text(stringResource(R.string.eq_reset))
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -3266,3 +3279,48 @@ private fun EqBandSlider(
 
 internal fun formatFreqLabel(hz: Int): String =
     if (hz >= 1000) "${hz / 1000} kHz" else "$hz Hz"
+
+private val HifiKeyFace = listOf(Color(0xFF46587F), Color(0xFF2D3B5C), Color(0xFF243049))
+private val HifiKeyRim = listOf(Color(0xFFC9D3E6), Color(0xFF5A6A8C), Color(0xFF2A344C))
+private val HifiKeyWall = Color(0xFF0A0F1B)
+private val HifiKeyText = Color(0xFFFFF1E4)
+private const val HIFI_KEY_DISABLED_ALPHA = 0.45f
+
+/** B531: tombol Reset Hi-Fi 78 (tuts navy timbul + lampu jingga; lampu padam saat semua pita sudah rata). Area sentuh 48 dp. */
+@Composable
+private fun HifiResetKey(enabled: Boolean, onClick: () -> Unit) {
+    val lamp = if (enabled) MaterialTheme.colorScheme.primary else HifiKeyWall
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            modifier = Modifier
+                .drawWithCache {
+                    val radius = CornerRadius(11.dp.toPx())
+                    val face = Brush.verticalGradient(HifiKeyFace)
+                    val rim = Brush.verticalGradient(HifiKeyRim)
+                    val stroke = Stroke(width = 1.5.dp.toPx())
+                    val wall = 4.dp.toPx()
+                    onDrawBehind {
+                        drawRoundRect(HifiKeyWall, topLeft = Offset(0f, wall), cornerRadius = radius)
+                        drawRoundRect(face, cornerRadius = radius)
+                        drawRoundRect(rim, cornerRadius = radius, style = stroke)
+                    }
+                }
+                .heightIn(min = 40.dp)
+                .padding(horizontal = 18.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(Modifier.size(8.dp).drawBehind { drawCircle(lamp) })
+            Text(
+                stringResource(R.string.eq_reset),
+                color = if (enabled) HifiKeyText else HifiKeyText.copy(alpha = HIFI_KEY_DISABLED_ALPHA),
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+    }
+}

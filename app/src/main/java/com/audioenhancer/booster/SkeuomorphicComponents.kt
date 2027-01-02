@@ -45,6 +45,7 @@ package com.audioenhancer.booster
 // 4. Glow (§18) HANYA buat state aktif/selected/focused, alpha direstrain — bukan
 //    material, bukan Color.White.
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.mutableIntStateOf
@@ -3666,6 +3667,7 @@ private fun SkeuSliderTrack(
     // Batch 180: depth != null = alur CEKUNG fisik (lantai gelap + bibir luar + bayangan dalam di
     // ATAS bagian terisi, jadi isian pun terlihat tenggelam di alur).
     val depth = tokens.depth
+    val hifi = LocalAppThemeStyle.current == AppThemeStyle.STUDIO_EQ
     if (depth != null) {
         // Batch 373 (Fase 4 relief): trek = SUMUR cekung mesin relief (`reliefRecessed`, bayangan dalam 2 dp agar trek 14 dp tidak tertelan),
         // isian = lantai berwarna aksen fitur (`activeColor`; aksen per-fitur TETAP independen dari tema) yang digambar DI ATAS sumur di dalam
@@ -3678,6 +3680,15 @@ private fun SkeuSliderTrack(
                 .fillMaxWidth()
                 // B226: trek 10 -> 14dp supaya siluet khas tema (pojok besar-kecil) terbaca; thumb 22dp tetap lebih tinggi.
                 .height(14.dp)
+                // B531: Hi-Fi 78, penanda titik nol di atas dan bawah trek (hanya slider plus-minus).
+                .then(if (hifi && fillOrigin != null) Modifier.drawBehind {
+                    val x = size.width * fillOriginFraction(sliderState, fillOrigin)
+                    val gap = 4.dp.toPx()
+                    val len = 4.dp.toPx()
+                    val stroke = 2.dp.toPx()
+                    drawLine(HifiTick, Offset(x, -gap - len), Offset(x, -gap), stroke)
+                    drawLine(HifiTick, Offset(x, size.height + gap), Offset(x, size.height + gap + len), stroke)
+                } else Modifier)
                 .reliefRecessed(relief, shape, insetDp = RELIEF_TRACK_INSET_DP)
                 .depthGrainOn(depth, shape)
                 // Jalur isian dipanggang SEKALI selebar trek; tiap frame geser hanya memindah `clipRect` (gunting GPU): 0 Path baru, 0 `clipPath`.
@@ -3759,6 +3770,10 @@ private fun SkeuSliderThumb(accentColor: Color, enabled: Boolean) {
     // Batch 373 (Fase 4 relief): thumb = lempeng timbul mesin relief (`reliefRaised`, ekstrusi padat ke kanan-bawah, bibir kiri-atas terang)
     // dengan titik aksen fitur di tengah (isyarat aktif/nonaktif a11y tetap warna + posisi). Bentuk knob tema (`knobShape`) dipertahankan.
     val depth = tokens.depth
+    if (LocalAppThemeStyle.current == AppThemeStyle.STUDIO_EQ) {
+        HifiSliderThumb(accentColor.copy(alpha = ringAlpha))
+        return
+    }
     if (depth != null) {
         Box(
             modifier = Modifier
@@ -3790,6 +3805,43 @@ private fun SkeuSliderThumb(accentColor: Color, enabled: Boolean) {
             .clip(shape)
             .background(dialBrush)
             .border(2.dp, accentColor.copy(alpha = ringAlpha), shape)
+    )
+}
+
+private val HifiTick = Color(0xFF7586A6)
+private val HifiGrip = Color(0xFFC9D3E6)
+private val HifiThumbFace = listOf(Color(0xFF7586A6), Color(0xFF3A4864), Color(0xFF222C42))
+private val HifiThumbShade = Color(0xFF060A12)
+
+/** Kenop logam Hi-Fi 78: lebar = [SkeuSliderThumbSize] (hit-test tetap), tinggi 29 dp, garis tengah = aksen fitur. */
+@Composable
+private fun HifiSliderThumb(accent: Color) {
+    Box(
+        Modifier
+            .size(width = SkeuSliderThumbSize, height = 29.dp)
+            .drawWithCache {
+                val radius = CornerRadius(6.dp.toPx())
+                val face = Brush.verticalGradient(HifiThumbFace)
+                val rim = Stroke(width = 1.5.dp.toPx())
+                val drop = 3.dp.toPx()
+                val grip = 2.dp.toPx()
+                onDrawBehind {
+                    drawRoundRect(HifiThumbShade, topLeft = Offset(0f, drop), cornerRadius = radius)
+                    drawRoundRect(face, cornerRadius = radius)
+                    drawRoundRect(HifiTick, cornerRadius = radius, style = rim)
+                    listOf(0.3f, 0.7f).forEach { at ->
+                        val x = size.width * at
+                        drawLine(HifiGrip, Offset(x, size.height * 0.28f), Offset(x, size.height * 0.72f), grip, StrokeCap.Round)
+                    }
+                    drawLine(
+                        accent,
+                        Offset(size.width / 2f, size.height * 0.26f),
+                        Offset(size.width / 2f, size.height * 0.74f),
+                        3.dp.toPx(),
+                        StrokeCap.Round
+                    )
+                }
+            }
     )
 }
 

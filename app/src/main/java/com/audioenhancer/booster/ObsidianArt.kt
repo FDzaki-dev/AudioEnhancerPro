@@ -1,5 +1,7 @@
 package com.audioenhancer.booster
 
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.graphics.lerp
@@ -328,11 +330,17 @@ internal fun Modifier.bakedSheetFace(base: Color, light: Color): Modifier {
     }
     val resources = LocalContext.current.resources
     val image = remember(art) { art?.let { ImageBitmap.imageResource(resources, it) } }
+    // B531: Hi-Fi 78 = pelat navy bersikat + bibir baja (tanpa kilau abu di atas dan dasar hampir hitam).
+    val hifi = LocalAppThemeStyle.current == AppThemeStyle.STUDIO_EQ
     return drawWithCache {
         val width = size.width.roundToInt().coerceAtLeast(1)
         val height = size.height.roundToInt().coerceAtLeast(1)
         val baked = ImageBitmap(width, height)
         CanvasDrawScope().draw(this, layoutDirection, Canvas(baked), size) {
+            if (hifi) {
+                drawHifiFaceplate()
+                return@draw
+            }
             drawRect(Brush.verticalGradient(listOf(lerp(base, light, 0.16f), base, lerp(base, Color.Black, 0.35f))))
             if (image != null) {
                 val scale = maxOf(size.width / image.width, size.height / image.height)
@@ -358,9 +366,42 @@ internal fun Modifier.bakedSheetFace(base: Color, light: Color): Modifier {
 }
 
 /** Kartu di dalam lembar: hanya bibir terang-gelap (tanpa isian), jadi berdimensi tanpa menambah lapisan di seluruh bidang. */
-internal fun Modifier.sheetCardEdge(shape: Shape, light: Color): Modifier = drawWithCache {
+@Composable
+internal fun Modifier.sheetCardEdge(shape: Shape, light: Color): Modifier =
+    if (LocalAppThemeStyle.current == AppThemeStyle.STUDIO_EQ) hifiSunkPanel() else drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
     val rim = Brush.verticalGradient(listOf(light.copy(alpha = 0.65f), light.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.70f)))
     val stroke = Stroke(width = 2.dp.toPx())
     onDrawBehind { drawOutline(outline, rim, style = stroke) }
+}
+
+private val HifiPlate = listOf(Color(0xFF31426A), Color(0xFF202C47), Color(0xFF192338), Color(0xFF151D30))
+private val HifiPanel = listOf(Color(0xFF111928), Color(0xFF162034))
+private val HifiPanelLip = Color(0xFF080C15)
+private val HifiSteel = Color(0xFFC9D3E6)
+
+/** Pelat depan Hi-Fi 78; hanya dipanggil saat memanggang bitmap lembar (bukan per frame). */
+private fun DrawScope.drawHifiFaceplate() {
+    drawRect(Brush.verticalGradient(HifiPlate))
+    val grain = Color.White.copy(alpha = 0.035f)
+    val step = 7.dp.toPx() / 2f
+    var y = step
+    var shift = 0f
+    while (y < size.height) {
+        drawLine(grain, Offset(shift, y), Offset(size.width, y), strokeWidth = 1f)
+        y += step
+        shift = (shift + size.width * 0.37f) % (size.width * 0.6f)
+    }
+    drawRect(HifiSteel, size = Size(size.width, 2.dp.toPx()))
+}
+
+/** Panel cekung di dalam pelat: isian gelap + bibir hitam, sudut 20 dp. */
+private fun Modifier.hifiSunkPanel(): Modifier = drawWithCache {
+    val radius = CornerRadius(20.dp.toPx())
+    val fill = Brush.verticalGradient(HifiPanel)
+    val lip = Stroke(width = 2.dp.toPx())
+    onDrawBehind {
+        drawRoundRect(fill, cornerRadius = radius)
+        drawRoundRect(HifiPanelLip, cornerRadius = radius, style = lip)
+    }
 }

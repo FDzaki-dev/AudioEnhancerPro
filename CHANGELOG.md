@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 531: lembar bawah dan tombol Reset Hi-Fi 78
+
+- Lembar: pelat navy bersikat + bibir baja; kartu jadi panel cekung. Grafik berbingkai logam, kenop slider logam + penanda 0 mB, tombol Reset tuts navy berlampu. Tema lain tidak berubah.
+- 4 file kode: mockup v2 (ACC) mencakup lembar, grafik, slider, dan tombol yang tersebar di 4 file.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 530: rapikan grafik EQ Hi-Fi 78
 
 - Titik pita tepi tak lagi keluar layar; garis lebih tebal; label naik; slider pita jingga (tak lagi merah muda).

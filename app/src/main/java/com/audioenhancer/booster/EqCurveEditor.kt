@@ -14,6 +14,7 @@ package com.audioenhancer.booster
 // backend get/set-band-level + range + center freq SUDAH lengkap sejak lama (Batch 87),
 // fitur ini murni tambahan visual di layer UI.
 
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -161,6 +162,7 @@ internal fun EqCurveEditor(
     val strokeBrush = remember(accent, accent2) { Brush.horizontalGradient(colors = listOf(accent, accent2)) }
     val curveStroke = remember(density) { Stroke(width = with(density) { 2.5.dp.toPx() }) }
     val curvePath = remember { Path() }
+    val bezelBrush = remember { Brush.verticalGradient(listOf(Color(0xFFC9D3E6), Color(0xFF5A6A8C), Color(0xFF2A344C))) }
     val fillPath = remember { Path() }
     val ys = remember(bandCount) { FloatArray(bandCount) }
 
@@ -276,6 +278,15 @@ internal fun EqCurveEditor(
                     drawPath(path = curvePath, color = color, style = Stroke(width = 4.dp.toPx()))
                 }
             }
+            // B531: bingkai logam, digambar di atas ujung kurva dan di bawah titik pita.
+            val bezel = 2.dp.toPx()
+            drawRoundRect(
+                brush = bezelBrush,
+                topLeft = Offset(bezel / 2f, bezel / 2f),
+                size = Size(w - bezel, h - bezel),
+                cornerRadius = CornerRadius(14.dp.toPx()),
+                style = Stroke(width = bezel)
+            )
         } else {
             drawPath(path = fillPath, brush = fillBrush, style = Fill)
             drawPath(path = curvePath, brush = strokeBrush, style = curveStroke)
