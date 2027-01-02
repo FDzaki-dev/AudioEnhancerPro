@@ -276,32 +276,6 @@ internal val ObsidianSwitchShape = GenericShape { size, _ ->
     close()
 }
 
-/** Bilah tab. */
-internal val ObsidianBarShape = GenericShape { size, _ ->
-    val d = size.height / 36f
-    val w = size.width
-    val h = size.height
-    moveTo(10 * d, 0f)
-    lineTo(w - 10 * d, 0f)
-    lineTo(w, 10 * d)
-    lineTo(w - 10 * d, h)
-    lineTo(10 * d, h)
-    lineTo(0f, 24 * d)
-    close()
-}
-
-/** Penanda tab terpilih (empat sisi miring). */
-internal val ObsidianTabShape = GenericShape { size, _ ->
-    val d = size.height / 32f
-    val w = size.width
-    val h = size.height
-    moveTo(0f, 4 * d)
-    lineTo(w - 6 * d, 2 * d)
-    lineTo(w, h)
-    lineTo(3 * d, h)
-    close()
-}
-
 internal val ObsidianEmber = Color(0xFFFF7A3D)
 internal val ObsidianHot = Color(0xFFFFD08A)
 internal val ObsidianLava = Brush.verticalGradient(listOf(Color(0xFFFFB060), Color(0xFFE0481C)))

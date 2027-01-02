@@ -2672,7 +2672,7 @@ internal fun rememberAppHaptics(): AppHaptics {
 }
 
 /** Tinggi minimum satu tab (sama dgn kunci tab B184-B190). */
-private val DepthTabMinHeight = 42.dp
+private val DepthTabMinHeight = 48.dp
 
 /** Proyeksi kecepatan lepas-jari (detik) utk memilih tab tujuan saat drag dilepas (flick pendek tetap pindah tab). */
 private const val DepthTabFlingProjectionSec = 0.12f
@@ -2740,7 +2740,7 @@ private fun DepthTabLabelRow(
                         val maxLines = if (label.contains(' ')) 2 else 1
                         if (result.lineCount > maxLines && fit.floatValue > TAB_LABEL_MIN_SCALE) fit.floatValue -= TAB_LABEL_SCALE_STEP
                     },
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.ExtraBold,
                     color = color,
                     // Batch 435: di font besar label membungkus, bukan terpotong.
                     textAlign = TextAlign.Center
@@ -2777,8 +2777,8 @@ private fun Modifier.depthTabReveal(
 
 /** Bilah tab fisik: palung CEKUNG berisi SATU kunci timbul (pill) yang MELUNCUR antar tab (spring, tanpa overshoot)
  *  dan bisa DI-DRAG mengikuti jari; warna label berganti lewat clip di tepi pill (B191, mengikuti video referensi
- *  user). Berlaku di SEMUA tema berkedalaman fisik (`depth != null` = keenam tema sejak B187); bentuk pill = sudut
- *  tema (chamfer/membulat). Tap = pilih tab di titik sentuh; geser horizontal = pill ikut jari, lepas -> snap ke tab
+ *  user). Berlaku di SEMUA tema berkedalaman fisik (`depth != null` = keenam tema sejak B187); bentuk pill = kapsul
+ *  (Batch 522). Tap = pilih tab di titik sentuh; geser horizontal = pill ikut jari, lepas -> snap ke tab
  *  terdekat (+ proyeksi kecepatan); geser vertikal diserahkan ke scroll halaman. `depth == null` -> [legacy]
  *  (ScrollableTabRow lama apa adanya). */
 @Composable
@@ -2794,10 +2794,9 @@ internal fun SkeuTabBar(
         legacy()
         return
     }
-    val trough = if (tokens.isObsidian) ObsidianBarShape else depthCornerShape(depth, depth.panelCorner)
-    // Batch 467: sudut pil sepusat dengan bilah (radius bilah dikurangi jarak 5 dp).
-    val keyCorner = minOf(depth.keyCorner, depth.panelCorner - 5.dp).coerceAtLeast(2.dp)
-    val keyShape = if (tokens.isObsidian) ObsidianTabShape else depthCornerShape(depth, keyCorner)
+    // Batch 522: rel kapsul penuh di semua tema (radius selalu sepusat).
+    val trough = RoundedCornerShape(percent = 50)
+    val keyShape = trough
     val count = labels.items.size.coerceAtLeast(1)
     val scope = rememberCoroutineScope()
     val haptics = rememberAppHaptics()
@@ -2829,21 +2828,20 @@ internal fun SkeuTabBar(
     val labelFit = remember(labels, screenWidth, fontScale, typography) { mutableFloatStateOf(1f) }
     // Batch 463 (koreksi user: dulu terbalik): bilah = lempeng timbul relief; tab TERPILIH = sumur cekung yang meluncur.
     // Kontrak gestur/glide B191-B195 TIDAK berubah, hanya lapisan visual.
-    val relief = LocalReliefTokens.current
+    val baseRelief = LocalReliefTokens.current
+    val relief = remember(baseRelief, tokens.isObsidian) { if (tokens.isObsidian) baseRelief.copy(accent = ObsidianEmber) else baseRelief }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             // Batch 465: ruang bawah untuk dinding + bayangan kontak cembung.
-            .padding(bottom = 6.dp)
+            .padding(bottom = 10.dp)
             .reliefConvex(relief, trough)
             .clip(trough)
-            // Batch 389: butiran palung (alur ukir hanya di pil, agar tak bersilangan).
-            .depthPlateSurface(depth, depth.panelCorner, DepthPartsGrain)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(5.dp)
+                .padding(6.dp)
                 .selectableGroup()
                 .pointerInput(count) {
                     awaitEachGesture {
@@ -2927,26 +2925,13 @@ internal fun SkeuTabBar(
                         .fillMaxHeight()
                         .graphicsLayer { translationX = position.value * size.width }
                         .reliefConcave(relief, keyShape)
-                        // Batch 389: butiran + alur ukir pil ikut meluncur bersama layer pil; dipanggang sekali per ukuran.
-                        .clip(keyShape)
-                        .depthPlateSurface(depth, keyCorner, DepthPartsRelief)
-                        .then(
-                            if (tokens.isObsidian) {
-                                Modifier.drawBehind {
-                                    val y = size.height - 4.dp.toPx()
-                                    drawLine(ObsidianEmber, Offset(size.width * 0.22f, y), Offset(size.width * 0.78f, y), strokeWidth = 2.4.dp.toPx())
-                                }
-                            } else {
-                                Modifier
-                            }
-                        )
                 )
             }
             // 2) label redup, digambar HANYA di luar pill.
             DepthTabLabelRow(
                 labels = labels,
                 // Batch 467: diterangkan agar terbaca di bahu bilah yang berkilap.
-                color = lerp(tokens.mutedText, Color.White, 0.22f),
+                color = lerp(tokens.mutedText, Color.White, 0.45f),
                 selectedIndex = selectedIndex,
                 interactive = true,
                 onSelect = { latestOnSelect(it) },

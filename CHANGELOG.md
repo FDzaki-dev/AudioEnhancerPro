@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 522: rel navigasi baru, kapsul 3D
+
+- Bilah tab digambar ulang: badan cembung berdinding tebal dengan kilau tepi dan bayangan lunak; tab terpilih jadi sumur dalam berpendar dengan bilah aksen.
+- Bentuk kapsul di semua tema; lapisan butiran lama di bilah dibuang (tidak ditumpuk). Tinggi tab 48 dp.
+- NOT VERIFIED (CI/HP).
+
 ## Batch 521: lembar bawah kembali berdimensi, temuan CI dibereskan
 
 - Lembar bawah memakai latar tema, gradasi, dan kilau tepi yang digambar sekali; kartu di dalamnya berbibir.
