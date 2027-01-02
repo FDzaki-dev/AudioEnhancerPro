@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.ShaderBrush
@@ -487,20 +489,20 @@ val NeumoScreenBackgroundBrush: Brush = SolidColor(NeumoBackground)
 //  - Aksen Glow (Aktif) #39FF14 (hijau lime elektrik, lampu indikator)
 // ============================================================================
 
-val StudioEqBackground = Color(0xFF1E222A)
-val StudioEqDarkShadow = Color(0xFF14171D)
-val StudioEqLightShadow = Color(0xFF282D37)
+val StudioEqBackground = Color(0xFFCFCDC7)
+val StudioEqDarkShadow = Color(0xFFADABA5)
+val StudioEqLightShadow = Color(0xFFEDEBE5)
 
 /** Hijau lime elektrik — dipakai KHUSUS buat elemen "menyala/aktif" (ring glow
  *  power button ditekan, primaryGlow, indikator level) — meniru lampu LED VU-meter
  *  papan mixer studio, BUKAN warna permukaan panel (panel tetap netral abu-abu
  *  studio gelap, hijau cuma nyala pas ada state aktif — sesuai deskripsi user
  *  "hijau neon ... kesan frekuensi audio presisi & aman"). */
-val StudioEqAccent = Color(0xFF39FF14)
+val StudioEqAccent = Color(0xFF9A3A06)
 
-val StudioEqTextPrimary = Color(0xFFF0F2F5)
-val StudioEqTextSecondary = Color(0xFFCCD0D8)
-val StudioEqTextMuted = Color(0xFFB2B8C0)
+val StudioEqTextPrimary = Color(0xFF17130F)
+val StudioEqTextSecondary = Color(0xFF2E2923)
+val StudioEqTextMuted = Color(0xFF45403A)
 
 /** Fill panel/kartu — gradient 3-stop TERANG(atas)->base->GELAP(bawah), persis
  *  arah yang dideskripsikan user ("Dark Shadow: bayangan sudut bawah" / "Light
@@ -2383,7 +2385,7 @@ internal fun NeumoGroveBackdropLayer(modifier: Modifier = Modifier) {
     )
 }
 
-/** Latar "rak konsol": garis skala dB dan penganalisis spektrum 31 pita di dasar layar. Statis, satu layer luring. */
+/** Latar Hi-Fi 78: aluminium sikat diapit pipi kayu walnut. Statis, dibangun sekali di cache gambar, satu layer luring. */
 @Composable
 internal fun StudioRackBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
     Box(
@@ -2395,33 +2397,29 @@ internal fun StudioRackBackdropLayer(screenBrush: Brush, grainAlpha: Float, modi
                 val dp = 1.dp.toPx()
                 val w = size.width
                 val h = size.height
-                val slot = w / 31f
-                val segment = 6f * dp
-                val bars = Path()
-                val peaks = Path()
-                for (band in 0 until 31) {
-                    val level = 5 + ((sin(band * 0.55f) * 4f + sin(band * 1.7f) * 2f + 6f).toInt())
-                    val left = band * slot + slot * 0.2f
-                    val right = band * slot + slot * 0.8f
-                    for (step in 0 until level) {
-                        val bottom = h - step * segment
-                        bars.addRect(Rect(left, bottom - segment * 0.6f, right, bottom))
-                    }
-                    val top = h - (level + 1) * segment
-                    peaks.addRect(Rect(left, top - 2f * dp, right, top))
+                val light = Path()
+                val dark = Path()
+                var y = dp
+                var line = 0
+                while (y < h) {
+                    val path = if (line % 2 == 0) light else dark
+                    path.moveTo(0f, y)
+                    path.lineTo(w, y)
+                    y += if (line % 5 == 0) 1.6f * dp else 1.2f * dp
+                    line++
                 }
-                val grid = Path().apply {
-                    for (line in 1..7) {
-                        val y = h * line / 8f
-                        moveTo(0f, y)
-                        lineTo(w, y)
-                    }
-                }
-                val hair = Stroke(width = 1f * dp)
+                val hair = Stroke(width = 0.6f * dp)
+                val cheek = 10f * dp
+                val wood = Brush.horizontalGradient(
+                    listOf(Color(0xFF2B1408), Color(0xFF8A4B24), Color(0xFF3A1D0C)),
+                    startX = 0f,
+                    endX = cheek
+                )
                 onDrawBehind {
-                    drawPath(grid, Color.White.copy(alpha = 0.025f), style = hair)
-                    drawPath(bars, StudioEqAccent.copy(alpha = 0.07f))
-                    drawPath(peaks, StudioEqAccent.copy(alpha = 0.22f))
+                    drawPath(light, Color.White.copy(alpha = 0.30f), style = hair)
+                    drawPath(dark, Color(0xFF55544F).copy(alpha = 0.18f), style = hair)
+                    drawRect(wood, size = Size(cheek, h))
+                    translate(left = w - cheek) { drawRect(wood, size = Size(cheek, h)) }
                 }
             }
             .then(if (grainAlpha > 0f) Modifier.skeuBackdropGrain(grainAlpha) else Modifier)
@@ -2615,24 +2613,24 @@ private val RadicalDarkColors = darkColorScheme(
  *  hijau terang), `primaryContainer` olive-dark desaturated (bukan hijau terang
  *  penuh — container tetap "quiet", nyala penuh cuma dipegang `primaryGlow`/ring
  *  aktif di SkeuTokens, konsisten sama deskripsi user "lampu indikator"). */
-private val StudioEqDarkColors = darkColorScheme(
+private val StudioEqDarkColors = lightColorScheme(
     primary = StudioEqAccent,
-    onPrimary = Color(0xFF0A1408),
-    primaryContainer = Color(0xFF223A18),
-    onPrimaryContainer = Color(0xFFDFFFDA),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFF3D3B0),
+    onPrimaryContainer = Color(0xFF3A1500),
     secondary = StudioEqTextSecondary,
-    onSecondary = Color(0xFF0A1408),
+    onSecondary = Color(0xFFFFFFFF),
     background = StudioEqBackground,
     onBackground = StudioEqTextPrimary,
     surface = StudioEqBackground,
     onSurface = StudioEqTextPrimary,
     surfaceVariant = StudioEqLightShadow,
     onSurfaceVariant = StudioEqTextSecondary,
-    error = Color(0xFFFF6B6B),
+    error = Color(0xFF9B1C12),
     onError = Color.White,
-    errorContainer = Color(0xFF4A1616),
-    onErrorContainer = Color(0xFFFFD8D8),
-    outline = StudioEqLightShadow
+    errorContainer = Color(0xFFF6D5D0),
+    onErrorContainer = Color(0xFF410800),
+    outline = Color(0xFF6B6963)
 )
 
 private val DarkColors = darkColorScheme(

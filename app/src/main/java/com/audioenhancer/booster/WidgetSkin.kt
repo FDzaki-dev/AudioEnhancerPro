@@ -11,7 +11,7 @@ enum class WidgetSkin(val key: String, val label: String, @ColorRes val accent: 
     AMBER("amber", "Amber Deck", R.color.widget_amber_accent),
     CATHEDRAL("cathedral", "Aurora Cathedral", R.color.widget_cathedral_accent),
     PINE("pine", "Misty Pine", R.color.widget_pine_accent),
-    STUDIO("studio", "Studio Equalizer", R.color.widget_studio_accent),
+    STUDIO("studio", "Hi-Fi 78", R.color.widget_studio_accent),
     SERENE("serene", "Serene M3", R.color.widget_serene_accent),
     DUSK("dusk", "Cosmic Dusk", R.color.widget_dusk_accent),
     SYNTH("synth", "Synthwave Noir", R.color.widget_synth_accent),
