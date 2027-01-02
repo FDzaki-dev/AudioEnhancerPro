@@ -163,8 +163,8 @@ class MainActivity : ComponentActivity() {
             // SideEffect resync karena darkTheme tidak lagi bisa berubah runtime.
             SideEffect {
                 val controller = WindowCompat.getInsetsController(window, window.decorView)
-                controller.isAppearanceLightStatusBars = appThemeStyle == AppThemeStyle.STUDIO_EQ
-                controller.isAppearanceLightNavigationBars = appThemeStyle == AppThemeStyle.STUDIO_EQ
+                controller.isAppearanceLightStatusBars = false
+                controller.isAppearanceLightNavigationBars = false
             }
 
             AudioEnhancerTheme(useDynamicColor = useDynamicColor, themeStyle = appThemeStyle, auroraPhase = viewModel.auroraPhase) {
@@ -511,7 +511,7 @@ private fun FlatBackdropLayer(screenBrush: Brush, grainAlpha: Float) {
         OldMoneyClubBackdropLayer(screenBrush, grainAlpha)
         return
     }
-    // Batch 526: Hi-Fi 78 = aluminium sikat + walnut.
+    // Batch 526: Hi-Fi 78 = bidang biru/hitam + walnut.
     if (screenBrush === StudioEqScreenBackgroundBrush) {
         StudioRackBackdropLayer(screenBrush, grainAlpha)
         return

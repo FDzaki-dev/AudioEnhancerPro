@@ -175,21 +175,6 @@ private val ReliefSynthwave = ReliefTokens(
 )
 
 /** Subzero Cartography: hex persis dari spesifikasi; aksen blok = Boreal Teal, dinding = Deep Fjord, kunci = Glacial Ice. */
-/** Batch 527: Hi-Fi 78 bertema terang. `buildReliefTokens` hanya menghasilkan tangga gelap, jadi tokennya eksplisit. */
-private val ReliefHifi = ReliefTokens(
-    recessedBg = Color(0xFFBAB8B1),
-    canvasBg = StudioEqBackground,
-    raisedBg = Color(0xFFDAD8D2),
-    rimLight = Color(0xFFFFFFFF),
-    rimDark = Color(0xFF8B8982),
-    extrude1 = Color(0xFFAAA8A1),
-    extrude2 = Color(0xFF93918A),
-    extrude3 = Color(0xFF7B7972),
-    accent = StudioEqAccent,
-    accentWall = Color(0xFF5C2203),
-    accentRim = Color(0xFFF0A36C)
-)
-
 private val ReliefSubzero = ReliefTokens(
     recessedBg = SubzeroWell,
     canvasBg = SubzeroCanvas,
@@ -244,7 +229,7 @@ internal fun reliefTokensFor(style: AppThemeStyle, auroraPhase: Int = 0): Relief
     AppThemeStyle.AMOLED_GLASS -> reliefTokensFrom(GlassBase, MidnightBlueAccent)
     AppThemeStyle.RADICAL_SKEUO -> reliefTokensFrom(RadicalSurface, RadicalAccent)
     AppThemeStyle.SKEUOMORPHISM -> reliefTokensFrom(NeumoBackground, NeumoMistyPine)
-    AppThemeStyle.STUDIO_EQ -> ReliefHifi
+    AppThemeStyle.STUDIO_EQ -> reliefTokensFrom(StudioEqBackground, StudioEqAccent)
     AppThemeStyle.SERENE_M3 -> reliefTokensFrom(SereneBackground, SereneAccent)
     AppThemeStyle.OLD_MONEY -> reliefTokensFrom(OldMoneyBackground, OldMoneyAccent)
     AppThemeStyle.SPACE -> reliefTokensFrom(SpaceBackground, SpaceAccent)

@@ -21,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -489,20 +488,20 @@ val NeumoScreenBackgroundBrush: Brush = SolidColor(NeumoBackground)
 //  - Aksen Glow (Aktif) #39FF14 (hijau lime elektrik, lampu indikator)
 // ============================================================================
 
-val StudioEqBackground = Color(0xFFCFCDC7)
-val StudioEqDarkShadow = Color(0xFFADABA5)
-val StudioEqLightShadow = Color(0xFFEDEBE5)
+val StudioEqBackground = Color(0xFF1A2438)
+val StudioEqDarkShadow = Color(0xFF101726)
+val StudioEqLightShadow = Color(0xFF2A3752)
 
 /** Hijau lime elektrik — dipakai KHUSUS buat elemen "menyala/aktif" (ring glow
  *  power button ditekan, primaryGlow, indikator level) — meniru lampu LED VU-meter
  *  papan mixer studio, BUKAN warna permukaan panel (panel tetap netral abu-abu
  *  studio gelap, hijau cuma nyala pas ada state aktif — sesuai deskripsi user
  *  "hijau neon ... kesan frekuensi audio presisi & aman"). */
-val StudioEqAccent = Color(0xFF9A3A06)
+val StudioEqAccent = Color(0xFFFF9B4A)
 
-val StudioEqTextPrimary = Color(0xFF17130F)
-val StudioEqTextSecondary = Color(0xFF2E2923)
-val StudioEqTextMuted = Color(0xFF45403A)
+val StudioEqTextPrimary = Color(0xFFF0F2F5)
+val StudioEqTextSecondary = Color(0xFFCCD0D8)
+val StudioEqTextMuted = Color(0xFFB2B8C0)
 
 /** Fill panel/kartu — gradient 3-stop TERANG(atas)->base->GELAP(bawah), persis
  *  arah yang dideskripsikan user ("Dark Shadow: bayangan sudut bawah" / "Light
@@ -1045,16 +1044,16 @@ val StudioEqCardOrnament = DepthOrnament(
 val StudioEqDepth = DepthStyle(
     lightX = -0.5522f,
     lightY = -0.8337f,
-    faceTop = Color(0xFFE4E2DC),
-    faceBottom = Color(0xFFC6C4BD),
-    rimLight = Color(0xFFFFFFFF),
-    rimLightAlpha = 0.80f,
-    rimShade = Color(0xFF5E5C56),
-    rimShadeAlpha = 0.40f,
+    faceTop = Color(0xFF34425E),
+    faceBottom = Color(0xFF232D42),
+    rimLight = Color(0xFFF0F2F5),
+    rimLightAlpha = 0.34f,
+    rimShade = Color(0xFF070A12),
+    rimShadeAlpha = 0.55f,
     bevelWidth = 1.6.dp,
-    castShadow = Color(0xFF55524B),
-    wellFloor = Color(0xFFB4B2AB),
-    knobShade = Color(0xFF8F8D86),
+    castShadow = Color(0xFF04070D),
+    wellFloor = Color(0xFF0C111C),
+    knobShade = Color(0xFF4C5A75),
     grainAlpha = 0.04f,
     frameInset = 0.dp,
     corner = DepthCorner.ROUND,
@@ -2385,7 +2384,7 @@ internal fun NeumoGroveBackdropLayer(modifier: Modifier = Modifier) {
     )
 }
 
-/** Latar Hi-Fi 78: aluminium sikat diapit pipi kayu walnut. Statis, dibangun sekali di cache gambar, satu layer luring. */
+/** Latar Hi-Fi 78: bidang terbagi dua (biru navy di atas, hitam di bawah), diapit pipi kayu walnut. Statis, dibangun sekali di cache gambar, satu layer luring. */
 @Composable
 internal fun StudioRackBackdropLayer(screenBrush: Brush, grainAlpha: Float, modifier: Modifier = Modifier) {
     Box(
@@ -2415,9 +2414,15 @@ internal fun StudioRackBackdropLayer(screenBrush: Brush, grainAlpha: Float, modi
                     startX = 0f,
                     endX = cheek
                 )
+                val split = h * 0.43f
+                val stripe = 2f * dp
                 onDrawBehind {
-                    drawPath(light, Color.White.copy(alpha = 0.30f), style = hair)
-                    drawPath(dark, Color(0xFF55544F).copy(alpha = 0.18f), style = hair)
+                    drawRect(Color(0xFF0E0F12), topLeft = Offset(0f, split), size = Size(w, h - split))
+                    listOf(Color(0xFFE9B23C), Color(0xFFE0702B), Color(0xFFB03D26)).forEachIndexed { index, color ->
+                        drawRect(color, topLeft = Offset(0f, split + index * stripe), size = Size(w, stripe))
+                    }
+                    drawPath(light, Color.White.copy(alpha = 0.05f), style = hair)
+                    drawPath(dark, Color.Black.copy(alpha = 0.20f), style = hair)
                     drawRect(wood, size = Size(cheek, h))
                     translate(left = w - cheek) { drawRect(wood, size = Size(cheek, h)) }
                 }
@@ -2613,24 +2618,24 @@ private val RadicalDarkColors = darkColorScheme(
  *  hijau terang), `primaryContainer` olive-dark desaturated (bukan hijau terang
  *  penuh — container tetap "quiet", nyala penuh cuma dipegang `primaryGlow`/ring
  *  aktif di SkeuTokens, konsisten sama deskripsi user "lampu indikator"). */
-private val StudioEqDarkColors = lightColorScheme(
+private val StudioEqDarkColors = darkColorScheme(
     primary = StudioEqAccent,
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFF3D3B0),
-    onPrimaryContainer = Color(0xFF3A1500),
+    onPrimary = Color(0xFF1F0D02),
+    primaryContainer = Color(0xFF4A2A12),
+    onPrimaryContainer = Color(0xFFFFDCC2),
     secondary = StudioEqTextSecondary,
-    onSecondary = Color(0xFFFFFFFF),
+    onSecondary = Color(0xFF101726),
     background = StudioEqBackground,
     onBackground = StudioEqTextPrimary,
     surface = StudioEqBackground,
     onSurface = StudioEqTextPrimary,
     surfaceVariant = StudioEqLightShadow,
     onSurfaceVariant = StudioEqTextSecondary,
-    error = Color(0xFF9B1C12),
+    error = Color(0xFFFF6B6B),
     onError = Color.White,
-    errorContainer = Color(0xFFF6D5D0),
-    onErrorContainer = Color(0xFF410800),
-    outline = Color(0xFF6B6963)
+    errorContainer = Color(0xFF4A1616),
+    onErrorContainer = Color(0xFFFFD8D8),
+    outline = StudioEqLightShadow
 )
 
 private val DarkColors = darkColorScheme(

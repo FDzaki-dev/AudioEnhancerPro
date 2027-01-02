@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 528: Hi-Fi 78 gelap, bidang terbagi dua
+
+- Skema terang dibatalkan (menyilaukan). Atas biru navy, bawah hitam, garis tiga warna, pipi walnut, aksen jingga; kartu dan rel biru gelap.
+- NOT VERIFIED (kompilasi/CI/HP).
+
 ## Batch 527: permukaan Hi-Fi 78 ikut terang
 
 - Perbaikan B526: kartu, rel tab, tombol, dan rongga masih gelap sehingga teks gelap tak terbaca. Kini token relief dan kedalaman STUDIO_EQ memakai aluminium terang.
@@ -74,9 +79,4 @@
 ## Batch 514: latar tambang vulkanik
 
 - Latar tema Obsidian kini lorong tambang dengan dinding batu, rel, dan aliran lava.
-- NOT VERIFIED (CI/HP).
-
-## Batch 513: bentuk kontrol Obsidian dilengkapi
-
-- Tombol, tab, sakelar, dan trek slider bersiku pahatan; isian dan tombol utama bergradasi lava.
 - NOT VERIFIED (CI/HP).
