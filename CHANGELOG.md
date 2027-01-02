@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 525: sumur tab kecil dengan bibir mengepung
+
+- Tab terpilih: mulut sumur diperkecil, bibir gelap-atas/terang-bawah mengepungnya, lantai tunggal lebih gelap, pantulan tipis dan pendar aksen lembut (mockup rev20).
+- NOT VERIFIED (CI/HP).
+
 ## Batch 524: ukuran dipangkas, gambar jadi WebP
 
 - 82 gambar PNG (ornamen tema, ubin, ikon) dikonversi ke WebP kualitas 85, transparansi utuh: 4.25 MB -> 0.92 MB. Nama resource tidak berubah.
