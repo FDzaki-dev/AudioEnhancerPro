@@ -31,6 +31,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -86,6 +88,12 @@ internal data class EqBandFrequencies(val hz: List<Int>)
  * cubic Bezier sederhana (titik tengah per segmen) — cukup buat 5 titik, tanpa
  * dependency spline eksternal.
  */
+private val HifiGlass = Color(0xFF071214)
+private val HifiGrid = Color(0xFF1C3F3D)
+private val HifiKnobRim = Color(0xFF8597AF)
+private val HifiKnobFace = Color(0xFF2C3649)
+private val HifiStripes = listOf(Color(0xFFFFD25E), Color(0xFFFF8A30), Color(0xFFD6442A))
+
 @Composable
 internal fun EqCurveEditor(
     bandCount: Int,
@@ -117,6 +125,8 @@ internal fun EqCurveEditor(
     val pointRadiusActiveDp = 10.dp
 
     val mutedColor = LocalSkeuTokens.current.mutedText
+    // Batch 529: Hi-Fi 78 = layar kaca gelap + kurva tiga garis retro.
+    val hifi = LocalAppThemeStyle.current == AppThemeStyle.STUDIO_EQ
     val accent = EqualizerAccent
     val accent2 = EqualizerAccent2
 
@@ -222,6 +232,14 @@ internal fun EqCurveEditor(
         }
         val zeroY = eqLevelToY(0, levelMin, levelMax, topPad, bottomPad, h)
 
+        if (hifi) {
+            drawRoundRect(color = HifiGlass, cornerRadius = CornerRadius(14.dp.toPx()))
+            for (line in 1..4) {
+                val y = h * line / 5f
+                drawLine(HifiGrid, Offset(0f, y), Offset(w, y), strokeWidth = 1.dp.toPx())
+            }
+        }
+
         // Garis baseline 0 gain, putus-putus
         drawLine(
             color = mutedColor.copy(alpha = 0.35f),
@@ -245,15 +263,30 @@ internal fun EqCurveEditor(
         fillPath.lineTo((bandCount - 1) * stepX, zeroY)
         fillPath.lineTo(0f, zeroY)
         fillPath.close()
-        drawPath(path = fillPath, brush = fillBrush, style = Fill)
-        drawPath(path = curvePath, brush = strokeBrush, style = curveStroke)
+        if (hifi) {
+            // Garis tengah (jingga) tepat melewati titik pita; dua lainnya mengapit.
+            HifiStripes.forEachIndexed { index, color ->
+                translate(top = (index - 1) * 3.dp.toPx()) {
+                    drawPath(path = curvePath, color = color, style = curveStroke)
+                }
+            }
+        } else {
+            drawPath(path = fillPath, brush = fillBrush, style = Fill)
+            drawPath(path = curvePath, brush = strokeBrush, style = curveStroke)
+        }
 
         for (i in 0 until bandCount) {
             val p = Offset(i * stepX, ys[i])
             val isActive = i == draggedBand
             val radius = if (isActive) pointRadiusActiveDp.toPx() else pointRadiusDp.toPx()
-            drawCircle(color = Color.White, radius = radius + 1.dp.toPx(), center = p)
-            drawCircle(color = if (isActive) accent else accent2, radius = radius, center = p)
+            if (hifi) {
+                drawCircle(color = HifiKnobRim, radius = radius + 2.dp.toPx(), center = p)
+                drawCircle(color = HifiKnobFace, radius = radius, center = p)
+                drawCircle(color = HifiStripes[1], radius = radius * 0.4f, center = p)
+            } else {
+                drawCircle(color = Color.White, radius = radius + 1.dp.toPx(), center = p)
+                drawCircle(color = if (isActive) accent else accent2, radius = radius, center = p)
+            }
 
             // Batch 289: pusat label dijepit ke [setengah lebar teks, w - setengah lebar teks]. Sebelumnya label pita
             // pertama/terakhir dipusatkan di titik x=0 / x=w sehingga separuhnya keluar kanvas dan terpotong tepi kartu
